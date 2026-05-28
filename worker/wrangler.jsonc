@@ -20,13 +20,11 @@
     }
   ],
   "vars": {
-    "ENVIRONMENT": "production",
-    "SES_REGION": "ap-southeast-2",
-    "S3_INBOUND_BUCKET": "hidemyemail-inbound-raw",
-    "SNS_INBOUND_TOPIC_ARN": "arn:aws:sns:ap-southeast-2:200526305070:hidemyemail-inbound-notifications"
+    "ENVIRONMENT": "production"
   },
   // Secrets (wrangler secret put): SES_ACCESS_KEY_ID, SES_SECRET_ACCESS_KEY,
-  // SESSION_SECRET, AUTH_PASSWORD_HASH, AUTH_PASSWORD_SALT, SNS_ALLOWED_TOPIC_ARN
+  // SESSION_SECRET, ACTION_SECRET, AUTH_PASSWORD_HASH, AUTH_PASSWORD_SALT,
+  // DESTINATION_ENCRYPTION_KEY, SNS_ALLOWED_TOPIC_ARN, SNS_INBOUND_TOPIC_ARN
   "env": {
     "preview": {
       "observability": { "enabled": true },
@@ -44,10 +42,7 @@
         }
       ],
       "vars": {
-        "ENVIRONMENT": "preview",
-        "SES_REGION": "ap-southeast-2",
-        "S3_INBOUND_BUCKET": "hidemyemail-inbound-raw",
-        "SNS_INBOUND_TOPIC_ARN": "arn:aws:sns:ap-southeast-2:200526305070:hidemyemail-inbound-dev"
+        "ENVIRONMENT": "preview"
       }
     },
   },
