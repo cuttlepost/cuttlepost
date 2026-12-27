@@ -6,6 +6,7 @@ updates:
       - "/dashboard"
       - "/docker"
       - "/extension"
+      - "/website"
     schedule:
       interval: "weekly"
     target-branch: "main"
