@@ -34,6 +34,9 @@
     // 10-char APNs key id (not sensitive). The .p8 signing key is the secret.
     "APNS_KEY_ID": "5RLSMQK7CL"
   },
+  // Optional: send and receive mail through Cloudflare instead of AWS SES. Left
+  // out on purpose, because sending needs an onboarded domain. To opt in, read
+  // docs/CLOUDFLARE_EMAIL.md and add: "send_email": [{ "name": "EMAIL" }],
   // Secrets (wrangler secret put): SES_ACCESS_KEY_ID, SES_SECRET_ACCESS_KEY,
   // SESSION_SECRET, ACTION_SECRET, AUTH_PASSWORD_HASH, AUTH_PASSWORD_SALT,
   // DESTINATION_ENCRYPTION_KEY, SNS_ALLOWED_TOPIC_ARN, APNS_AUTH_KEY,

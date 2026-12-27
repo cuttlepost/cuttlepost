@@ -20,7 +20,9 @@ Reply-from-alias is gated by multiple checks:
 
 1. The reverse alias must decode to a known alias/external sender pair.
 2. The envelope sender must match a verified destination for the alias owner.
-3. SES SPF or DMARC verdict must pass.
+3. SES SPF or DMARC verdict must pass. For mail received by Cloudflare, only the
+   DMARC result in the header Cloudflare itself prepends counts. Without it the
+   reply is refused. See [Cloudflare Email setup](CLOUDFLARE_EMAIL.md#how-it-behaves).
 4. Failures are rejected instead of relayed.
 
 ## SNS webhook validation
