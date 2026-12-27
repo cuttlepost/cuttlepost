@@ -3,6 +3,7 @@ import type { AppEnv } from "../app";
 import { getMailDnsTargets, getMainGlobalDomain, mxRecordAccepted, spfRecordHasMechanism } from "../../lib/settings";
 import { getMailOutbound, type MailOutbound, type OutboundMessage } from "../../lib/mail";
 import { normalizeDomain, normalizeEmail } from "./admin/helpers";
+import { registerAdminInviteRoutes } from "./admin/invites";
 import { registerAdminSettingsRoutes } from "./admin/settings";
 import { registerAdminSuppressionRoutes } from "./admin/suppressions";
 import { freshAuthRequired, hasFreshAuth } from "../auth-helpers";
@@ -31,6 +32,7 @@ export function adminRoutes() {
     await next();
   });
 
+  registerAdminInviteRoutes(r);
   registerAdminSettingsRoutes(r);
   registerAdminSuppressionRoutes(r);
 

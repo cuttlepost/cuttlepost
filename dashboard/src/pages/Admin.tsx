@@ -3,6 +3,7 @@ import { api, type AdminUserActivity, type Domain, type SuppressionEntry, type S
 import { useToast, TableSkeleton, EmptyState, ConfirmDialog, PromptDialog, ChoiceDialog, CopyButton } from "../ui";
 import { FreshAuthDialog, useFreshAuth } from "../security/FreshAuth";
 import { EnvironmentSection } from "./admin/EnvironmentSection";
+import { Invites } from "./admin/Invites";
 import { SystemSettingsSection, type SettingsData } from "./admin/SystemSettingsSection";
 import { UserActivity } from "./AdminAbuseControls";
 import { Users, Trash2, Globe, Cloud, Edit3, Key, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
@@ -668,6 +669,8 @@ export function Admin() {
         </div>
         )}
       </div>
+
+      <Invites freshGuard={freshGuard} registrationOpen={settingsData?.registration_enabled?.value === "true"} />
 
       <div className={`card admin-panel-card stagger-4 ${showSuppressions ? "is-open" : ""}`}>
         <div className="card-header admin-section-header admin-collapsible-header" onClick={() => setShowSuppressions(!showSuppressions)}>

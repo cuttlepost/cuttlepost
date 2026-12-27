@@ -144,6 +144,17 @@ export interface SuppressionSummary {
   soft_suppressed: number;
 }
 
+export interface Invite {
+  id: number;
+  note: string | null;
+  status: "active" | "used" | "revoked" | "expired";
+  created_at: number;
+  expires_at: number;
+  revoked_at: number | null;
+  used_at: number | null;
+  used_by: number | null;
+}
+
 /** Per-user mail volume (24h) and SES feedback (7d) shown in the admin user list. */
 export interface AdminUserActivity {
   forwards_24h: number;
@@ -301,6 +312,11 @@ export const api = {
   setUsername: (username: string | null) => req<{ ok: true; username: string | null }>("/api/account/username", { method: "PATCH", body: JSON.stringify({ username }) }),
   recoveryCodesStatus: () => req<{ remaining: number }>("/api/account/recovery-codes"),
   regenerateRecoveryCodes: () => req<{ codes: string[] }>("/api/account/recovery-codes", { method: "POST" }),
+
+  // Admin invites. The link is only ever returned by the create call.
+  adminInvites: () => req<{ invites: Invite[] }>("/api/admin/invites"),
+  adminCreateInvite: (data: { note?: string; expires_in_days?: number }) => req<{ id: number; code: string; url: string; note: string | null; expires_at: number }>("/api/admin/invites", { method: "POST", body: JSON.stringify(data) }),
+  adminRevokeInvite: (id: number) => req<{ ok: true }>(`/api/admin/invites/${id}`, { method: "DELETE" }),
 
   // Admin environment & settings
   adminEnv: () => req<{ vars: Record<string, { value: string; secret: false }>; secrets: Record<string, { configured: boolean; preview?: string }> }>("/api/admin/env"),
