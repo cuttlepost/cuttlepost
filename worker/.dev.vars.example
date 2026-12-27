@@ -1,5 +1,7 @@
 # Copy to worker/.dev.vars for local development. Never commit .dev.vars.
 ENVIRONMENT=local
+# The address you open the dashboard at. Needed for passkeys.
+APP_ORIGIN=http://localhost:8787
 SES_REGION=ap-southeast-2
 S3_INBOUND_BUCKET=your-ses-inbound-raw-bucket
 SNS_ALLOWED_TOPIC_ARN=arn:aws:sns:ap-southeast-2:123456789012:your-outbound-topic
@@ -10,7 +12,8 @@ SESSION_SECRET=replace-with-openssl-rand-hex-32
 ACTION_SECRET=replace-with-openssl-rand-hex-32
 AUTH_PASSWORD_SALT=replace-with-worker-scripts-hash-password-output
 AUTH_PASSWORD_HASH=replace-with-worker-scripts-hash-password-output
-DESTINATION_ENCRYPTION_KEY=replace-with-32-byte-hex-key
+# Base64, not hex
+DESTINATION_ENCRYPTION_KEY=replace-with-openssl-rand-base64-32
 
 # iOS push notifications (optional — push is a no-op when unset).
 # APNS_TEAM_ID / APNS_BUNDLE_ID are derived from APPLE_APP_ID when omitted.

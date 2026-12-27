@@ -14,23 +14,33 @@ Multi-arch images (`linux/amd64` + `linux/arm64`) are published to GHCR on
 
 ```bash
 git clone https://github.com/tilianb/hidemyemail.git
-cd hidemyemail/docker
-cp .env.example .env
-./gen-secrets.sh >> .env       # see below — or generate by hand
-$EDITOR .env                   # set APP_ORIGIN, secrets, and mail providers
+cd hidemyemail
+cp docker/.env.example docker/.env
+```
+
+Fill in the secrets and the mail settings. Do one of these:
+
+- **AWS SES (default).** Create the AWS resources as in
+  [Getting started, step 1](../docs/GETTING_STARTED.md#1-create-the-aws-resources),
+  then run `node worker/scripts/setup.mjs --print --stack hidemyemail >> docker/.env`.
+- **No AWS.** Run `docker/gen-secrets.sh >> docker/.env`, then choose how to
+  receive and send in [Mail providers](../docs/MAIL_PROVIDERS.md).
+
+Set `APP_ORIGIN` in `docker/.env`, then start it:
+
+```bash
+cd docker
 docker compose up -d
 open http://localhost:8787
 ```
 
-If you don't have `gen-secrets.sh` yet, run these and paste the output into
-`.env`:
+The setup script asks for an admin passphrase and your dashboard address, reads the
+AWS settings from the stack, and can create the AWS access key. It needs Node.js 24
+and the AWS CLI. The added lines replace the example values above them in `.env`.
+Leave out `--stack` to type the AWS values in, or run `./gen-secrets.sh >> .env` to
+generate only the app secrets.
 
-```bash
-echo "SESSION_SECRET=$(openssl rand -hex 32)"
-echo "DESTINATION_ENCRYPTION_KEY=$(openssl rand -base64 32)"
-node ../worker/scripts/hash-password.mjs '<your-password>'
-# prints AUTH_PASSWORD_SALT=... and AUTH_PASSWORD_HASH=...
-```
+`.env` now contains your secrets, so keep it private.
 
 ---
 
@@ -109,21 +119,22 @@ limits and operator-managed MTA integration.
 
 ## AWS setup (one time)
 
-| Step | What | Why |
-|------|------|-----|
-| 1 | Verify your domain in SES (DKIM on) | Lets SES send + receive for it |
-| 2 | Set DNS `MX` → `inbound-smtp.<region>.amazonaws.com` | Routes inbound to SES |
-| 3 | Add SPF + DMARC records SES shows you | Deliverability + anti-spoof |
-| 4 | Create S3 bucket (e.g. `hidemyemail-inbound-raw`) | Holds raw MIME |
-| 5 | Add SES receipt rule: store to S3 + publish to SNS | Triggers webhook |
-| 6 | Create separate inbound/outbound SNS topics and HTTPS subscriptions | Receipt and feedback entry points |
-| 7 | Create IAM user with `ses:SendRawEmail` + `s3:GetObject` on the bucket | Worker credentials |
-| 8 | (Optional) Request SES production access | Removes sandbox sending limits |
+Docker uses the same AWS setup as Cloudflare. The template in
+[`infra/aws/hidemyemail.yaml`](../infra/aws/hidemyemail.yaml) creates all of it.
+Once the container is running behind HTTPS:
 
-Put the IAM key, region, bucket, and both exact topic ARNs into `.env`. The
-Worker verifies each AWS SNS signature and TopicArn before auto-confirming or
-processing a message. `SNS_SECRET` is not used. Watch
-`docker compose logs -f app`.
+1. Deploy the stack again with `WorkerUrl` set to your public address, and activate
+   the receipt rule set. See
+   [step 4](../docs/GETTING_STARTED.md#4-connect-aws-to-your-worker).
+2. Add the DNS records and request production access, as in
+   [steps 5 and 6](../docs/GETTING_STARTED.md#5-add-the-dns-records).
+3. Open **Admin**. **Setup doctor** lists anything that is still missing.
+
+To create the resources by hand, see
+[Set it up by hand](../docs/AWS_SES_SETUP.md#set-it-up-by-hand).
+
+The container verifies each AWS SNS signature and topic before it confirms a
+subscription or processes a message, so there is no shared secret to set.
 
 ---
 
@@ -227,9 +238,9 @@ Configure the tunnel to overwrite `X-HideMyEmail-Client-IP` with the original
 client address and trust only cloudflared's socket peer. Do not forward an
 incoming value of this private header.
 
-For SES reception, point your SNS HTTPS subscription at
-`https://hidemyemail.example.com/api/ses/inbound`. A dashboard tunnel does not
-publish SMTP: built-in mail reception still needs public inbound TCP port 25.
+For SES reception, use that public address as the stack's `WorkerUrl`. A
+dashboard tunnel does not publish SMTP: built-in mail reception still needs public
+inbound TCP port 25.
 
 ---
 

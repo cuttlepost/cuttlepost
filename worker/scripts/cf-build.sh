@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# Cloudflare Workers Builds entrypoint.
+# Cloudflare Workers Builds entrypoint for the project's hosted instance.
+# Your own instance doesn't need it: use the root package.json (docs/DEPLOY.md).
 #
 # Runs during CF Builds (Git-connected deploys). Builds dashboard assets,
 # installs worker deps, and applies D1 migrations to the correct database
