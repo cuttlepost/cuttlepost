@@ -1,40 +1,56 @@
 #!/usr/bin/env node
-// One-shot secret bootstrap for a new deployment: generates the random
-// secrets, hashes the admin passphrase, and pushes everything to Cloudflare
-// with `wrangler secret put` in a single interactive pass.
+// One-shot bootstrap for a new deployment: generates the random secrets,
+// hashes the admin passphrase, collects the AWS settings, and stores everything
+// on the Worker in one interactive pass.
 //
-//   npm run setup                    # generate + push to the default env
-//   npm run setup -- --env preview   # push to a named wrangler env
-//   npm run setup -- --print         # print KEY=VALUE lines instead of
-//                                    # pushing (e.g. for docker/.env)
+// From the repository root (your own instance, ./wrangler.jsonc):
+//   npm run setup -- --stack hidemyemail   # read AWS settings from the stack
+//   npm run setup                          # type them in, or skip them
 //
-// Secrets handled:
-//   AUTH_PASSWORD_SALT / AUTH_PASSWORD_HASH  — from your admin passphrase
-//   SESSION_SECRET                           — random (signs sessions)
-//   ACTION_SECRET                            — random (signs one-click
-//                                              unsubscribe; rotating it
-//                                              invalidates old links)
-//   DESTINATION_ENCRYPTION_KEY               — random, base64 of 32 bytes
-//                                              (AES-256-GCM requires exactly
-//                                              32 bytes — do NOT use a hex
-//                                              string here)
-//   SES_ACCESS_KEY_ID / SES_SECRET_ACCESS_KEY / SNS_ALLOWED_TOPIC_ARN
-//                                            — prompted, optional (skip and
-//                                              set later if AWS isn't ready)
+// From worker/ (worker/wrangler.jsonc):
+//   npm run setup [-- --env preview]
+//
+// For Docker, print KEY=VALUE lines instead of storing anything:
+//   node worker/scripts/setup.mjs --print [--stack NAME] >> docker/.env
+//
+// Options:
+//   --stack NAME    CloudFormation stack made from infra/aws/hidemyemail.yaml.
+//                   Needs a signed-in AWS CLI. Offers to create the access key.
+//   --region NAME   AWS region of the stack, if it isn't the CLI's default
+//   --config PATH   Wrangler config to use; also creates its D1 database
+//   --env NAME      Wrangler environment
+//   --print         see above
+//
+// The AWS settings that aren't sensitive are stored as Worker secrets too:
+// unlike plain variables they survive every kind of deploy without being
+// written into a config file.
 
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { createInterface } from "node:readline";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 import { hashPassphrase } from "./pbkdf2.mjs";
 
 const args = process.argv.slice(2);
 const printOnly = args.includes("--print");
-const envIdx = args.indexOf("--env");
-const wranglerEnv = envIdx !== -1 ? args[envIdx + 1] : "";
-if (envIdx !== -1 && wranglerEnv === undefined) {
-  console.error("error: --env requires a value (e.g. --env preview)");
-  process.exit(1);
+function option(name) {
+  const i = args.indexOf(name);
+  if (i === -1) return "";
+  const value = args[i + 1];
+  if (!value || value.startsWith("--")) {
+    console.error(`error: ${name} requires a value`);
+    process.exit(1);
+  }
+  return value;
 }
+const wranglerEnv = option("--env");
+const stack = option("--stack");
+const awsRegion = option("--region");
+const workerDir = fileURLToPath(new URL("..", import.meta.url));
+const configOption = option("--config");
+const configPath = configOption ? path.resolve(configOption) : path.join(workerDir, "wrangler.jsonc");
 
 const hex = (b) => Buffer.from(b).toString("hex");
 
@@ -90,18 +106,41 @@ function ask(question, { hidden = false } = {}) {
   });
 }
 
-function putSecret(name, value) {
-  const cmd = ["wrangler", "secret", "put", name];
-  if (wranglerEnv) cmd.push("--env", wranglerEnv);
-  const res = spawnSync("npx", cmd, {
-    input: value,
-    stdio: ["pipe", "inherit", "inherit"],
-    cwd: new URL("..", import.meta.url).pathname,
+function wrangler(commandArgs, options = {}) {
+  return spawnSync(process.execPath, [
+    path.join(workerDir, "node_modules/wrangler/bin/wrangler.js"), ...commandArgs, "--config", configPath, `--env=${wranglerEnv}`,
+  ], { cwd: path.dirname(configPath), stdio: "inherit", ...options });
+}
+
+/** Run the AWS CLI and parse its JSON. Its own error text goes to the terminal. */
+function aws(commandArgs) {
+  const res = spawnSync("aws", [...commandArgs, "--output", "json", ...(awsRegion ? ["--region", awsRegion] : [])], {
+    encoding: "utf8", stdio: ["ignore", "pipe", "inherit"],
   });
-  if (res.error || res.status !== 0) {
-    console.error(`\nerror: failed to set ${name} — fix the wrangler error above and re-run.`);
+  if (res.error?.code === "ENOENT") {
+    console.error("\nerror: the AWS CLI isn't installed. Install it, or run setup without --stack and type the values in.");
     process.exit(1);
   }
+  return res.status === 0 ? JSON.parse(res.stdout) : null;
+}
+
+/** With --config, make sure the D1 database that the config names exists. */
+function ensureDatabase() {
+  const config = readFileSync(configPath, "utf8").replace(/^\s*\/\/.*$/gm, "");
+  if (/"database_id"\s*:/.test(config)) return;
+  const name = /"database_name"\s*:\s*"([^"]+)"/.exec(config)?.[1];
+  if (!name) return;
+  console.error(`\n→ D1 database ${name}`);
+  if (wrangler(["d1", "info", name, "--json"], { stdio: "ignore" }).status === 0) {
+    console.error("  Already exists.");
+    return;
+  }
+  // stdin is closed so wrangler can't stop to ask about editing the config.
+  if (wrangler(["d1", "create", name], { stdio: ["ignore", "ignore", "inherit"] }).status !== 0) {
+    console.error(`\nerror: couldn't create the database. Fix the wrangler error above and re-run.`);
+    process.exit(1);
+  }
+  console.error("  Created.");
 }
 
 console.error("hidemyemail setup — NEW DEPLOYMENTS ONLY.\n");
@@ -115,8 +154,19 @@ if (newDeployment !== "y" && newDeployment !== "yes") {
 if (printOnly) {
   console.error("(--print mode: stdout gets only KEY=VALUE lines, so `--print >> .env` is safe)\n");
 } else {
-  console.error(`Secrets will be pushed with: npx wrangler secret put <NAME>${wranglerEnv ? ` --env ${wranglerEnv}` : ""}`);
-  console.error("Make sure `npx wrangler whoami` works before continuing.\n");
+  console.error(`Everything is stored on the Worker named in ${path.relative(process.cwd(), configPath) || configPath}${wranglerEnv ? ` (env ${wranglerEnv})` : ""}.`);
+  console.error("Sign in first with `npx wrangler login` if you haven't.\n");
+}
+
+// Read the stack first: a typo here should fail before anything is typed twice.
+let stackOutputs = null;
+if (stack) {
+  const outputs = aws(["cloudformation", "describe-stacks", "--stack-name", stack, "--query", "Stacks[0].Outputs"]);
+  if (!Array.isArray(outputs)) {
+    console.error(`\nerror: couldn't read the outputs of stack "${stack}". Check the name, the region and that the AWS CLI is signed in.`);
+    process.exit(1);
+  }
+  stackOutputs = Object.fromEntries(outputs.map((o) => [o.OutputKey, o.OutputValue]));
 }
 
 // 1. Admin passphrase → AUTH_PASSWORD_SALT / AUTH_PASSWORD_HASH
@@ -146,45 +196,93 @@ const secrets = {
   DESTINATION_ENCRYPTION_KEY: Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64"),
 };
 
-// 3. Optional AWS credentials (enter to skip; set later with wrangler secret put)
-console.error("\nAWS credentials for SES sending (press Enter to skip any of these):");
-for (const [name, prompt] of [
-  ["SES_ACCESS_KEY_ID", "SES access key id:        "],
-  ["SES_SECRET_ACCESS_KEY", "SES secret access key:    "],
-  ["SNS_ALLOWED_TOPIC_ARN", "SNS outbound topic ARN:   "],
-]) {
+// 3. AWS settings: from the stack, or typed in (Enter skips)
+let createKeyForUser = "";
+const prompts = [
+  ["SES_REGION", "SES region, e.g. us-east-1: ", "SesRegion"],
+  ["S3_INBOUND_BUCKET", "S3 inbound bucket: ", "S3InboundBucket"],
+  ["SNS_INBOUND_TOPIC_ARN", "SNS inbound topic ARN: ", "SnsInboundTopicArn"],
+  ["SNS_ALLOWED_TOPIC_ARN", "SNS outbound topic ARN: ", "SnsAllowedTopicArn"],
+  ["SES_ACCESS_KEY_ID", "AWS access key ID: "],
+  ["SES_SECRET_ACCESS_KEY", "AWS secret access key: "],
+];
+if (stackOutputs) {
+  console.error(`\nFrom stack ${stack}:`);
+  for (const [name, , output] of prompts) {
+    if (!output) continue;
+    if (!stackOutputs[output]) {
+      console.error(`error: the stack has no ${output} output. Was it made from infra/aws/hidemyemail.yaml?`);
+      process.exit(1);
+    }
+    secrets[name] = stackOutputs[output];
+    console.error(`  ${name}=${stackOutputs[output]}`);
+  }
+  const user = stackOutputs.WorkerUserName;
+  const create = user && (await ask(`\nCreate an access key for ${user} and store it on the Worker? [Y/n] `)).trim().toLowerCase();
+  if (user && create !== "n" && create !== "no") createKeyForUser = user;
+} else {
+  console.error("\nAWS settings (press Enter to skip any and add them later):");
+}
+for (const [name, prompt] of prompts) {
+  if (secrets[name] || (createKeyForUser && name.startsWith("SES_"))) continue;
   const value = (await ask(prompt, { hidden: name === "SES_SECRET_ACCESS_KEY" })).trim();
   if (value) secrets[name] = value;
 }
 
-const names = Object.keys(secrets);
+// 4. Where people open the dashboard
+for (;;) {
+  const value = (await ask("\nDashboard address, e.g. https://aliases.example.com (Enter if you don't know it yet): ")).trim().replace(/\/$/, "");
+  if (!value) break;
+  if (/^https:\/\/[A-Za-z0-9.-]+(:\d+)?$/.test(value)) { secrets.APP_ORIGIN = value; break; }
+  console.error("Use https:// and the host only, with no path.");
+}
+
+const names = [...Object.keys(secrets), ...(createKeyForUser ? ["SES_ACCESS_KEY_ID", "SES_SECRET_ACCESS_KEY"] : [])];
+if (!printOnly) {
+  console.error(`\nAbout to store ${names.length} values: ${names.join(", ")}`);
+  const go = (await ask("Continue? [y/N] ")).trim().toLowerCase();
+  if (go !== "y" && go !== "yes") {
+    console.error("Aborted — nothing was stored.");
+    process.exit(1);
+  }
+  if (configOption) ensureDatabase();
+}
+
+// Created last, so backing out earlier never leaves an unused key behind.
+if (createKeyForUser) {
+  const key = aws(["iam", "create-access-key", "--user-name", createKeyForUser])?.AccessKey;
+  if (!key) {
+    console.error("\nerror: couldn't create the access key. An IAM user can have two at most; delete an old one and re-run. Nothing was stored.");
+    process.exit(1);
+  }
+  secrets.SES_ACCESS_KEY_ID = key.AccessKeyId;
+  secrets.SES_SECRET_ACCESS_KEY = key.SecretAccessKey;
+}
+
 if (printOnly) {
   console.log("\n# Generated secrets — keep these safe:");
   for (const name of names) console.log(`${name}=${secrets[name]}`);
   process.exit(0);
 }
 
-console.error(`\nAbout to push ${names.length} secrets: ${names.join(", ")}`);
-const go = (await ask("Continue? [y/N] ")).trim().toLowerCase();
-if (go !== "y" && go !== "yes") {
-  console.error("Aborted — nothing was pushed.");
+// One request for all of them, so a failure can't leave half a configuration.
+const stored = wrangler(["secret", "bulk"], { input: JSON.stringify(secrets), stdio: ["pipe", "inherit", "inherit"] });
+if (stored.status !== 0) {
+  console.error("\nerror: nothing was stored. Fix the wrangler error above and re-run.");
+  if (createKeyForUser) {
+    console.error(`An unused access key was created. Delete it with:\n  aws iam delete-access-key --user-name ${createKeyForUser} --access-key-id ${secrets.SES_ACCESS_KEY_ID}`);
+  }
   process.exit(1);
 }
 
-for (const name of names) {
-  console.error(`\n→ ${name}`);
-  putSecret(name, secrets[name]);
-}
-
 console.error(`
-Done. All secrets are set${wranglerEnv ? ` for env "${wranglerEnv}"` : ""}.
+Done. ${names.length} values are stored${wranglerEnv ? ` for env "${wranglerEnv}"` : ""}.
 
-Next steps:
-  1. npm run deploy
-  2. Log in with your admin passphrase and finish setup in the dashboard
-     (docs/DEPLOY.md § First-run dashboard setup).
+Next: ${configOption ? "npm run build && npm run deploy" : `npm run ${wranglerEnv === "preview" ? "deploy:preview" : "deploy"}`}
+Then sign in with your admin passphrase and open Admin. Setup doctor, at the
+top of that page, lists what is left to do.
 
-Skipped AWS secrets can be added later with:
-  npx wrangler secret put SES_ACCESS_KEY_ID   (etc.)
+Add anything you skipped with:
+  npx wrangler secret put NAME
 `);
 rl.close();

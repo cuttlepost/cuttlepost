@@ -1,0 +1,29 @@
+// Configuration for YOUR OWN HideMyEmail instance: used by `npm run setup` and
+// `npm run deploy` in this directory, and by the Deploy to Cloudflare button.
+//
+// It holds no account-specific IDs. Wrangler finds the database by name.
+//
+// worker/wrangler.jsonc is separate: it deploys app.hidemyemail.dev and only
+// works in that Cloudflare account. The names below differ from the ones there
+// on purpose, so running this config can never touch that deployment. Keep the
+// runtime settings of the two files the same (docker/self-host.test.mjs checks).
+{
+  "$schema": "worker/node_modules/wrangler/config-schema.json",
+  "name": "my-hidemyemail",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2026-05-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Keep variables that were added in the Cloudflare dashboard.
+  "keep_vars": true,
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "dashboard/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/security-handoff", "/.well-known/apple-app-site-association", "/.well-known/assetlinks.json"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "my-hidemyemail", "migrations_dir": "worker/migrations" }
+  ],
+  "triggers": { "crons": ["0 3 * * *"] },
+  "vars": { "ENVIRONMENT": "production" }
+}

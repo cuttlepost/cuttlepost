@@ -1,0 +1,12 @@
+{
+  "name": "hidemyemail-self-host",
+  "description": "Commands for deploying your own instance with ./wrangler.jsonc. Each app has its own package.json.",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "setup": "npm --prefix worker ci && node worker/scripts/setup.mjs --config wrangler.jsonc",
+    "build": "npm --prefix worker ci && npm --prefix dashboard ci && npm --prefix dashboard run build",
+    "deploy": "npm run migrate && node worker/node_modules/wrangler/bin/wrangler.js deploy --config wrangler.jsonc",
+    "migrate": "node worker/node_modules/wrangler/bin/wrangler.js d1 migrations apply DB --remote --config wrangler.jsonc"
+  }
+}
