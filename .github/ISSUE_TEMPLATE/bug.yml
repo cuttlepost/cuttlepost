@@ -1,0 +1,53 @@
+name: Bug report
+description: Something doesn't work the way it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Please replace real email addresses, domains you want to keep private, tokens and AWS account IDs before you post.
+        For a security problem, use [private reporting](https://github.com/tilianb/hidemyemail/security/advisories/new) instead.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - Hosted app (app.hidemyemail.dev)
+        - Self-hosted on Cloudflare
+        - Self-hosted with Docker
+        - iOS app
+        - Android app
+        - Browser extension
+        - API or Bitwarden
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open …
+        2. Click …
+        3. See …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Release tag, commit or app version. "Hosted, today" is fine.
+      placeholder: v1.4.2
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Remove addresses and secrets first.
