@@ -197,12 +197,12 @@ Each subdomain you own can override the global defaults, so a subdomain works
 as a self-contained mail category. Settings resolve most-specific first:
 **alias → subdomain → global**. On the Domains page:
 
-- **Catch-all** — `Inherit` / `On` / `Off`. Overrides `catch_all_auto_create`
+- **Catch-all** — `Default` / `On` / `Off`. Overrides `catch_all_auto_create`
   for that subdomain. For example, `shop.example.com` auto-creates any address.
   Your primary domain accepts explicit aliases.
-- **Inline actions** — `Inherit` / `On` / `Off`. Overrides the per-user inline
+- **Inline actions** — `Default` / `On` / `Off`. Overrides the per-user inline
   toolbar preference for mail received on that subdomain.
-- **Default destination** — The destination for mail without a per-alias destination.
+- **Forwards to** — The destination for mail without a per-alias destination.
 
 ## Sender rules (block / allow)
 

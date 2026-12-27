@@ -6,3 +6,6 @@ export { PromptDialog } from "./PromptDialog";
 export { ChoiceDialog } from "./ChoiceDialog";
 export { Skeleton, TableSkeleton } from "./Skeleton";
 export { EmptyState } from "./EmptyState";
+export { Dialog } from "./Dialog";
+export { MaskedEmail } from "./MaskedEmail";
+export { Notice } from "./Notice";

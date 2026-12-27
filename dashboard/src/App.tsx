@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "./auth";
 import { Login } from "./pages/Login";
 import { Domains } from "./pages/Domains";
@@ -10,30 +10,33 @@ import { Admin } from "./pages/Admin";
 import { Settings } from "./pages/Settings";
 import { Recover } from "./pages/Recover";
 import { AppAuth } from "./pages/AppAuth";
+import { UnsavedCredentialsNotice } from "./components/UnsavedCredentialsNotice";
+import { captureInvite, clearInvite } from "./lib/invite";
+import { friendlyError } from "./lib/errors";
 import { api } from "./api";
 import { Globe, Mail, Ban, BarChart3, LogOut, Send, Shield, Settings as SettingsIcon } from "lucide-react";
 import { useToast } from "./ui";
 
 type Tab = "domains" | "aliases" | "destinations" | "blocks" | "stats" | "settings" | "admin";
-const TABS: Tab[] = ["domains", "aliases", "destinations", "blocks", "stats", "settings", "admin"];
+const TABS: Tab[] = ["aliases", "destinations", "domains", "blocks", "stats", "settings", "admin"];
 
 function tabFromHash(isAdmin: boolean): Tab {
   const candidate = window.location.hash.slice(1);
   return TABS.includes(candidate as Tab) && (candidate !== "admin" || isAdmin)
     ? candidate as Tab
-    : "domains";
+    : "aliases";
 }
 
 // `overflow` items leave the mobile bottom tab bar (max 5 tabs) and surface
 // as icon buttons in the mobile top bar instead. Desktop sidebar shows all.
 type NavItem = { id: Tab; label: string; icon: typeof Globe; title: string; overflow?: boolean };
 const BASE_NAV: NavItem[] = [
-  { id: "domains" as Tab, label: "Domains", icon: Globe, title: "Managed domains" },
-  { id: "aliases" as Tab, label: "Aliases", icon: Mail, title: "Email aliases" },
-  { id: "destinations" as Tab, label: "Destinations", icon: Send, title: "Verified destinations" },
-  { id: "blocks" as Tab, label: "Rules", icon: Ban, title: "Sender rules" },
-  { id: "stats" as Tab, label: "Stats", icon: BarChart3, title: "Activity & stats" },
-  { id: "settings" as Tab, label: "Settings", icon: SettingsIcon, title: "Account preferences & security", overflow: true },
+  { id: "aliases", label: "Aliases", icon: Mail, title: "Your aliases" },
+  { id: "destinations", label: "Destinations", icon: Send, title: "The inboxes your mail goes to" },
+  { id: "domains", label: "Domains", icon: Globe, title: "Your own subdomains" },
+  { id: "blocks", label: "Rules", icon: Ban, title: "Block or allow senders" },
+  { id: "stats", label: "Stats", icon: BarChart3, title: "Recent activity" },
+  { id: "settings", label: "Settings", icon: SettingsIcon, title: "Account and security", overflow: true },
 ];
 
 export function App() {
@@ -43,20 +46,25 @@ export function App() {
   const { toast } = useToast();
 
   const navItems = isAdmin
-    ? [...BASE_NAV, { id: "admin" as Tab, label: "Admin", icon: Shield, title: "System Administration", overflow: true }]
+    ? [...BASE_NAV, { id: "admin" as Tab, label: "Admin", icon: Shield, title: "Server administration", overflow: true }]
     : BASE_NAV;
   const overflowItems = navItems.filter(n => n.overflow);
 
   const navigate = (next: Tab) => {
     const allowed = next !== "admin" || isAdmin;
-    const destination = allowed ? next : "domains";
+    const destination = allowed ? next : "aliases";
     if (window.location.hash !== `#${destination}`) window.location.hash = destination;
     else setTab(destination);
   };
 
   useEffect(() => {
-    if (loading) return;
+    // Signed out, the hash may hold an invite or the page to open after sign-in.
+    if (loading || !authed) return;
     const syncTab = () => {
+      if (captureInvite()) {
+        clearInvite();
+        toast("You're already signed in, so the invite link wasn't used.", "info");
+      }
       const next = tabFromHash(isAdmin);
       setTab(next);
       if (window.location.hash !== `#${next}`) history.replaceState(null, "", `#${next}`);
@@ -64,14 +72,29 @@ export function App() {
     syncTab();
     window.addEventListener("hashchange", syncTab);
     return () => window.removeEventListener("hashchange", syncTab);
-  }, [isAdmin, loading]);
+  }, [authed, isAdmin, loading, toast]);
+
+  const label = navItems.find(n => n.id === tab)?.label;
+  useEffect(() => {
+    document.title = authed && label ? `${label} · HideMyEmail` : "HideMyEmail: private email aliases";
+  }, [authed, label]);
+
+  // Buttons inside a page can switch tabs and vanish with it. Put focus on the
+  // new page so keyboard and screen reader users are not sent back to the top.
+  const previousTab = useRef(tab);
+  useEffect(() => {
+    if (previousTab.current === tab) return;
+    previousTab.current = tab;
+    window.scrollTo(0, 0);
+    if (document.activeElement === document.body) document.getElementById("main-content")?.focus();
+  }, [tab]);
 
   const logout = async () => {
     try {
       await api.logout();
       setAuthed(false);
-    } catch (err: any) {
-      toast(err.message || "Failed to sign out", "error");
+    } catch (err) {
+      toast(friendlyError(err, "Couldn't sign you out. Try again in a moment."), "error");
     }
   };
 
@@ -164,7 +187,7 @@ export function App() {
           <span className="sidebar-logo">
             hide<span className="brand-redact" title="my email" style={{ fontSize: "0.85em", padding: "0 4px", verticalAlign: "middle" }}>my</span>email
           </span>
-          <div className="sidebar-logo-sub">.dev — privacy console</div>
+          <div className="sidebar-logo-sub">private email aliases</div>
         </div>
 
         <nav className="sidebar-nav" aria-label="Dashboard navigation">
@@ -191,7 +214,7 @@ export function App() {
           <div className="user-chip" title={`Signed in as ${userName}`}>
             <span className="user-chip-dot" />
             <span style={{ minWidth: 0 }}>
-              <span className="user-chip-role">{isAdmin ? "Operator" : "Session"}</span>
+              <span className="user-chip-role">{isAdmin ? "Admin" : "Signed in as"}</span>
               <span className="user-chip-name" style={{ display: "block" }}>{userName}</span>
             </span>
           </div>
@@ -211,8 +234,9 @@ export function App() {
       {/* Main content */}
       <main id="main-content" className="page-main" tabIndex={-1}>
         <div className="page-content">
-          {tab === "domains" && <Domains onNavigateDestinations={() => navigate("destinations")} />}
-          {tab === "aliases" && <Aliases />}
+          <UnsavedCredentialsNotice onSettings={tab === "settings"} onOpenSettings={() => navigate("settings")} />
+          {tab === "domains" && <Domains isAdmin={isAdmin} onNavigate={navigate} />}
+          {tab === "aliases" && <Aliases isAdmin={isAdmin} onNavigate={navigate} />}
           {tab === "destinations" && <Destinations />}
           {tab === "blocks" && <Blocks />}
           {tab === "stats"  && <Stats />}

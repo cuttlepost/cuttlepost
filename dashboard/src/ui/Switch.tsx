@@ -14,6 +14,8 @@ export function Switch({ checked, onChange, disabled = false, label }: Props) {
     >
       <input
         type="checkbox"
+        role="switch"
+        aria-label={label ?? (checked ? "Active" : "Inactive")}
         checked={checked}
         disabled={disabled}
         onChange={e => onChange(e.target.checked)}
