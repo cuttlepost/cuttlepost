@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api, isFreshAuthRequired, type Domain, type SuppressionEntry, type SuppressionSummary } from "../api";
+import { Invites } from "./admin/Invites";
 import { useToast, TableSkeleton, EmptyState, ConfirmDialog, PromptDialog, ChoiceDialog, CopyButton } from "../ui";
 import { Users, Trash2, Globe, Cloud, Edit3, Key, Server, Settings, Send, CheckCircle, XCircle, AlertTriangle, Fingerprint, Loader2 } from "lucide-react";
 
@@ -803,6 +804,8 @@ export function Admin() {
         </div>
         )}
       </div>
+
+      <Invites freshGuard={freshGuard} registrationOpen={settingsData?.registration_enabled?.value === "true"} />
 
       <div className={`card admin-panel-card stagger-4 ${showSuppressions ? "is-open" : ""}`}>
         <div className="card-header admin-section-header admin-collapsible-header" onClick={() => setShowSuppressions(!showSuppressions)}>

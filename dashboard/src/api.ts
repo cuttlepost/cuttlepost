@@ -166,6 +166,17 @@ export interface SuppressionSummary {
   soft_suppressed: number;
 }
 
+export interface Invite {
+  id: number;
+  note: string | null;
+  status: "active" | "used" | "revoked" | "expired";
+  created_at: number;
+  expires_at: number;
+  revoked_at: number | null;
+  used_at: number | null;
+  used_by: number | null;
+}
+
 export const api = {
   config: () => req<{
     main_global_domain: string;
@@ -178,7 +189,9 @@ export const api = {
   }>("/api/config"),
   login: (password: string) => req<{ ok: true; userId: number } | { mfa_required: true }>("/api/login", { method: "POST", body: JSON.stringify({ password }) }),
   completeMfa: (code: string) => req<{ ok: true; userId: number }>("/api/mfa/complete", { method: "POST", body: JSON.stringify({ code }) }),
-  register: (password: string) => req<{ ok: true, userId: number; recovery_codes: string[] }>("/api/register", { method: "POST", body: JSON.stringify({ password }) }),
+  register: (password: string, invite?: string) => req<{ ok: true, userId: number; recovery_codes: string[] }>("/api/register", { method: "POST", body: JSON.stringify({ password, ...(invite ? { invite } : {}) }) }),
+  // Public: whether an invite code can still be redeemed. Never says why not.
+  checkInvite: (code: string) => req<{ valid: boolean }>("/api/invite/check", { method: "POST", body: JSON.stringify({ code }) }),
   // Cancel a pending account deletion during the 7-day grace window
   restoreAccount: (password: string) => req<{ ok: true }>("/api/restore", { method: "POST", body: JSON.stringify({ password }) }),
   logout: () => req<{ ok: true }>("/api/logout", { method: "POST" }),
@@ -311,6 +324,11 @@ export const api = {
   setUsername: (username: string | null) => req<{ ok: true; username: string | null }>("/api/account/username", { method: "PATCH", body: JSON.stringify({ username }) }),
   recoveryCodesStatus: () => req<{ remaining: number }>("/api/account/recovery-codes"),
   regenerateRecoveryCodes: () => req<{ codes: string[] }>("/api/account/recovery-codes", { method: "POST" }),
+
+  // Admin invites. The link is only ever returned by the create call.
+  adminInvites: () => req<{ invites: Invite[] }>("/api/admin/invites"),
+  adminCreateInvite: (data: { note?: string; expires_in_days?: number }) => req<{ id: number; code: string; url: string; note: string | null; expires_at: number }>("/api/admin/invites", { method: "POST", body: JSON.stringify(data) }),
+  adminRevokeInvite: (id: number) => req<{ ok: true }>(`/api/admin/invites/${id}`, { method: "DELETE" }),
 
   // Admin environment & settings
   adminEnv: () => req<{ vars: Record<string, { value: string; secret: false }>; secrets: Record<string, { configured: boolean; preview?: string }> }>("/api/admin/env"),
