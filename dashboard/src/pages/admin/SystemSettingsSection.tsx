@@ -3,6 +3,7 @@ import { Send, Settings } from "lucide-react";
 import { api, type Domain, type MailRuntimeDto } from "../../api";
 import { FreshAuthDialog, useFreshAuth } from "../../security/FreshAuth";
 import { useToast } from "../../ui";
+import { AbuseSettingRows } from "../AdminAbuseControls";
 
 export type SettingsData = Record<string, { value: string; updated_at: number; source?: "override" | "environment" | "default" }>;
 
@@ -130,7 +131,7 @@ export function SystemSettingsSection({ initialSettings, globalDomains, onSaved 
               Set instance-wide defaults here. Save changes before testing mail. SMTP listener and transport changes require a Docker restart.
             </p>
             <nav className="admin-jump-nav" aria-label="Settings sections">
-              {[["mail", "Mail transport"], ["limits", "Limits"], ["defaults", "Account defaults"], ["privacy", "Filtering & privacy"], ["diagnostics", "Test mail & AWS"]].map(([id, label]) =>
+              {[["mail", "Mail transport"], ["limits", "Limits"], ["defaults", "Account defaults"], ["signup", "Sign-up"], ["privacy", "Filtering & privacy"], ["diagnostics", "Test mail & AWS"]].map(([id, label]) =>
                 <button key={id} type="button" className="btn btn-outline btn-sm" onClick={() => { const heading = document.getElementById(`admin-setting-${id}`); heading?.scrollIntoView({ block: "start" }); heading?.focus({ preventScroll: true }); }}>{label}</button>
               )}
             </nav>
@@ -466,6 +467,9 @@ export function SystemSettingsSection({ initialSettings, globalDomains, onSaved 
                   </select>
                 </div>
               </div>
+
+              <h2 className="admin-settings-heading" id="admin-setting-signup" tabIndex={-1}>Sign-up & abuse limits</h2>
+              <AbuseSettingRows settings={editedSettings} onChange={(key, value) => setEditedSettings({ ...editedSettings, [key]: value })} />
 
               <h2 className="admin-settings-heading" id="admin-setting-privacy" tabIndex={-1}>Filtering & privacy</h2>
               <div className="setting-row">

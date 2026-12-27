@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { api, type Domain, type SuppressionEntry, type SuppressionSummary } from "../api";
+import { api, type AdminUserActivity, type Domain, type SuppressionEntry, type SuppressionSummary } from "../api";
 import { useToast, TableSkeleton, EmptyState, ConfirmDialog, PromptDialog, ChoiceDialog, CopyButton } from "../ui";
 import { FreshAuthDialog, useFreshAuth } from "../security/FreshAuth";
 import { EnvironmentSection } from "./admin/EnvironmentSection";
 import { SystemSettingsSection, type SettingsData } from "./admin/SystemSettingsSection";
+import { UserActivity } from "./AdminAbuseControls";
 import { Users, Trash2, Globe, Cloud, Edit3, Key, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
 
 function verificationRecords(domain: Domain, mxHost: string, spfMechanism: string) {
@@ -55,7 +56,7 @@ function DnsRecordRow({ type, fields, status }: { type: string; fields: { label:
 
 export function Admin() {
   const { toast } = useToast();
-  const [users, setUsers] = useState<{ id: number; created_at: number; alias_count: number; active: number; forwarding: number; name: string | null }[]>([]);
+  const [users, setUsers] = useState<({ id: number; created_at: number; alias_count: number; active: number; forwarding: number; name: string | null } & AdminUserActivity)[]>([]);
   const [stats, setStats] = useState<{ users: number; aliases: number; active: number } | null>(null);
   const [globalDomains, setGlobalDomains] = useState<Domain[]>([]);
   const [loading, setLoading] = useState(true);
@@ -549,6 +550,7 @@ export function Admin() {
                   <th>Name</th>
                   <th>Joined</th>
                   <th>Aliases</th>
+                  <th>Activity (24h)</th>
                   <th style={{ textAlign: "center" }}>Login</th>
                   <th style={{ textAlign: "center" }}>Email</th>
                   <th style={{ textAlign: "right" }}>Actions</th>
@@ -595,11 +597,15 @@ export function Admin() {
                       </span>
                     </td>
                     <td data-label="Aliases">{u.alias_count}</td>
+                    <td data-label="Activity (24h)"><UserActivity activity={u} /></td>
                     <td data-label="Login" style={{ textAlign: "center" }}>
                       <label className="switch" style={{ margin: "0 auto", opacity: u.id === 1 ? 0.5 : 1 }}>
                         <input type="checkbox" aria-label={`Allow login for user #${u.id}`} checked={u.active === 1} disabled={u.id === 1} onChange={async (e) => {
                           try {
-                            await api.adminUpdateUser(u.id, { active: e.target.checked ? 1 : 0 });
+                            const enable = e.target.checked;
+                            await api.adminUpdateUser(u.id, { active: enable ? 1 : 0 });
+                            if (!enable) toast("User disabled. Login, API keys, forwarding and replies are off.", "success");
+                            else if (u.forwarding !== 1) toast("Login restored. Email is still off for this user.", "success");
                             load();
                           } catch (err: any) { toast(err.message, "error"); }
                         }} />

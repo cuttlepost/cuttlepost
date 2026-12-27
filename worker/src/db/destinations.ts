@@ -29,7 +29,7 @@ export async function suppressDestination(
 
 export async function clearSuppression(db: D1Database, id: number): Promise<void> {
   await db.prepare(
-    "UPDATE destinations SET suppressed_at = NULL, suppression_reason = NULL, suppression_class = NULL WHERE id = ?"
+    "UPDATE destinations SET suppressed_at = NULL, suppression_reason = NULL, suppression_class = NULL, verification_blocked_at = NULL WHERE id = ?"
   ).bind(id).run();
 }
 

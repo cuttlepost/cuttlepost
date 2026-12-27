@@ -77,6 +77,7 @@ export async function handleReply(
   // aliases — so it is counted identically here. -1 disables a cap.
   const replyCap = await getNumericSetting(db, "rate_limit_reply_per_alias");
   const globalCap = await getNumericSetting(db, "rate_limit_global");
+  const userCap = await q.getUserCap(db, alias.user_id, "rate_limit_per_user");
 
   // ABUSE: even with first-contact + per-alias rate limiting, an authenticated owner
   // can reply to MANY DISTINCT strangers (each of whom emailed them once) and use the
@@ -90,14 +91,18 @@ export async function handleReply(
   const reservationToken = crypto.randomUUID();
   const reservation = await q.reserveMailQuota(db, {
     id: reservationId, token: reservationToken, kind: "reply", aliasId: alias.id, recipient: parsed.externalSender, now,
-    aliasCap: replyCap, globalCap, distinctCap, deliveryToken: delivery?.token,
+    aliasCap: replyCap, globalCap, distinctCap, userId: alias.user_id, userCap, deliveryToken: delivery?.token,
   });
   if (reservation === "cap") {
     const hourStart = now - 3600_000;
     const active = await q.countHourlyMailQuotaReservations(db, alias.id, hourStart, now);
     const aliasRateReached = replyCap >= 0 && (await q.countEventsByTypeSince(db, alias.id, hourStart, ["reply"]) + active.aliasReplies) >= replyCap;
     const globalRateReached = globalCap >= 0 && (await q.countEventsByTypeSince(db, null, hourStart, ["forward", "reply"]) + active.global) >= globalCap;
-    const detail = aliasRateReached || globalRateReached ? "rate" : "distinct_recipient_cap";
+    // The distinct-recipient cap mutes the alias for a day, so every hourly cap
+    // must be ruled out first.
+    const detail = aliasRateReached || globalRateReached ? "rate"
+      : await q.userMailCapReached(db, alias.user_id, userCap, now) ? "user_rate"
+      : "distinct_recipient_cap";
     if (detail === "distinct_recipient_cap") await q.muteAlias(db, alias.id, now + 24 * 3600_000);
     await q.insertEvent(db, { alias_id: alias.id, type: "reject", external_sender: parsed.externalSender, detail, ts: now });
     return;

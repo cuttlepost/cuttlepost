@@ -28,6 +28,16 @@ export function getRpFromOrigin(origin: string | null | undefined): { rpID: stri
   return { rpID: url.hostname, expectedOrigin: url.origin };
 }
 
+/**
+ * Absolute URL for a link in outgoing mail. Prefers APP_ORIGIN, so a request through another hostname
+ * cannot choose where the link points.
+ */
+export function canonicalUrl(path: string, appOrigin: string | null | undefined, requestUrl: string): string {
+  let base = requestUrl;
+  try { base = getRpFromOrigin(appOrigin).expectedOrigin; } catch { /* unset or invalid */ }
+  return new URL(path, base).toString();
+}
+
 export function getAndroidAssociations(config: string | null | undefined): { origins: string[]; fingerprints: string[] } {
   if (!config?.trim()) return { origins: [], fingerprints: [] };
   const origins = config.split(",").map(value => value.trim());

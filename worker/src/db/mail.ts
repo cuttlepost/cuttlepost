@@ -1,3 +1,5 @@
+import { activityBucket } from "./abuse";
+
 export type DeliveryClaim = { status: "claimed"; token: string } | { status: "completed" | "busy" };
 
 const LEASE_MS = 5 * 60_000;
@@ -96,6 +98,8 @@ export async function countHourlyMailQuotaReservations(
 export async function reserveMailQuota(db: D1Database, input: {
   id: string; token: string; kind: "forward" | "reply"; aliasId: number; recipient: string; now: number;
   aliasCap: number; globalCap: number; distinctCap: number; deliveryToken?: string;
+  /** Owner of the alias and their hourly forward + reply cap; omit for no per-user cap. */
+  userId?: number; userCap?: number;
 }): Promise<MailQuotaClaim> {
   const existing = await db.prepare(
     "SELECT state,send_deadline FROM mail_quota_reservations WHERE id=? AND kind=? AND alias_id=? AND recipient=LOWER(?)"
@@ -111,16 +115,22 @@ export async function reserveMailQuota(db: D1Database, input: {
   }
   const hour = input.now - 3600_000;
   const day = input.now - 86400_000;
+  const userId = input.userId ?? null;
+  const userCap = input.userId === undefined ? -1 : input.userCap ?? -1;
   const result = await db.prepare(
     "INSERT INTO mail_quota_reservations (id,token,kind,state,alias_id,recipient,created_at,expires_at) " +
     "SELECT ?,?,?,'reserved',?,?,?,? WHERE " +
     "(? < 0 OR (SELECT COUNT(*) FROM events WHERE alias_id=? AND type IN (CASE WHEN ?='reply' THEN 'reply' ELSE 'forward' END, CASE WHEN ?='reply' THEN 'reply' ELSE 'reply' END) AND ts>=?) + (SELECT COUNT(*) FROM mail_quota_reservations WHERE alias_id=? AND ((state='accepted' AND created_at>=?) OR (state!='accepted' AND expires_at>?)) AND (?='forward' OR kind='reply')) < ?) AND " +
     "(? < 0 OR (SELECT COUNT(*) FROM events WHERE type IN ('forward','reply') AND ts>=?) + (SELECT COUNT(*) FROM mail_quota_reservations WHERE (state='accepted' AND created_at>=?) OR (state!='accepted' AND expires_at>?)) < ?) AND " +
+    // Counted from the per-user ledger, not events: deleting an alias deletes
+    // its events, which would hand the user a fresh allowance.
+    "(? < 0 OR (SELECT COALESCE(SUM(n),0) FROM user_mail_activity WHERE user_id=? AND kind IN ('forward','reply') AND bucket>=?) + (SELECT COUNT(*) FROM mail_quota_reservations r JOIN aliases a ON a.id=r.alias_id WHERE a.user_id=? AND ((r.state='accepted' AND r.created_at>=?) OR (r.state!='accepted' AND r.expires_at>?))) < ?) AND " +
     "(? < 0 OR ?='forward' OR EXISTS(SELECT 1 FROM events WHERE alias_id=? AND type='reply' AND LOWER(external_sender)=? AND ts>=?) OR EXISTS(SELECT 1 FROM mail_quota_reservations WHERE alias_id=? AND recipient=? AND kind='reply' AND ((state='accepted' AND created_at>=?) OR (state!='accepted' AND expires_at>?))) OR ((SELECT COUNT(DISTINCT LOWER(external_sender)) FROM events WHERE alias_id=? AND type='reply' AND external_sender IS NOT NULL AND ts>=?) + (SELECT COUNT(DISTINCT recipient) FROM mail_quota_reservations r WHERE alias_id=? AND kind='reply' AND ((state='accepted' AND created_at>=?) OR (state!='accepted' AND expires_at>?)) AND NOT EXISTS(SELECT 1 FROM events e WHERE e.alias_id=? AND e.type='reply' AND LOWER(e.external_sender)=r.recipient AND e.ts>=?))) < ?) " +
     "ON CONFLICT(id) DO UPDATE SET token=excluded.token, kind=excluded.kind, alias_id=excluded.alias_id, recipient=excluded.recipient, created_at=excluded.created_at, expires_at=excluded.expires_at WHERE mail_quota_reservations.state!='accepted' AND mail_quota_reservations.expires_at<=?"
   ).bind(input.id, input.token, input.kind, input.aliasId, input.recipient.toLowerCase(), input.now, input.now + LEASE_MS,
     input.aliasCap, input.aliasId, input.kind, input.kind, hour, input.aliasId, hour, input.now, input.kind, input.aliasCap,
     input.globalCap, hour, hour, input.now, input.globalCap,
+    userCap, userId, activityBucket(hour), userId, hour, input.now, userCap,
     input.distinctCap, input.kind, input.aliasId, input.recipient.toLowerCase(), day, input.aliasId, input.recipient.toLowerCase(), day, input.now,
     input.aliasId, day, input.aliasId, day, input.now, input.aliasId, day, input.distinctCap,
     input.now).run();
@@ -165,6 +175,10 @@ export async function finishMailBookkeeping(db: D1Database, input: {
     ).bind(input.aliasId, input.sender, input.now, input.now, input.id, input.token));
   }
   statements.push(
+    db.prepare(
+      `INSERT INTO user_mail_activity (user_id,bucket,kind,n) SELECT user_id,?,?,1 FROM aliases WHERE id=? AND user_id IS NOT NULL AND ${reservation} ` +
+      "ON CONFLICT(user_id,bucket,kind) DO UPDATE SET n=n+1"
+    ).bind(activityBucket(input.now), input.kind, input.aliasId, input.id, input.token),
     db.prepare(`UPDATE aliases SET ${countColumn}=${countColumn}+1,last_seen_at=? WHERE id=? AND ${reservation}`)
       .bind(input.now, input.aliasId, input.id, input.token),
     db.prepare("DELETE FROM mail_quota_reservations WHERE id=? AND token=? AND state='accepted'").bind(input.id, input.token),

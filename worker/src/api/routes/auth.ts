@@ -4,7 +4,7 @@ import type { AppEnv } from "../app";
 import { verifyPassword, signFreshAuth, verifyFreshAuth, signSession, verifySession, derivePassphraseHash, createPassphraseVerifier, verifyPassphraseVerifier, signMfaChallenge, verifyMfaChallenge, signPasskeyAuthChallenge, verifyPasskeyAuthChallenge, signPasskeyMfaChallenge, verifyPasskeyMfaChallenge, passkeyArtifactExpiresAt, sha256Base64url, timingSafeEqual } from "../../lib/auth";
 import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { getMainGlobalDomain } from "../../lib/settings";
-import { consumeAuthArtifact, finalizeMfaBackupCode, finalizeMfaTotp, finalizePasskeyAssertion, markFailedAttempt, rateLimitFailures } from "../../lib/auth-security";
+import { consumeAuthArtifact, finalizeMfaBackupCode, finalizeMfaTotp, finalizePasskeyAssertion, markFailedAttempt, rateLimitFailures, RegistrationLimitError, withRegistrationSlot } from "../../lib/auth-security";
 import { clearAuthenticatedCookies, randomSixDigitCode, setAuthenticatedCookies, wantsToken } from "../auth-route-helpers";
 import { recoveryDigest } from "../../lib/recovery-auth";
 import { getRpFromOrigin } from "../../lib/webauthn";
@@ -26,7 +26,7 @@ export function authRoutes() {
 
   r.get("/config", async (c) => {
     const main_global_domain = await getMainGlobalDomain(c.env.DB, c.env);
-    const { getBoolSetting, getNumericSetting } = await import("../../lib/settings");
+    const { getBoolSetting, getNumericSetting, getPublicContact } = await import("../../lib/settings");
     const max_subdomains = await getNumericSetting(c.env.DB, "max_subdomains");
     const max_total_aliases = await getNumericSetting(c.env.DB, "max_total_aliases");
     const registration_enabled = await getBoolSetting(c.env.DB, "registration_enabled");
@@ -41,6 +41,7 @@ export function authRoutes() {
       alias_quota_buffer_enabled,
       catch_all_auto_create,
       inline_actions_default_enabled,
+      ...await getPublicContact(c.env.DB),
     });
   });
 
@@ -146,7 +147,7 @@ export function authRoutes() {
     }
 
     await c.env.DB.prepare(
-      "UPDATE users SET deleted_at = NULL, active = 1, forwarding = 1 WHERE id = ?"
+      "UPDATE users SET deleted_at = NULL, active = 1, forwarding = COALESCE(forwarding_before_delete, 1), forwarding_before_delete = NULL WHERE id = ?"
     ).bind(user.id).run();
 
     return c.json({ ok: true });
@@ -175,16 +176,19 @@ export function authRoutes() {
       const { generateRecoveryCodes } = await import("../../lib/recovery");
       const { plain, hashed } = await generateRecoveryCodes();
 
-      const res = await c.env.DB.prepare(
-        "INSERT INTO users (passphrase_hash, passphrase_verifier, created_at, recovery_codes) VALUES (?, ?, ?, ?)"
-      ).bind(hash, verifier, Date.now(), JSON.stringify(hashed)).run();
-
-      const userId = res.meta.last_row_id;
+      const userId = await withRegistrationSlot(c, async () => {
+        const res = await c.env.DB.prepare(
+          "INSERT INTO users (passphrase_hash, passphrase_verifier, created_at, recovery_codes) VALUES (?, ?, ?, ?)"
+        ).bind(hash, verifier, Date.now(), JSON.stringify(hashed)).run();
+        return res.meta.last_row_id;
+      });
+      if (userId === null) throw new Error("No account was created");
       const { token, freshAuth } = await setAuthenticatedCookies(c, userId, 0);
       return c.json(wantsToken(c)
         ? { ok: true, userId, token, fresh_auth: freshAuth, recovery_codes: plain }
         : { ok: true, userId, recovery_codes: plain });
     } catch (err: any) {
+      if (err instanceof RegistrationLimitError) return c.json({ error: err.message }, 429);
       if (err.message && err.message.includes("UNIQUE constraint failed")) {
         markFailedAttempt(c);
         return c.json({ error: "Already exists" }, 409);

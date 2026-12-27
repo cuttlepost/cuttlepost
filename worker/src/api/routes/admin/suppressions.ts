@@ -1,6 +1,8 @@
 import type { Hono } from "hono";
 import type { AppEnv } from "../../app";
-import { clearSuppression, countEventsForDestinationSince } from "../../../db/queries";
+import { clearRecipientSuppression, clearSuppression, countEventsForDestinationSince } from "../../../db/queries";
+import { decryptDestination } from "../../../lib/crypto";
+import { recipientHashes } from "../../../lib/email-address";
 
 export function registerAdminSuppressionRoutes(r: Hono<AppEnv>) {
   // ── Suppressions ──────────────────────────────────────────────────────────
@@ -28,7 +30,11 @@ export function registerAdminSuppressionRoutes(r: Hono<AppEnv>) {
       totalsBase.complaint_24h > 0 || totalsBase.bounce_24h >= 10 || hardSuppressed > 0 ? "attention" : "healthy";
 
     const suppressedRows = await db.prepare(
-      "SELECT id, user_id, email_hash, suppressed_at, suppression_reason, suppression_class FROM destinations WHERE suppressed_at IS NOT NULL ORDER BY suppressed_at DESC"
+      // Includes unverified rows whose verification email was withheld because
+      // the recipient is suppressed; the user is deliberately not told.
+      "SELECT id, user_id, email_hash, COALESCE(suppressed_at, verification_blocked_at) AS suppressed_at, " +
+      "COALESCE(suppression_reason, 'recipient_suppressed') AS suppression_reason, COALESCE(suppression_class, 'hard') AS suppression_class " +
+      "FROM destinations WHERE suppressed_at IS NOT NULL OR verification_blocked_at IS NOT NULL ORDER BY 4 DESC"
     ).all<{ id: number; user_id: number; email_hash: string | null; suppressed_at: number; suppression_reason: string | null; suppression_class: string | null }>();
 
     const results = [];
@@ -69,9 +75,15 @@ export function registerAdminSuppressionRoutes(r: Hono<AppEnv>) {
     const id = parseInt(c.req.param("id"), 10);
     if (isNaN(id)) return c.json({ error: "Invalid id" }, 400);
 
-    const dest = await db.prepare("SELECT id FROM destinations WHERE id = ?").bind(id).first<{ id: number }>();
+    const dest = await db.prepare("SELECT email, email_hash FROM destinations WHERE id = ?").bind(id).first<{ email: string; email_hash: string | null }>();
     if (!dest) return c.json({ error: "Destination not found" }, 404);
 
+    const hashes = dest.email_hash ? [dest.email_hash] : [];
+    try {
+      const email = await decryptDestination(dest.email, c.env.DESTINATION_ENCRYPTION_KEY);
+      hashes.push(...Object.values(await recipientHashes(email, c.env.DESTINATION_ENCRYPTION_KEY)));
+    } catch { /* unreadable row: the stored hash is enough */ }
+    await clearRecipientSuppression(db, hashes);
     await clearSuppression(db, id);
     return c.json({ ok: true });
   });

@@ -12,6 +12,7 @@ import {
   type SettingKey,
 } from "../../../config";
 import { encryptDestination } from "../../../lib/crypto";
+import { parseDestinationEmail } from "../../../lib/email-address";
 import { getAllSettings, getEnvWithOverride } from "../../../lib/settings";
 import { maskSecret, normalizeDomain } from "./helpers";
 import { freshAuthRequired, hasFreshAuth } from "../../auth-helpers";
@@ -33,6 +34,17 @@ const envValue = (env: AppEnv["Bindings"], key: SettingKey): string => {
   const name = definitionFor(key).env;
   return name ? (env as unknown as Record<string, string | undefined>)[name] ?? "" : "";
 };
+
+/** Accept only a credential-free absolute https URL; it is rendered as a link. */
+function normalizeHttpsUrl(value: string): string | null {
+  if (value.length > 2048 || /[\s<>"]/.test(value)) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
 
 export function registerAdminSettingsRoutes(r: Hono<AppEnv>) {
   r.get("/mail-runtime", async (c) => {
@@ -145,6 +157,17 @@ export function registerAdminSettingsRoutes(r: Hono<AppEnv>) {
       const validationError = definitionFor(settingKey).validate?.(value);
       if (validationError) {
         errors.push(`${key}: ${validationError}`);
+        continue;
+      }
+
+      if (key === "terms_url" || key === "privacy_url" || key === "support_email") {
+        const text = value.trim();
+        const normalized = text && (key === "support_email" ? parseDestinationEmail(text) : normalizeHttpsUrl(text));
+        if (typeof normalized !== "string") {
+          errors.push(`${key}: must be empty or ${key === "support_email" ? "an email address" : "an https:// URL"}`);
+          continue;
+        }
+        updates.push({ key, value: normalized });
         continue;
       }
 

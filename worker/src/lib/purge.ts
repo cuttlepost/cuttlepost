@@ -31,6 +31,7 @@ export async function hardDeleteUser(db: D1Database, userId: number): Promise<vo
     db.prepare("DELETE FROM domains WHERE user_id = ?").bind(userId),
     db.prepare("DELETE FROM push_devices WHERE user_id = ?").bind(userId),
     db.prepare("DELETE FROM api_keys WHERE user_id = ?").bind(userId),
+    db.prepare("DELETE FROM user_mail_activity WHERE user_id = ?").bind(userId),
     db.prepare("DELETE FROM users WHERE id = ?").bind(userId),
   ]);
 }
@@ -72,5 +73,16 @@ export async function pruneOldEvents(db: D1Database, now: number): Promise<numbe
 export async function pruneExpiredRevokedSessions(db: D1Database, now: number): Promise<number> {
   const result = await db.prepare("DELETE FROM revoked_sessions WHERE expires_at <= ?")
     .bind(Math.floor(now / 1000)).run();
+  return result.meta?.changes ?? 0;
+}
+
+/**
+ * Drop lapsed rate-limit rows, whose keys can be IP addresses. `reset_at` is in seconds for auth
+ * attempts and milliseconds for cooldowns; above 1e11 it can only be milliseconds.
+ */
+export async function pruneExpiredRateLimits(db: D1Database, now: number): Promise<number> {
+  const result = await db.prepare(
+    "DELETE FROM rate_limits WHERE reset_at <= CASE WHEN reset_at > 100000000000 THEN ?1 ELSE ?2 END"
+  ).bind(now, Math.floor(now / 1000)).run();
   return result.meta?.changes ?? 0;
 }
