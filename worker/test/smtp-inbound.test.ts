@@ -9,7 +9,7 @@ const app = createApp();
 const request = (path: string, body: object, supplied = secret, overrides: Record<string, unknown> = {}) => app.request(`/internal/${path}`, {
   method: "POST", headers: { "content-type": "application/json", "x-hidemyemail-internal-secret": supplied },
   body: JSON.stringify(body),
-}, { ...env, SMTP_INGRESS_SECRET: secret, __mailSend: async () => ({ providerId: "id" }), ...overrides } as any);
+}, { ...env, SMTP_INGRESS_SECRET: secret, __sesSend: async () => "id", ...overrides } as any);
 
 beforeEach(async () => {
   await resetDb(env.DB as D1Database);
@@ -58,7 +58,7 @@ test("concurrent SMTP duplicates keep one claim and completed retries do not res
   let started!: () => void;
   const sendStarted = new Promise<void>((resolve) => { started = resolve; });
   const gate = new Promise<void>((resolve) => { release = resolve; });
-  const overrides = { __mailSend: async (message: unknown) => { sent.push(message); started(); await gate; return { providerId: "id" }; } };
+  const overrides = { __sesSend: async (_creds: unknown, message: unknown) => { sent.push(message); started(); await gate; return "id"; } };
 
   const firstPromise = request("smtp-ingest", body, secret, overrides);
   await sendStarted;
@@ -79,7 +79,7 @@ test("mail-provider misconfiguration leaves inbound SMTP delivery retryable", as
     to: "shop@test.hidemyemail.dev", rawBase64: btoa("From: Alice <alice@sender.example>\r\n\r\nbody"),
     auth: { spf: "PASS", dmarc: "PASS", spam: "PASS", virus: "PASS" },
   };
-  const overrides = { __mailSend: undefined, MAIL_OUTBOUND_PROVIDER: "smtp", SMTP_TRANSPORT: undefined };
+  const overrides = { __sesSend: undefined, MAIL_OUTBOUND_PROVIDER: "smtp", SMTP_TRANSPORT: undefined };
   expect((await request("smtp-ingest", body, secret, overrides)).status).toBe(503);
   expect((await request("smtp-ingest", body, secret, overrides)).status).toBe(503);
 });

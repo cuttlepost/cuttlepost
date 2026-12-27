@@ -71,7 +71,8 @@ export interface ReverseRow { id: number; token: string; alias_id: number; exter
 
 // Decoded reverse address: "shop+alice=store.com@domain" → { aliasLocal: "shop", externalSender: "alice@store.com" }
 export interface ParsedReverse { aliasLocal: string; externalSender: string; }
-// SES receipt verdicts. spf/dmarc gate reverse-alias replies (anti-spoof);
+// Receiving-MTA verdicts (SES receipt or SMTP gateway).
+// Undefined means "no evidence", never "passed". spf/dmarc gate reverse-alias replies (anti-spoof);
 // spam/virus gate inbound forwards (sender-reputation protection).
 export interface ReplyAuth { spf?: string; dmarc?: string; spam?: string; virus?: string; }
 export interface BlockRow { id: number; user_id: number; alias_id: number | null; domain_id: number | null; kind: string; pattern: string; created_at: number; }
