@@ -1,0 +1,26 @@
+// Configuration for your own instance, used by `npm run setup` and `npm run deploy` in this directory.
+//
+// worker/wrangler.jsonc deploys app.hidemyemail.dev. The names differ so this config can never touch it;
+// keep the runtime settings the same (docker/self-host.test.mjs checks).
+{
+  "$schema": "worker/node_modules/wrangler/config-schema.json",
+  "name": "my-hidemyemail",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2026-05-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Keep variables that were added in the Cloudflare dashboard.
+  "keep_vars": true,
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "dashboard/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/security-handoff", "/.well-known/apple-app-site-association", "/.well-known/assetlinks.json"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "my-hidemyemail", "migrations_dir": "worker/migrations" }
+  ],
+  // To send mail through Cloudflare instead of AWS SES (experimental), read
+  // docs/CLOUDFLARE_EMAIL.md and add: "send_email": [{ "name": "EMAIL" }],
+  "triggers": { "crons": ["0 3 * * *"] },
+  "vars": { "ENVIRONMENT": "production" }
+}
