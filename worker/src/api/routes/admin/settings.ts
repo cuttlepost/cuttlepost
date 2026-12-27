@@ -23,7 +23,7 @@ const definitionFor = (key: SettingKey): SettingDefinition => SETTING_DEFINITION
 const runtimeStatusSchema = z.object({
   available: z.literal(true),
   receiving: z.enum(["ses", "builtin", "gateway"]),
-  outbound: z.enum(["ses", "smtp", "direct"]),
+  outbound: z.enum(["ses", "cloudflare", "smtp", "direct"]),
   hostname: z.string(),
   queue: z.object({ inbound: z.number().int().nonnegative(), outbound: z.number().int().nonnegative(), failed: z.number().int().nonnegative(), oldestPendingAt: z.number().nullable() }),
   scanners: z.object({ spam: z.boolean(), virus: z.boolean() }),
@@ -182,6 +182,12 @@ export function registerAdminSettingsRoutes(r: Hono<AppEnv>) {
       if (!proposed.smtp_outbound_host || !proposed.smtp_outbound_port || !proposed.smtp_outbound_tls) errors.push("Custom SMTP requires host, port, and TLS mode");
       if (!!proposed.smtp_outbound_username !== !!proposed.smtp_outbound_password) errors.push("SMTP outbound username and password must be configured together");
       if (proposed.smtp_outbound_tls === "trusted-cleartext" && proposed.smtp_outbound_port !== "25") errors.push("Trusted cleartext SMTP is restricted to port 25");
+    }
+    if (mailConfigurationChanged && proposed.mail_outbound_provider === "cloudflare" && !c.env.EMAIL) {
+      errors.push("Sending with Cloudflare requires an EMAIL send_email binding. Add it to wrangler.jsonc and redeploy first");
+    }
+    if (mailConfigurationChanged && proposed.mail_inbound_provider === "cloudflare" && c.env.MAIL_RUNTIME) {
+      errors.push("Cloudflare Email Routing cannot deliver to a Docker deployment");
     }
     const receiving = proposed.mail_inbound_provider || (proposed.smtp_inbound_enabled === "true" ? "gateway" : "ses");
     if (mailConfigurationChanged && (receiving === "builtin" || proposed.mail_outbound_provider === "direct")) {

@@ -37,6 +37,9 @@ export interface Env {
   SNS_ALLOWED_TOPIC_ARN?: string;
   SNS_INBOUND_TOPIC_ARN?: string;   // SNS topic for SES inbound receipt notifications
   S3_INBOUND_BUCKET: string;        // S3 bucket where SES stores raw inbound emails
+  // Optional Cloudflare Email Service binding (docs/CLOUDFLARE_EMAIL.md). Used
+  // only when the mail_outbound_provider setting is "cloudflare".
+  EMAIL?: SendEmail;
   TEST_MIGRATIONS?: unknown;
   DESTINATION_ENCRYPTION_KEY: string;
   ACTION_SECRET?: string;
@@ -71,7 +74,7 @@ export interface ReverseRow { id: number; token: string; alias_id: number; exter
 
 // Decoded reverse address: "shop+alice=store.com@domain" → { aliasLocal: "shop", externalSender: "alice@store.com" }
 export interface ParsedReverse { aliasLocal: string; externalSender: string; }
-// Receiving-MTA verdicts (SES receipt or SMTP gateway).
+// Receiving-MTA verdicts (SES receipt, or Cloudflare via email/cloudflare-auth.ts).
 // Undefined means "no evidence", never "passed". spf/dmarc gate reverse-alias replies (anti-spoof);
 // spam/virus gate inbound forwards (sender-reputation protection).
 export interface ReplyAuth { spf?: string; dmarc?: string; spam?: string; virus?: string; }

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../app";
-import { getMailDnsTargets, getMainGlobalDomain, mxRecordMatches, spfRecordHasMechanism } from "../../lib/settings";
+import { getMailDnsTargets, getMainGlobalDomain, mxRecordAccepted, spfRecordHasMechanism } from "../../lib/settings";
 import { getMailOutbound, type MailOutbound, type OutboundMessage } from "../../lib/mail";
 import { normalizeDomain, normalizeEmail } from "./admin/helpers";
 import { registerAdminSettingsRoutes } from "./admin/settings";
@@ -12,6 +12,7 @@ import { buildRecoveryEmail } from "../../lib/emails";
 
 const NOT_CONFIGURED: Partial<Record<MailOutbound["provider"], string>> = {
   ses: "SES is not configured",
+  cloudflare: "Cloudflare Email is not configured",
   smtp: "SMTP sending is not configured",
   direct: "Direct sending is not configured",
 };
@@ -275,7 +276,7 @@ export function adminRoutes() {
       }
 
       if (dnsMx?.Status === 0 && dnsMx.Answer) {
-        mxOk = dnsMx.Answer.some((a: any) => a.type === 15 && mxRecordMatches(a.data, inboundMxHost));
+        mxOk = dnsMx.Answer.some((a: any) => a.type === 15 && mxRecordAccepted(a.data, inboundMxHost));
       }
 
       if (dnsSpf?.Status === 0 && dnsSpf.Answer) {
@@ -285,7 +286,7 @@ export function adminRoutes() {
       }
 
       if (row.allow_subdomain_aliases === 1 && dnsWildcardMx?.Status === 0 && dnsWildcardMx.Answer) {
-        wildcardMxOk = dnsWildcardMx.Answer.some((a: any) => a.type === 15 && mxRecordMatches(a.data, inboundMxHost));
+        wildcardMxOk = dnsWildcardMx.Answer.some((a: any) => a.type === 15 && mxRecordAccepted(a.data, inboundMxHost));
       }
 
       const verified = verifyTxtOk; // Only require the verification TXT to actually "verify" domain ownership
