@@ -93,11 +93,16 @@ export function Admin() {
   const inboundProvider = settingsData?.mail_inbound_provider?.value || (settingsData?.smtp_inbound_enabled?.value === "true" ? "gateway" : "ses");
   const outboundProvider = settingsData?.mail_outbound_provider?.value || "ses";
   const mailHostname = settingsData?.mail_hostname?.value || "";
+  const receivesByCloudflare = settingsData?.mail_inbound_provider?.value === "cloudflare"
+    || (outboundProvider === "cloudflare" && !settingsData?.mail_inbound_provider?.value
+      && !(settingsData?.s3_inbound_bucket?.value || envData?.vars.S3_INBOUND_BUCKET?.value));
   const inboundMxHost = inboundProvider === "builtin" && mailHostname
     ? mailHostname
-    : settingsData?.inbound_mx_host?.value || `inbound-smtp.${sesRegion}.amazonaws.com`;
+    : settingsData?.inbound_mx_host?.value
+      || (receivesByCloudflare ? "route1.mx.cloudflare.net" : `inbound-smtp.${sesRegion}.amazonaws.com`);
   const outboundSpfMechanism = outboundProvider === "direct" && mailHostname
     ? `a:${mailHostname}`
+    : outboundProvider === "cloudflare" ? "include:_spf.mx.cloudflare.net"
     : `include:${settingsData?.outbound_spf_include?.value || "amazonses.com"}`;
   const activeUserCount = users.filter(u => u.active === 1).length;
   const forwardingUserCount = users.filter(u => u.forwarding === 1).length;

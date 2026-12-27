@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../app";
 import { encryptDestination, decryptDestination, hashDestination } from "../../lib/crypto";
-import { getMailDnsTargets, getMainGlobalDomain, mxRecordMatches } from "../../lib/settings";
+import { getMailDnsTargets, getMainGlobalDomain, mxRecordAccepted } from "../../lib/settings";
 import { canUseIdentifier, isIdentifierReservationError, reserveIdentifierAndRun } from "../../db/reservations";
 
 type ResolvedDefaultDestination = {
@@ -161,7 +161,7 @@ export function domainRoutes() {
       );
       if (mxRes.ok) {
         const mxData = await mxRes.json() as any;
-        const mxOk = mxData.Status === 0 && mxData.Answer?.some((a: any) => a.type === 15 && mxRecordMatches(a.data, expectedMx));
+        const mxOk = mxData.Status === 0 && mxData.Answer?.some((a: any) => a.type === 15 && mxRecordAccepted(a.data, expectedMx));
         if (!mxOk) return c.json({ error: `No MX record found for ${fullDomain} pointing to ${expectedMx}. Add a wildcard MX record on *.${baseDomain.domain} first.` }, 400);
       }
     } catch {}

@@ -1,11 +1,11 @@
 import type { Env } from "../types";
-import { toBase64 } from "./bytes";
+import { fromBase64, toBase64 } from "./bytes";
 import { SETTING_DEFINITIONS } from "../config";
 import { MailPermanentError, MailTransientError } from "./mail-errors";
 import { sendRaw } from "./ses";
 import { getEnvWithOverride } from "./settings";
 
-export const MAIL_PROVIDERS = ["ses", "smtp", "direct"] as const;
+export const MAIL_PROVIDERS = ["ses", "cloudflare", "smtp", "direct"] as const;
 export type MailProvider = typeof MAIL_PROVIDERS[number];
 
 /**
@@ -34,6 +34,7 @@ export async function getMailOutbound(env: Env): Promise<MailOutbound> {
   const provider = (await getEnvWithOverride(env.DB, env, "mail_outbound_provider") || "ses").trim().toLowerCase();
   switch (provider) {
     case "ses": return sesOutbound(env);
+    case "cloudflare": return cloudflareOutbound(env);
     case "smtp": return dockerOutbound(env, provider);
     case "direct": return dockerOutbound(env, provider);
     default: return {
@@ -61,6 +62,23 @@ async function sesOutbound(env: Env): Promise<MailOutbound> {
     async send(message) {
       if (!configured && !injected) throw misconfigured("Email sending is not configured");
       return ses({ accessKeyId, secretAccessKey, region }, { from: message.from, to: message.to, rawBase64: base64Of(message) });
+    },
+  };
+}
+
+function cloudflareOutbound(env: Env): MailOutbound {
+  const binding = env.EMAIL;
+  return {
+    provider: "cloudflare",
+    configured: !!binding,
+    async send(message) {
+      if (!binding) throw misconfigured("Cloudflare Email: EMAIL binding is not configured");
+      const { sendViaCloudflare } = await import("./cloudflare-mail");
+      return sendViaCloudflare(binding, {
+        from: message.from,
+        to: message.to,
+        raw: "raw" in message ? message.raw : fromBase64(message.rawBase64),
+      });
     },
   };
 }

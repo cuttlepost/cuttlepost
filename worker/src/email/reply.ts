@@ -129,7 +129,10 @@ export async function handleReply(
       if (!sesAccepted && err.refused) await q.releaseMailQuota(db, reservationId, reservationToken);
       throw err;
     }
-    if (!sesAccepted) await q.releaseMailQuota(db, reservationId, reservationToken);
+    if (!sesAccepted) {
+      await q.releaseMailQuota(db, reservationId, reservationToken);
+      if (delivery) delivery.failure = err;
+    }
     return;
   }
 

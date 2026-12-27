@@ -76,21 +76,34 @@ export async function getMainGlobalDomain(db: D1Database, env: any): Promise<str
 }
 
 /** Resolve the exact DNS targets shown and checked during domain setup. */
+/** True when an MX answer sends mail here. Cloudflare Email Routing can receive whichever provider sends. */
+export function mxRecordAccepted(data: string, expectedHost: string): boolean {
+  return mxRecordMatches(data, expectedHost) || /\.mx\.cloudflare\.net\.?$/i.test(data);
+}
+
 export async function getMailDnsTargets(db: D1Database, env: any): Promise<{ inboundMxHost: string; outboundSpfMechanism: string }> {
-  const [sesRegion, inboundProvider, outboundProvider, hostname, configuredMx, configuredSpf] = await Promise.all([
+  const [sesRegion, sesBucket, inboundProvider, outboundProvider, hostname, configuredMx, configuredSpf] = await Promise.all([
     getEnvWithOverride(db, env, "ses_region"),
+    getEnvWithOverride(db, env, "s3_inbound_bucket"),
     getEnvWithOverride(db, env, "mail_inbound_provider"),
     getEnvWithOverride(db, env, "mail_outbound_provider"),
     getEnvWithOverride(db, env, "mail_hostname"),
     getEnvWithOverride(db, env, "inbound_mx_host"),
     getEnvWithOverride(db, env, "outbound_spf_include"),
   ]);
+  // Nothing chosen: DNS decides who receives. Someone who sends with Cloudflare
+  // and has no SES bucket can only be receiving through Cloudflare too.
+  const viaCloudflare = inboundProvider === "cloudflare"
+    || (!inboundProvider && outboundProvider === "cloudflare" && !sesBucket);
   return {
     inboundMxHost: inboundProvider === "builtin" && hostname
       ? hostname
-      : configuredMx || `inbound-smtp.${sesRegion || "us-east-1"}.amazonaws.com`,
+      : configuredMx || (viaCloudflare
+        ? "route1.mx.cloudflare.net"
+        : `inbound-smtp.${sesRegion || "us-east-1"}.amazonaws.com`),
     outboundSpfMechanism: outboundProvider === "direct" && hostname
       ? `a:${hostname}`
+      : outboundProvider === "cloudflare" ? "include:_spf.mx.cloudflare.net"
       : `include:${configuredSpf || "amazonses.com"}`,
   };
 }
