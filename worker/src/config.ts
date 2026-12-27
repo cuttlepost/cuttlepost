@@ -12,6 +12,8 @@ const integerAtLeast = (minimum: number, message: string) => (value: string) => 
   const number = parseInt(value, 10);
   return isNaN(number) || number < minimum ? message : null;
 };
+/** -1 means unlimited and 0 means none; stricter than integerAtLeast on purpose. */
+const integerCap = (value: string) => /^(-1|\d{1,9})$/.test(value.trim()) ? null : "must be a whole number, or -1 for no limit";
 const oneOf = (allowed: readonly string[], message: string) => (value: string) =>
   allowed.includes(value) ? null : message;
 const boolean = oneOf(["true", "false"], 'must be "true" or "false"');
@@ -25,10 +27,25 @@ export const SETTING_DEFINITIONS = {
   rate_limit_per_alias: { default: "20", validate: integerAtLeast(-1, "must be a number greater than or equal to -1") },
   rate_limit_reply_per_alias: { default: "10", validate: integerAtLeast(-1, "must be a number greater than or equal to -1") },
   rate_limit_global: { default: "1000", validate: integerAtLeast(-1, "must be a number greater than or equal to -1") },
+  // Forwards + replies per user per rolling hour, so one account cannot spend
+  // the whole global budget. User 1 (the operator) is exempt.
+  rate_limit_per_user: { default: "500", validate: integerCap },
   max_inbound_bytes: { default: String(25 * 1024 * 1024), validate: integerAtLeast(1024, "must be at least 1024 (1KB)") },
   catch_all_auto_create: { default: "true", validate: boolean },
   registration_enabled: { default: "false", validate: boolean },
   cors_allowed_domains: { default: "http://localhost:5173", validate: (value: string) => value.trim() ? null : "cannot be empty" },
+  // Public-registration abuse controls. Defaults sit far above single-user and
+  // family use because they take effect on upgrade; -1 disables each one.
+  registrations_per_ip_daily: { default: "10", validate: integerCap },
+  registrations_global_daily: { default: "100", validate: integerCap },
+  max_destinations_per_user: { default: "25", validate: integerCap },
+  verification_sends_per_user_daily: { default: "20", validate: integerCap },
+  verification_sends_per_recipient_daily: { default: "5", validate: integerCap },
+  // Published on GET /api/config for the sign-up and account pages. The settings
+  // route normalizes them.
+  terms_url: { default: "" },
+  privacy_url: { default: "" },
+  support_email: { default: "" },
   ses_region: mail({ default: "", env: "SES_REGION" }),
   ses_access_key_id: mail({ default: "", env: "SES_ACCESS_KEY_ID", masked: true }),
   ses_secret_access_key: mail({ default: "", env: "SES_SECRET_ACCESS_KEY", encrypted: true, masked: true }),

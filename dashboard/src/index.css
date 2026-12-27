@@ -2094,3 +2094,13 @@ table.dossier tbody td {
   max-width: 240px;
   box-sizing: border-box;
 }
+
+/* Admin: per-user mail activity */
+.admin-user-activity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}

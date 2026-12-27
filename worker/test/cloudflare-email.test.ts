@@ -313,6 +313,15 @@ describe("bounce and complaint events", () => {
     expect(await suppression()).toEqual({ r: "complaint", c: "hard" });
   });
 
+  test("a complaint counts against the owner of the sending alias, not the recipient", async () => {
+    await env.DB.prepare("INSERT INTO users (id, passphrase_hash, created_at) VALUES (77, 'x', 1)").run();
+    await env.DB.prepare("INSERT INTO domains (id, domain, user_id, created_at) VALUES (77, 'sender.example', 77, 1)").run();
+    await env.DB.prepare("INSERT INTO aliases (local_part, domain_id, full_address, user_id, source, created_at) VALUES ('shop', 77, 'shop@sender.example', 77, 'manual', 1)").run();
+    await run([event("complained", "stranger@example.net", { sender: "shop@sender.example" })]);
+    const rows = await env.DB.prepare("SELECT user_id, kind, n FROM user_mail_activity").all();
+    expect(rows.results).toEqual([{ user_id: 77, kind: "complaint", n: 1 }]);
+  });
+
   test("a soft bounce counts once per event id and does not suppress at once", async () => {
     await addDestination("real@me.com");
     const soft = event("bounced", "real@me.com", { bounce: { type: "soft" } });

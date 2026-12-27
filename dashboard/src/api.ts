@@ -144,6 +144,14 @@ export interface SuppressionSummary {
   soft_suppressed: number;
 }
 
+/** Per-user mail volume (24h) and SES feedback (7d) shown in the admin user list. */
+export interface AdminUserActivity {
+  forwards_24h: number;
+  replies_24h: number;
+  bounces_7d: number;
+  complaints_7d: number;
+}
+
 export const api = {
   config: () => req<{
     main_global_domain: string;
@@ -153,6 +161,10 @@ export const api = {
     alias_quota_buffer_enabled: boolean;
     catch_all_auto_create: boolean;
     inline_actions_default_enabled: boolean;
+    // Operator links; "" when unset, absent on servers that predate them.
+    terms_url?: string;
+    privacy_url?: string;
+    support_email?: string;
   }>("/api/config"),
   login: (password: string) => req<{ ok: true; userId: number } | { mfa_required: true }>("/api/login", { method: "POST", body: JSON.stringify({ password }) }),
   completeMfa: (code: string) => req<{ ok: true; userId: number }>("/api/mfa/complete", { method: "POST", body: JSON.stringify({ code }) }),
@@ -187,7 +199,7 @@ export const api = {
 
   // Admin endpoints
   adminStats: () => req<{ totals: { users: number; aliases: number; active: number }; last24h: Record<string, number> }>("/api/admin/stats"),
-  adminUsers: () => req<{ users: { id: number; created_at: number; alias_count: number; active: number; forwarding: number; name: string | null }[] }>("/api/admin/users"),
+  adminUsers: () => req<{ users: ({ id: number; created_at: number; alias_count: number; active: number; forwarding: number; name: string | null } & AdminUserActivity)[] }>("/api/admin/users"),
   adminDeleteUser: (id: number) => req<{ ok: true }>(`/api/admin/users/${id}`, { method: "DELETE" }),
   adminUpdateUser: (id: number, data: { active?: number; forwarding?: number; name?: string }) => req<{ ok: true }>(`/api/admin/users/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
   adminRecoverUser: (id: number, sendEmail: boolean) => req<{ token?: string; ok?: boolean; delivery?: "email" | "manual"; message?: string }>(`/api/admin/users/${id}/recovery`, { method: "POST", body: JSON.stringify({ sendEmail }) }),
