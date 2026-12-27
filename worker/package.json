@@ -21,20 +21,26 @@
   "dependencies": {
     "@simplewebauthn/server": "^14.0.3",
     "aws4fetch": "^1.0.20",
-    "hono": "^4.13.9",
+    "hono": "^4.13.27",
     "mimetext": "^3.0.28",
-    "postal-mime": "^3.0.1"
+    "postal-mime": "~4.0.11"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.22.0",
     "@cloudflare/workers-types": "^5.20260926.1",
     "@types/node": "^26.6.3",
     "typescript": "^7.0.2",
-    "vitest": "^4.1.11",
-    "wrangler": "^4.141.0"
+    "vitest": "^4.1.12",
+    "wrangler": "^4.176.0"
   },
+  "//overrides": "sharp must match docker/package.json. ws, zod and the miniflare block exist only because @cloudflare/vitest-pool-workers pins vulnerable versions exactly; drop them once a release ships patched pins. Keep this shape: npm 10 rejects the lockfile when they are nested under vitest-pool-workers.",
   "overrides": {
     "esbuild": "^0.28.1",
-    "sharp": "0.35.4"
+    "sharp": "0.35.5",
+    "ws": "^8.23.1",
+    "zod": "^4.6.6",
+    "miniflare@5.20260815.0-alpha": {
+      "undici": "^7.30.5"
+    }
   }
 }
