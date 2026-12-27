@@ -1,13 +1,16 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { zValidator } from "@hono/zod-validator";
-import { createDestinationSchema } from "../../contracts/requests";
-import type { DestinationDto } from "../../contracts/api";
 import { createMimeMessage, Mailbox } from "mimetext";
 import type { AppEnv } from "../app";
-import { getMailOutbound } from "../../lib/mail";
+import type { DestinationDto } from "../../contracts/api";
+import { createDestinationSchema } from "../../contracts/requests";
+import { getMailOutbound, type MailOutbound } from "../../lib/mail";
 import { toBase64, toBase64Mime } from "../../lib/bytes";
-import { hashDestination, encryptDestination, decryptDestination } from "../../lib/crypto";
-import { getMainGlobalDomain } from "../../lib/settings";
+import { encryptDestination, decryptDestination } from "../../lib/crypto";
+import { isDeploymentAddress, parseDestinationEmail, recipientHashes } from "../../lib/email-address";
+import { getMainGlobalDomain, getNumericSetting } from "../../lib/settings";
+import { canonicalUrl } from "../../lib/webauthn";
+import { claimCounters, getUserCap, isRecipientSuppressed, releaseCounters, type CounterHold } from "../../db/abuse";
 
 function escapeHtml(s: string): string {
   return s
@@ -16,6 +19,69 @@ function escapeHtml(s: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+const VERIFICATION_LIMIT_MESSAGE = "Daily verification email limit reached. Please try again tomorrow.";
+
+/**
+ * Claim the caller's daily verification mail, overall and for this mailbox.
+ * A refusal may be visible: both depend only on what this user did.
+ */
+async function claimSenderAllowance(db: D1Database, userId: number, mailboxHash: string): Promise<CounterHold[] | null> {
+  const [perUser, perRecipient] = await Promise.all([
+    getUserCap(db, userId, "verification_sends_per_user_daily"),
+    getUserCap(db, userId, "verification_sends_per_recipient_daily"),
+  ]);
+  return claimCounters(db, [
+    { key: `verify:user:${userId}`, cap: perUser },
+    { key: `verify:user:${userId}:to:${mailboxHash}`, cap: perRecipient },
+  ], Date.now());
+}
+
+/**
+ * Send a verification email in the background, unless the recipient is suppressed or over its daily total.
+ * SECURITY: a refusal depends on OTHER accounts, so the response and foreground queries must not differ.
+ */
+async function sendVerification(c: Context<AppEnv>, input: {
+  mail: MailOutbound; userId: number; email: string; hashes: { exact: string; mailbox: string };
+  token: string; verifyUrl: string; onFailure?: () => Promise<void>;
+}): Promise<void> {
+  const db = c.env.DB;
+  const mainGlobalDomain = await getMainGlobalDomain(db, c.env);
+  const recipientCap = input.userId === 1 ? -1 : await getNumericSetting(db, "verification_sends_per_recipient_daily");
+  const suppressed = await isRecipientSuppressed(db, [input.hashes.exact, input.hashes.mailbox]);
+  const allowed = await claimCounters(db, [{ key: `verify:to:${input.hashes.mailbox}`, cap: recipientCap }], Date.now());
+
+  const task = async () => {
+    if (suppressed) {
+      await db.prepare("UPDATE destinations SET verification_blocked_at = ? WHERE token = ?").bind(Date.now(), input.token).run();
+      console.warn("Verification email withheld: recipient suppressed");
+      return;
+    }
+    if (!allowed) {
+      console.warn("Verification email withheld: recipient daily limit");
+      return;
+    }
+    const startedAt = Date.now();
+    try {
+      const messageId = await input.mail.send({
+        from: `HideMyEmail <noreply@${mainGlobalDomain}>`,
+        to: input.email,
+        rawBase64: buildVerificationEmail(input.email, input.verifyUrl, mainGlobalDomain),
+      });
+      console.log("Verification email sent", { messageId, ms: Date.now() - startedAt });
+    } catch (err) {
+      console.error("Verification email send failed", err);
+      await input.onFailure?.();
+    }
+  };
+
+  const pending = task().catch((err) => console.error("Verification email task failed", err));
+  try {
+    c.executionCtx.waitUntil(pending);
+  } catch {
+    void pending;
+  }
 }
 
 export function destinationRoutes() {
@@ -39,56 +105,54 @@ export function destinationRoutes() {
     if (!result.success) return c.json({ error: "Invalid email" }, 400);
   }), async (c) => {
     const userId = c.get("userId");
-    let { email } = c.req.valid("json");
-    if (!email || !email.includes("@")) return c.json({ error: "Invalid email" }, 400);
-    email = email.toLowerCase();
+    const db = c.env.DB;
+    const email = parseDestinationEmail(c.req.valid("json").email);
+    if (!email) return c.json({ error: "Invalid email" }, 400);
+    if (await isDeploymentAddress(db, c.env, email)) {
+      return c.json({ error: "Use an inbox outside this service. Forwarding to one of its own domains would loop." }, 400);
+    }
 
-    const emailHash = await hashDestination(email, c.env.DESTINATION_ENCRYPTION_KEY);
-    const existing = await c.env.DB.prepare("SELECT id FROM destinations WHERE user_id = ? AND email_hash = ?").bind(userId, emailHash).first();
+    const hashes = await recipientHashes(email, c.env.DESTINATION_ENCRYPTION_KEY);
+    const existing = await db.prepare("SELECT id FROM destinations WHERE user_id = ? AND email_hash = ?").bind(userId, hashes.exact).first();
     if (existing) return c.json({ error: "Already added" }, 409);
 
     const token = crypto.randomUUID();
-    
+    let holds: CounterHold[] = [];
+
     try {
-      // Save destination first so the verification link exists before the
-      // outbound send is handed off to the mail provider in the background.
-      const encryptedEmail = await encryptDestination(email, c.env.DESTINATION_ENCRYPTION_KEY);
-      const countRes = await c.env.DB.prepare("SELECT COUNT(*) as c FROM destinations WHERE user_id = ?").bind(userId).first<{ c: number }>();
-      const isDefault = countRes?.c === 0 ? 1 : 0;
-      await c.env.DB.prepare(
-        "INSERT INTO destinations (user_id, email, email_hash, token, created_at, is_default) VALUES (?, ?, ?, ?, ?, ?)"
-      ).bind(userId, encryptedEmail, emailHash, token, Date.now(), isDefault).run();
-
       const mail = await getMailOutbound(c.env);
-      if (!mail.configured) return c.json({ ok: true });
-      const verifyUrl = new URL(`/api/verify?token=${token}`, c.req.url).toString();
-      const mainGlobalDomain = await getMainGlobalDomain(c.env.DB, c.env);
-      const rawBase64 = buildVerificationEmail(email, verifyUrl, mainGlobalDomain);
-      const startedAt = Date.now();
-      const sendTask = mail.send({
-            from: `HideMyEmail <noreply@${mainGlobalDomain}>`,
-            to: email,
-            rawBase64
-          })
-          .then((messageId) => {
-            console.log("Verification email sent", { messageId, ms: Date.now() - startedAt });
-          })
-          .catch(async (err) => {
-            console.error("Verification email send failed", err);
-            await c.env.DB.prepare("DELETE FROM destinations WHERE token = ? AND verified_at IS NULL")
-              .bind(token)
-              .run();
-          });
+      if (mail.configured) {
+        const claimed = await claimSenderAllowance(db, userId, hashes.mailbox);
+        if (!claimed) return c.json({ error: VERIFICATION_LIMIT_MESSAGE }, 429);
+        holds = claimed;
+      }
 
-      try {
-        c.executionCtx.waitUntil(sendTask);
-      } catch {
-        void sendTask;
+      // Save destination first so the verification link exists before the
+      // outbound send is handed off to the mail provider in the background. The limit is
+      // checked by the insert itself so concurrent requests cannot exceed it.
+      const maxDestinations = await getUserCap(db, userId, "max_destinations_per_user");
+      const encryptedEmail = await encryptDestination(email, c.env.DESTINATION_ENCRYPTION_KEY);
+      const inserted = await db.prepare(
+        "INSERT INTO destinations (user_id, email, email_hash, token, created_at, is_default) " +
+        "SELECT ?1, ?2, ?3, ?4, ?5, NOT EXISTS (SELECT 1 FROM destinations WHERE user_id = ?1) " +
+        "WHERE ?6 < 0 OR (SELECT COUNT(*) FROM destinations WHERE user_id = ?1) < ?6"
+      ).bind(userId, encryptedEmail, hashes.exact, token, Date.now(), maxDestinations).run();
+      if ((inserted.meta.changes ?? 0) === 0) {
+        await releaseCounters(db, holds);
+        return c.json({ error: `You can have up to ${maxDestinations} destinations. Remove one to add another.` }, 403);
+      }
+
+      if (mail.configured) {
+        const verifyUrl = canonicalUrl(`/api/verify?token=${token}`, c.env.APP_ORIGIN, c.req.url);
+        await sendVerification(c, { mail, userId, email, hashes, token, verifyUrl, onFailure: async () => {
+          await db.prepare("DELETE FROM destinations WHERE token = ? AND verified_at IS NULL").bind(token).run();
+        } });
       }
 
       return c.json({ ok: true });
     } catch (err: any) {
       if (err.message && err.message.includes("UNIQUE constraint failed")) {
+        await releaseCounters(db, holds);
         return c.json({ error: "Already added" }, 409);
       }
       return c.json({ error: "Internal error" }, 500);
@@ -97,26 +161,29 @@ export function destinationRoutes() {
 
   r.post("/destinations/:id/resend", async (c) => {
     const userId = c.get("userId");
+    const db = c.env.DB;
     const id = Number(c.req.param("id"));
     if (!Number.isInteger(id) || id <= 0) return c.json({ error: "Invalid id" }, 400);
 
-    const dest = await c.env.DB.prepare(
-      "SELECT email, token, verified_at FROM destinations WHERE id = ? AND user_id = ?"
-    ).bind(id, userId).first<{ email: string; token: string; verified_at: number | null }>();
+    const dest = await db.prepare(
+      "SELECT email, token, verified_at, suppression_class FROM destinations WHERE id = ? AND user_id = ?"
+    ).bind(id, userId).first<{ email: string; token: string; verified_at: number | null; suppression_class: string | null }>();
     if (!dest) return c.json({ error: "Destination not found" }, 404);
     if (dest.verified_at !== null) return c.json({ error: "Destination is already verified" }, 409);
+    // The user can already see this state on their own row, so say so.
+    if (dest.suppression_class === "hard") {
+      return c.json({ error: "This address bounced or reported our mail. An admin must clear it first." }, 403);
+    }
 
     const mail = await getMailOutbound(c.env);
     if (!mail.configured) return c.json({ error: "Email sending is not configured" }, 503);
 
     const email = await decryptDestination(dest.email, c.env.DESTINATION_ENCRYPTION_KEY);
-    const verifyUrl = new URL(`/api/verify?token=${dest.token}`, c.req.url).toString();
-    const mainGlobalDomain = await getMainGlobalDomain(c.env.DB, c.env);
-    const rawBase64 = buildVerificationEmail(email, verifyUrl, mainGlobalDomain);
+    const hashes = await recipientHashes(email, c.env.DESTINATION_ENCRYPTION_KEY);
     const cooldownKey = `destination-resend:${userId}:${id}`;
     const now = Date.now();
     const newReset = now + 60_000;
-    const claimed = await c.env.DB.prepare(
+    const claimed = await db.prepare(
       "INSERT INTO rate_limits (ip, attempts, reset_at) VALUES (?, 1, ?) " +
       "ON CONFLICT(ip) DO UPDATE SET reset_at = excluded.reset_at " +
       "WHERE rate_limits.reset_at <= ? RETURNING reset_at"
@@ -124,23 +191,12 @@ export function destinationRoutes() {
     if (!claimed) {
       return c.json({ error: "Please wait before resending verification email" }, 429);
     }
-
-    const startedAt = Date.now();
-    const sendTask = mail.send({
-        from: `HideMyEmail <noreply@${mainGlobalDomain}>`,
-        to: email,
-        rawBase64
-      }).then((messageId) => {
-        console.log("Verification email resent", { messageId, ms: Date.now() - startedAt });
-      }).catch((err) => {
-        console.error("Verification email resend failed", err);
-      });
-
-    try {
-      c.executionCtx.waitUntil(sendTask);
-    } catch {
-      void sendTask;
+    if (!(await claimSenderAllowance(db, userId, hashes.mailbox))) {
+      return c.json({ error: VERIFICATION_LIMIT_MESSAGE }, 429);
     }
+
+    const verifyUrl = canonicalUrl(`/api/verify?token=${dest.token}`, c.env.APP_ORIGIN, c.req.url);
+    await sendVerification(c, { mail, userId, email, hashes, token: dest.token, verifyUrl });
 
     return c.json({ ok: true });
   });
