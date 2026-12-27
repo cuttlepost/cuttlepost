@@ -31,6 +31,8 @@ export async function hardDeleteUser(db: D1Database, userId: number): Promise<vo
     db.prepare("DELETE FROM domains WHERE user_id = ?").bind(userId),
     db.prepare("DELETE FROM push_devices WHERE user_id = ?").bind(userId),
     db.prepare("DELETE FROM api_keys WHERE user_id = ?").bind(userId),
+    // Drop the invite they joined with too: its note may name them.
+    db.prepare("DELETE FROM invites WHERE used_by = ?").bind(userId),
     db.prepare("DELETE FROM users WHERE id = ?").bind(userId),
   ]);
 }
@@ -72,5 +74,15 @@ export async function pruneOldEvents(db: D1Database, now: number): Promise<numbe
 export async function pruneExpiredRevokedSessions(db: D1Database, now: number): Promise<number> {
   const result = await db.prepare("DELETE FROM revoked_sessions WHERE expires_at <= ?")
     .bind(Math.floor(now / 1000)).run();
+  return result.meta?.changes ?? 0;
+}
+
+/**
+ * Forget invites nobody used 30 days after they lapsed, along with their notes.
+ * Used invites stay until the account that redeemed them is purged.
+ */
+export async function pruneExpiredInvites(db: D1Database, now: number): Promise<number> {
+  const result = await db.prepare("DELETE FROM invites WHERE used_at IS NULL AND expires_at <= ?")
+    .bind(now - 30 * 24 * 3_600_000).run();
   return result.meta?.changes ?? 0;
 }

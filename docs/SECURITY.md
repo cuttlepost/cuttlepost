@@ -119,6 +119,16 @@ If enabled:
 - Review CORS origins.
 - Verify all user/domain scoping changes carefully.
 
+To admit specific people instead, leave registration disabled and use
+[invites](GETTING_STARTED.md#invite-people). Codes are 192-bit random values
+stored only as SHA-256, expire after at most 30 days, and are spent in the same
+transaction that creates the account, so one link can never create two accounts.
+Creating an invite requires fresh authentication. The public check and
+registration endpoints give the same answer for unknown, used, revoked and
+expired codes, and count each failure against the per-IP login rate limit. The
+code travels in the URL fragment, which browsers do not send to servers. Anyone
+holding an unused link can redeem it, so send it privately.
+
 ## Operational checklist
 
 Before making an instance public:

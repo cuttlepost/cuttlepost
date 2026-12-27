@@ -141,7 +141,7 @@ The app stores feature settings in D1. Important defaults:
 
 | Setting | Public default | Notes |
 |---------|----------------|-------|
-| `registration_enabled` | `false` | Enable only if other users should self-register. |
+| `registration_enabled` | `false` | Enable only if anyone should be able to self-register. While off, people can still join with an [invite](GETTING_STARTED.md#invite-people). |
 | `cors_allowed_domains` | `http://localhost:5173` | Add deployed dashboard origins if needed. |
 | `main_global_domain` | empty | Set after verifying a global domain. |
 | `catch_all_auto_create` | enabled | Allows first inbound mail to create aliases. |

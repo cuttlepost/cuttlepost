@@ -223,7 +223,7 @@ Store all Worker secrets in Cloudflare (`wrangler secret put …` or dashboard).
 8. Add and verify your destination inbox in Destinations.
 9. Create a test alias.
 
-Public registration starts disabled. Enable it in Admin if other users should register themselves.
+Public registration starts disabled. Create [invites](GETTING_STARTED.md#invite-people) for specific people, or enable registration in Admin if anyone should be able to register.
 
 ## 10. Smoke tests
 

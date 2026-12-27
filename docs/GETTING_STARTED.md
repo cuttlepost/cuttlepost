@@ -164,6 +164,33 @@ This repo deploys via **two separate Workers Builds projects** so prod and previ
 7. Add and verify a destination inbox.
 8. Send a test email to a new alias.
 
+## Invite people
+
+Public registration is off by default. To let specific people in, keep it off
+and send invites:
+
+1. Go to Admin → Invites.
+2. Optionally add a private note, such as who the invite is for. Only you see it.
+3. Choose how long the link lasts: 1, 7 (default) or 30 days.
+4. Create the invite and copy the link straight away. Only a hash is stored, so
+   it cannot be shown again. Lost links can be revoked and replaced.
+
+Each link creates one ordinary account, then stops working. A sign-up that fails,
+for example because the passphrase is too short, does not use it up. Revoking
+only affects unused links; to remove someone who has already joined, use
+Admin → Users.
+
+Creating an invite asks for your passphrase or passkey again if you signed in
+more than 10 minutes ago, and needs `APP_ORIGIN` to be set because the link
+points there.
+
+If you turn User Registration on, anyone can sign up and invites are optional. A
+valid invite is still marked as used by whoever signs up with it, and an invalid
+one is ignored.
+
+Unused invites and their notes are deleted 30 days after they expire. A used
+invite is deleted together with the account it created.
+
 ## Next docs
 
 - [AWS SES setup](AWS_SES_SETUP.md)

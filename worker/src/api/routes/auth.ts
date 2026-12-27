@@ -6,6 +6,7 @@ import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { getEnvWithOverride, getMainGlobalDomain } from "../../lib/settings";
 import { consumeAuthArtifact, finalizeMfaBackupCode, finalizeMfaTotp, finalizePasskeyAssertion, markFailedAttempt, rateLimitFailures } from "../../lib/auth-security";
 import { clearAuthenticatedCookies, randomSixDigitCode, setAuthenticatedCookies, wantsToken } from "../auth-route-helpers";
+import { createUser, isInviteRedeemable } from "../../lib/invites";
 import { recoveryDigest } from "../../lib/recovery-auth";
 import { getRpFromOrigin } from "../../lib/webauthn";
 
@@ -153,14 +154,22 @@ export function authRoutes() {
   });
 
   r.post("/register", async (c) => {
-    // Check if registration is enabled
+    const { password, invite } = await c.req.json<{ password: string; invite?: string } | null>().catch(() => null)
+      ?? { password: "", invite: undefined };
+
+    // While registration is closed, only a live invite lets a visitor in.
     const { getBoolSetting } = await import("../../lib/settings");
     const registrationEnabled = await getBoolSetting(c.env.DB, "registration_enabled");
+    const invalidInvite = () => {
+      markFailedAttempt(c);
+      return c.json({ error: "This invite is invalid or has expired", code: "invite_invalid" }, 403);
+    };
     if (!registrationEnabled) {
-      return c.json({ error: "Registration is currently disabled" }, 403);
+      if (!invite) return c.json({ error: "Registration is currently disabled" }, 403);
+      // Cheap early exit before the PBKDF2 work; createUser re-checks atomically.
+      if (!(await isInviteRedeemable(c.env.DB, invite))) return invalidInvite();
     }
 
-    const { password } = await c.req.json<{ password: string }>().catch(() => ({ password: "" }));
     if (!password || password.length < 16) {
       return c.json({ error: "Passphrase too weak" }, 400);
     }
@@ -175,11 +184,10 @@ export function authRoutes() {
       const { generateRecoveryCodes } = await import("../../lib/recovery");
       const { plain, hashed } = await generateRecoveryCodes();
 
-      const res = await c.env.DB.prepare(
-        "INSERT INTO users (passphrase_hash, passphrase_verifier, created_at, recovery_codes) VALUES (?, ?, ?, ?)"
-      ).bind(hash, verifier, Date.now(), JSON.stringify(hashed)).run();
-
-      const userId = res.meta.last_row_id;
+      const userId = await createUser(c.env.DB, {
+        passphraseHash: hash, passphraseVerifier: verifier, recoveryCodes: JSON.stringify(hashed),
+      }, invite, !registrationEnabled);
+      if (userId === null) return invalidInvite();
       const { token, freshAuth } = await setAuthenticatedCookies(c, userId, 0);
       return c.json(wantsToken(c)
         ? { ok: true, userId, token, fresh_auth: freshAuth, recovery_codes: plain }

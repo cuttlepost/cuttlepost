@@ -3,6 +3,7 @@ import type { AppEnv } from "../app";
 import { getEnvWithOverride, getMainGlobalDomain } from "../../lib/settings";
 import { sendRaw } from "../../lib/ses";
 import { normalizeDomain, normalizeEmail } from "./admin/helpers";
+import { registerAdminInviteRoutes } from "./admin/invites";
 import { registerAdminSettingsRoutes } from "./admin/settings";
 import { registerAdminSuppressionRoutes } from "./admin/suppressions";
 import { freshAuthRequired, hasFreshAuth } from "../auth-helpers";
@@ -24,6 +25,7 @@ export function adminRoutes() {
     await next();
   });
 
+  registerAdminInviteRoutes(r);
   registerAdminSettingsRoutes(r);
   registerAdminSuppressionRoutes(r);
 

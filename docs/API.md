@@ -113,3 +113,17 @@ issuance returns HTTP 200 with `{ "ok": false, "delivery": "manual", "token":
 "…", "message": "…" }`; the admin must share that link manually, not claim the
 email was sent. Without email delivery, the response remains `{ "token": "…" }`.
 Responses containing tokens use `Cache-Control: no-store`.
+
+### Invites
+
+| Method | Path | Access |
+| --- | --- | --- |
+| GET | `/api/admin/invites` | Admin session. Lists invites with a `status` of `active`, `used`, `revoked` or `expired`; never the code |
+| POST | `/api/admin/invites` | Admin session and fresh authentication. Optional `expires_in_days` (1, 7 or 30; default 7) and `note` (up to 100 characters). Returns `201` with `code` and `url`, once |
+| DELETE | `/api/admin/invites/:id` | Admin session. Revokes an unused invite; `409` if it was already used |
+| POST | `/api/invite/check` | Public, rate limited per IP. `{ "code": "…" }` returns `{ "valid": true }` or `{ "valid": false }` |
+
+`POST /api/register` accepts an optional `invite`. While registration is
+disabled a valid invite is required; an unusable one returns `403` with
+`"code": "invite_invalid"`, whatever the reason. While registration is open a
+valid invite is marked used and an invalid one is ignored.
