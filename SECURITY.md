@@ -2,7 +2,26 @@
 
 ## Reporting a vulnerability
 
-Please report security issues privately by email to the repository owner before opening a public issue. Include affected version or commit, reproduction steps, impact, and any suggested fix.
+Please report security problems privately, not in a public issue.
+
+Use GitHub's private vulnerability reporting:
+**[Report a vulnerability](https://github.com/tilianb/hidemyemail/security/advisories/new)**
+(or open the repository's **Security** tab and choose *Report a vulnerability*).
+Only the maintainer can see the report.
+
+Please include:
+
+- the version or commit, and whether it is the hosted app or your own instance
+- steps to reproduce, or a proof of concept
+- what an attacker gains
+- a suggested fix, if you have one
+
+This is a one-person project with no bug bounty. You will get a reply as soon as
+the maintainer can manage, and credit in the release notes if you want it. Please
+allow time for a fix to ship before publishing details.
+
+When testing, use your own instance or your own account. Don't access other
+people's mail or data, send spam, or run load tests against the hosted app.
 
 ## Supported versions
 
