@@ -2181,3 +2181,24 @@ table.dossier tbody td {
 @media (max-width: 640px) {
   .doctor-card { padding: var(--space-4); }
 }
+/* Shared pieces */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.nowrap { white-space: nowrap; }
+
+/* Notices */
+.notice { font-size: 0.9rem; }
+.notice > div:not(.notice-action) { max-width: 68ch; margin-top: 2px; }
+.notice-danger { border-left-color: var(--red); }
+.notice-action { margin-top: var(--space-4); }
+.card .notice { background: none; border: 0; border-radius: 0; padding: 0; }
+.help-callout p + p { margin-top: var(--space-2); }
+
+.masked-email {
+  max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 6px;
+  border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-0);
+  color: var(--text-secondary); cursor: pointer; font-family: var(--font-mono); font-size: 0.78rem;
+}
+.masked-email:hover, .masked-email.is-shown { border-color: rgba(255,179,0,0.3); background: var(--accent-dim); color: var(--accent); }

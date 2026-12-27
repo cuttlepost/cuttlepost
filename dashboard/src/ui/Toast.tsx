@@ -15,16 +15,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const toast = useCallback((message: string, kind: ToastKind = "info") => {
     const id = ++counter.current;
     setItems(prev => [...prev, { id, message, kind, exiting: false }]);
+    // Errors tell people what to do, so leave time to read them.
     setTimeout(() => {
       setItems(prev => prev.map(t => t.id === id ? { ...t, exiting: true } : t));
       setTimeout(() => setItems(prev => prev.filter(t => t.id !== id)), 200);
-    }, 3200);
+    }, kind === "error" ? 7000 : 3200);
   }, []);
 
   return (
     <Ctx.Provider value={{ toast }}>
       {children}
-      <div className="toast-container">
+      <div className="toast-container" role="status" aria-live="polite">
         {items.map(t => (
           <div key={t.id} className={`toast toast-${t.kind}${t.exiting ? " exiting" : ""}`}>
             <span className="toast-icon">
