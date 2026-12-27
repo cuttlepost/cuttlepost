@@ -10,6 +10,9 @@ import { Admin } from "./pages/Admin";
 import { Settings } from "./pages/Settings";
 import { Recover } from "./pages/Recover";
 import { AppAuth } from "./pages/AppAuth";
+import { UnsavedCredentialsNotice } from "./components/UnsavedCredentialsNotice";
+import { captureInvite, clearInvite } from "./lib/invite";
+import { friendlyError } from "./lib/errors";
 import { api } from "./api";
 import { Globe, Mail, Ban, BarChart3, LogOut, Send, Shield, Settings as SettingsIcon } from "lucide-react";
 import { useToast } from "./ui";
@@ -55,8 +58,13 @@ export function App() {
   };
 
   useEffect(() => {
-    if (loading) return;
+    // Signed out, the hash may hold an invite or the page to open after sign-in.
+    if (loading || !authed) return;
     const syncTab = () => {
+      if (captureInvite()) {
+        clearInvite();
+        toast("You're already signed in, so the invite link wasn't used.", "info");
+      }
       const next = tabFromHash(isAdmin);
       setTab(next);
       if (window.location.hash !== `#${next}`) history.replaceState(null, "", `#${next}`);
@@ -64,14 +72,14 @@ export function App() {
     syncTab();
     window.addEventListener("hashchange", syncTab);
     return () => window.removeEventListener("hashchange", syncTab);
-  }, [isAdmin, loading]);
+  }, [authed, isAdmin, loading, toast]);
 
   const logout = async () => {
     try {
       await api.logout();
       setAuthed(false);
-    } catch (err: any) {
-      toast(err.message || "Failed to sign out", "error");
+    } catch (err) {
+      toast(friendlyError(err, "Couldn't sign you out. Try again in a moment."), "error");
     }
   };
 
@@ -211,6 +219,7 @@ export function App() {
       {/* Main content */}
       <main id="main-content" className="page-main" tabIndex={-1}>
         <div className="page-content">
+          <UnsavedCredentialsNotice onSettings={tab === "settings"} onOpenSettings={() => navigate("settings")} />
           {tab === "domains" && <Domains onNavigateDestinations={() => navigate("destinations")} />}
           {tab === "aliases" && <Aliases />}
           {tab === "destinations" && <Destinations />}

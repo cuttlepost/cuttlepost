@@ -1,361 +1,525 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Eye, EyeOff, Fingerprint } from "lucide-react";
 import { api } from "../api";
 import { useAuth } from "../auth";
+import { AccountCreated } from "../components/AccountCreated";
+import { ServiceLinks, TermsNote, type ServiceInfo } from "../components/ServiceLinks";
+import { hasSignedInBefore, markSignedIn, setUnsavedCredentials } from "../lib/browser-state";
+import { friendlyError } from "../lib/errors";
+import { captureInvite, checkInviteOnce, clearInvite, pendingInvite } from "../lib/invite";
+import { mailtoUrl } from "../lib/links";
 import { generatePassphrase } from "../lib/passphrase";
-import { CopyButton } from "../ui";
-import { Fingerprint } from "lucide-react";
+import { Skeleton } from "../ui";
+
+type Mode = "signin" | "signup";
+type InviteState = "none" | "checking" | "valid" | "invalid" | "unchecked";
+interface Config extends ServiceInfo { main_global_domain: string; registration_enabled: boolean }
+interface NewAccount { passphrase: string; recoveryCodes: string[]; username: string; usernameError: string }
+
+const INVITE_INVALID = "This invite is invalid or has expired";
+
+/** Pasted passphrases often pick up a stray space or line break at the ends. */
+function cleanPassphrase(raw: string): string {
+  const trimmed = raw.trim();
+  return /^[a-z]+(-[a-z]+){15}$/.test(trimmed) ? trimmed : raw;
+}
 
 export function Login() {
   const { refreshAuth } = useAuth();
-  const [pw, setPw] = useState("");
-  const [err, setErr] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [generated, setGenerated] = useState<string | null>(null);
-  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
+  const [config, setConfig] = useState<Config | null>(null);
+  const [configLoading, setConfigLoading] = useState(true);
+  const [chosenMode, setChosenMode] = useState<Mode | null>(null);
+  // Runs while rendering, before App's effects rewrite the hash for its tabs.
+  const [invite, setInvite] = useState(() => { captureInvite(); return pendingInvite(); });
+  const [inviteState, setInviteState] = useState<InviteState>(invite ? "checking" : "none");
   const [mfaRequired, setMfaRequired] = useState(false);
-  const [mfaCode, setMfaCode] = useState("");
-  const [mainGlobalDomain, setMainGlobalDomain] = useState("");
-  const [registrationEnabled, setRegistrationEnabled] = useState<boolean | null>(null);
-  const [showRestore, setShowRestore] = useState(false);
+  const [newAccount, setNewAccount] = useState<NewAccount | null>(null);
 
   useEffect(() => {
-    api.config().then(conf => {
-      setMainGlobalDomain(conf.main_global_domain);
-      setRegistrationEnabled(conf.registration_enabled);
-    }).catch(() => {});
+    api.config().then(setConfig).catch(() => {}).finally(() => setConfigLoading(false));
   }, []);
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setErr("");
-    setLoading(true);
-    try {
-      const result = await api.login(pw);
-      if ("mfa_required" in result && result.mfa_required) {
-        setMfaRequired(true);
-      } else {
-        await refreshAuth();
-      }
-    } catch (e: any) {
-      if (e?.message === "Account has been deleted") {
-        // Tombstoned during the 7-day grace window — offer to cancel deletion
-        setShowRestore(true);
-        setErr("This account is scheduled for deletion.");
-      } else {
-        setErr("Access denied — invalid credentials.");
-        setPw("");
-      }
-    } finally {
-      setLoading(false);
-    }
+  // An invite link opened in a tab that already shows this page only changes the hash.
+  useEffect(() => {
+    const onHashChange = () => {
+      if (!captureInvite()) return;
+      setInvite(pendingInvite());
+      setChosenMode("signup");
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  useEffect(() => {
+    if (!invite) return;
+    let current = true;
+    setInviteState("checking");
+    checkInviteOnce(invite)
+      .then(result => { if (current) setInviteState(result.valid ? "valid" : "invalid"); })
+      // Couldn't ask. Let them try anyway: registration checks the code itself.
+      .catch(() => { if (current) setInviteState("unchecked"); });
+    return () => { current = false; };
+  }, [invite]);
+
+  // Unknown (config failed to load) counts as open: the server has the last word.
+  const registrationOpen = config?.registration_enabled !== false;
+  const inviteUsable = inviteState === "valid" || inviteState === "unchecked";
+  const canSignUp = registrationOpen || inviteUsable;
+
+  // App sign-in handoffs come from someone who already uses the mobile app.
+  const newVisitor = config !== null && registrationOpen && !hasSignedInBefore() && window.location.pathname !== "/app-auth";
+  const mode: Mode = chosenMode ?? (invite || newVisitor ? "signup" : "signin");
+  const showTabs = canSignUp || mode === "signup";
+
+  async function finishSignIn() {
+    clearInvite();
+    markSignedIn();
+    setUnsavedCredentials(false);
+    await refreshAuth();
   }
 
-  async function restoreAccount() {
-    setErr("");
-    setLoading(true);
-    try {
-      await api.restoreAccount(pw);
-      setShowRestore(false);
-      const result = await api.login(pw);
-      if ("mfa_required" in result && result.mfa_required) {
-        setMfaRequired(true);
-      } else {
-        await refreshAuth();
-      }
-    } catch (e: any) {
-      setErr(e?.message || "Restore failed.");
-    } finally {
-      setLoading(false);
-    }
+  async function finishSignUp() {
+    // Whatever page the last account was on, a new one starts at the beginning.
+    if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    await refreshAuth();
   }
 
-  async function loginWithPasskey(mfa = false) {
-    setErr("");
-    setLoading(true);
-    try {
-      const options = await api.passkeyLoginChallenge(mfa);
-      const { startAuthentication } = await import("@simplewebauthn/browser");
-      const response = await startAuthentication({ optionsJSON: options as unknown as Parameters<typeof startAuthentication>[0]["optionsJSON"] });
-      await api.passkeyLoginVerify(response);
-      await refreshAuth();
-    } catch (err: any) {
-      if (err?.name === "NotAllowedError") {
-        setErr("Passkey sign-in was cancelled.");
-      } else {
-        setErr(err?.message || "Passkey sign-in failed.");
-      }
-    } finally {
-      setLoading(false);
-    }
+  function accountCreated(account: NewAccount) {
+    clearInvite();
+    markSignedIn();
+    setUnsavedCredentials(true);
+    setNewAccount(account);
   }
 
-  async function submitMfa(e: React.FormEvent) {
-    e.preventDefault();
-    setErr("");
-    setLoading(true);
-    try {
-      await api.completeMfa(mfaCode);
-      await refreshAuth();
-    } catch {
-      setErr("Invalid authentication code.");
-      setMfaCode("");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function generate() {
-    setErr("");
-    setLoading(true);
-    const newPw = generatePassphrase();
-    try {
-      const res = await api.register(newPw);
-      setGenerated(newPw);
-      setRecoveryCodes(res.recovery_codes ?? []);
-      setPw(newPw);
-      // We don't auto-login immediately so they have a chance to copy the password.
-      // Or we can let them log in after they see it.
-    } catch (e: any) {
-      setErr(e?.message || "Failed to generate account. Try again.");
-    } finally {
-      setLoading(false);
-    }
+  let content;
+  if (newAccount) {
+    content = <AccountCreated {...newAccount} onDone={finishSignUp} />;
+  } else if (mfaRequired) {
+    content = <MfaForm onBack={() => setMfaRequired(false)} onDone={finishSignIn} />;
+  } else if (configLoading || inviteState === "checking") {
+    content = (
+      <div className="stack" role="status" aria-label="Loading">
+        <Skeleton height={36} /><Skeleton height={20} /><Skeleton height={44} />
+      </div>
+    );
+  } else {
+    content = (
+      <div className="stack">
+        {showTabs && <ModeTabs mode={mode} onChange={setChosenMode} />}
+        <div id="auth-panel" {...(showTabs ? { role: "tabpanel", "aria-labelledby": `auth-tab-${mode}` } : {})}>
+          {mode === "signin" ? (
+            <SignInForm
+              signUpClosed={!canSignUp}
+              supportEmail={config?.support_email}
+              onMfa={() => setMfaRequired(true)}
+              onDone={finishSignIn}
+            />
+          ) : (
+            <SignUpForm
+              invite={inviteUsable ? invite : ""}
+              inviteExpired={inviteState === "invalid"}
+              allowed={canSignUp}
+              info={config ?? {}}
+              onInviteExpired={() => setInviteState("invalid")}
+              onCreated={accountCreated}
+            />
+          )}
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="login-shell">
-      {/* Left: decorative panel */}
-      <div className="login-panel-left">
-        <div className="login-layer">
-          <div className="login-kicker brand-kicker">
-            CLASSIFICATION: PRIVATE
-          </div>
-          <div className="login-brand-title">
-            hide<span className="brand-redact login-brand-mark" title="hideMYemail">my</span>email
-          </div>
-          <div className="login-tagline">
-            personal email alias console
-          </div>
-          <div className="login-redactions" aria-hidden="true">
-            <span /><span /><span /><span /><span /><span />
-          </div>
-        </div>
+      <Intro domain={config?.main_global_domain ?? ""} compact={newAccount !== null} />
+      <main className="login-form-pane">
+        <div className={`login-card${newAccount ? " login-card-wide" : ""}`}>{content}</div>
+        <ServiceLinks info={config ?? {}} />
+      </main>
+    </div>
+  );
+}
 
-        <div className="login-layer">
-          {["Catch-all auto-alias creation", "Full two-way reply-from-alias", "Sender blocks & rate limits", "Cloudflare + SES — zero infra"].map((line, i) => (
-            <div key={i} className="login-feature-row">
-              <span className="login-feature-dot">◆</span>
-              {line}
-            </div>
-          ))}
-        </div>
-
-        <div className="login-layer">
-          <span className="login-domain">
-            {mainGlobalDomain}
-          </span>
-        </div>
+/** Says what this is. Self-hosters see it too, so it describes the software, not a company. */
+function Intro({ domain, compact }: { domain: string; compact: boolean }) {
+  return (
+    <div className={`login-panel-left${compact ? " is-compact" : ""}`}>
+      <div className="login-layer login-brand-title">
+        hide<span className="brand-redact login-brand-mark">my</span>email
       </div>
 
-      {/* Right: login form */}
-      <div className="login-form-pane">
-        <div className="login-card">
-          <div className="login-kicker">
-            AUTHENTICATE
+      <div className="login-layer intro-body">
+        <h1 className="intro-headline">Give out an alias, not your real email address.</h1>
+        <p className="intro-copy">
+          Make a different address for every shop, app and newsletter. Mail sent to it lands in the inbox you already use.
+        </p>
+
+        <dl className="intro-example">
+          <div>
+            <dt>They see</dt>
+            <dd className="intro-example-alias">k3v9x2ab@{domain || "example.com"}</dd>
           </div>
+          <div>
+            <dt>Your real address</dt>
+            <dd><span className="intro-redacted" role="img" aria-label="stays hidden" /></dd>
+          </div>
+        </dl>
 
-          {mfaRequired ? (
-            <form onSubmit={submitMfa} className="stack">
-              <div>
-                <div className="status-title">
-                  Two-Factor Authentication
-                </div>
-                <p className="muted-copy">
-                  Enter the 6-digit code from your authenticator app, or one of your backup codes.
-                </p>
-              </div>
-              {typeof window !== "undefined" && window.PublicKeyCredential && (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-full btn-center"
-                  onClick={() => loginWithPasskey(true)}
-                  disabled={loading}
-                >
-                  <Fingerprint size={16} />
-                  {loading ? "Verifying…" : "Use a Passkey"}
-                </button>
-              )}
-              <div className="field">
-                <label className="field-label" htmlFor="mfa-code">Authentication code</label>
-                <input
-                  id="mfa-code"
-                  className="input"
-                  type="text"
-                  inputMode="text"
-                  value={mfaCode}
-                  onChange={e => setMfaCode(e.target.value.replace(/\s/g, ""))}
-                  placeholder="000000 or XXXX-XXXX-…"
-                  autoFocus
-                  autoComplete="one-time-code"
-                  disabled={loading}
-                  maxLength={32}
-                />
-              </div>
-              {err && (
-                <div className="auth-error" role="alert" aria-live="polite">
-                  {err}
-                </div>
-              )}
-              <div className="inline-actions-lg">
-                <button
-                  type="button"
-                  className="btn btn-soft flex-1 btn-center"
-                  onClick={() => { setMfaRequired(false); setMfaCode(""); setErr(""); }}
-                  disabled={loading}
-                >
-                  ← Back
-                </button>
-                <button
-                  type="submit"
-                  className="btn btn-primary flex-2 btn-center"
-                  disabled={loading || !mfaCode}
-                >
-                  {loading ? (
-                    <span className="inline-actions">
-                      <span className="inline-spinner">◌</span>
-                      Verifying…
-                    </span>
-                  ) : "Verify"}
-                </button>
-              </div>
-            </form>
-          ) : generated ? (
-            <div className="stack">
-              <div className="login-success-card">
-                <h3 className="login-success-title">Account created!</h3>
-                <p className="login-success-copy">
-                  Save this passphrase. You'll need it to sign in.
-                </p>
-                <div className="login-secret">
-                  {generated}
-                </div>
-              </div>
-              {recoveryCodes.length > 0 && (
-                <div className="login-success-card">
-                  <h3 className="login-success-title">Recovery codes</h3>
-                  <p className="login-success-copy">
-                    Save these too. Set a username later, then use any one of these (each works once) to recover your account if you lose your passphrase. They won't be shown again.
-                  </p>
-                  <div className="backup-code-grid">
-                    {recoveryCodes.map((code, i) => (
-                      <div key={i} className="backup-code">{code}</div>
-                    ))}
-                  </div>
-                  <div className="inline-actions" style={{ marginTop: "var(--space-3)" }}>
-                    <CopyButton text={recoveryCodes.join("\n")} />
-                  </div>
-                </div>
-              )}
-              <button
-                className="btn btn-primary btn-full btn-center"
-                onClick={() => refreshAuth()}
-              >
-                I have saved it, take me to dashboard
-              </button>
-            </div>
-          ) : (
-            <div className="stack">
-              {typeof window !== "undefined" && window.PublicKeyCredential && (
-                <>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-full btn-center"
-                    onClick={() => loginWithPasskey(false)}
-                    disabled={loading}
-                  >
-                    <Fingerprint size={16} />
-                    {loading ? "Signing in…" : "Sign in with Passkey"}
-                  </button>
-                  <div className="login-divider">
-                    <div className="login-divider-line" />
-                    <span className="login-divider-text">OR</span>
-                    <div className="login-divider-line" />
-                  </div>
-                </>
-              )}
-            <form onSubmit={submit} className="stack">
-              <div className="field">
-                <label className="field-label" htmlFor="login-pw">Access passphrase</label>
-                <input
-                  id="login-pw"
-                  className="input"
-                  type="password"
-                  value={pw}
-                  onChange={e => setPw(e.target.value)}
-                  placeholder="Enter passphrase"
-                  autoFocus
-                  autoComplete="current-password"
-                  disabled={loading}
-                />
-              </div>
-
-              {err && (
-                <div className="auth-error" role="alert" aria-live="polite">
-                  {err}
-                </div>
-              )}
-
-              {showRestore && (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-full btn-center"
-                  onClick={restoreAccount}
-                  disabled={loading || !pw}
-                >
-                  {loading ? "Restoring…" : "Cancel deletion & restore account"}
-                </button>
-              )}
-
-              <div className="inline-actions-lg">
-                <button
-                  type="submit"
-                  className="btn btn-primary flex-1 btn-center"
-                  disabled={loading || !pw}
-                >
-                  {loading ? (
-                    <span className="inline-actions">
-                      <span className="inline-spinner">◌</span>
-                      Authenticating…
-                    </span>
-                  ) : "Gain access"}
-                </button>
-                {registrationEnabled !== false && (
-                  <button
-                    type="button"
-                    onClick={generate}
-                    className="btn btn-soft flex-1 btn-center"
-                    disabled={loading}
-                  >
-                    Create account
-                  </button>
-                )}
-              </div>
-              <button
-                type="button"
-                className="btn btn-soft btn-full btn-center"
-                onClick={() => { window.location.href = "/recover"; }}
-                disabled={loading}
-              >
-                Forgot passphrase? Recover with a code
-              </button>
-              {registrationEnabled === false && (
-                <p className="muted-copy">New account registration is currently disabled.</p>
-              )}
-            </form>
-            </div>
-          )}
-        </div>
+        <ul className="intro-points">
+          <li>Reply from your normal inbox. The other side sees the alias.</li>
+          <li>Getting spam? Switch off that one alias and keep the rest.</li>
+          <li>One address per site shows you who passed yours on.</li>
+        </ul>
       </div>
     </div>
+  );
+}
+
+function ModeTabs({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => void }) {
+  const tabs: { id: Mode; label: string }[] = [
+    { id: "signin", label: "Sign in" },
+    { id: "signup", label: "Create account" },
+  ];
+  function onKeyDown(e: React.KeyboardEvent) {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const next = mode === "signin" ? "signup" : "signin";
+    onChange(next);
+    document.getElementById(`auth-tab-${next}`)?.focus();
+  }
+  return (
+    <div className="auth-tabs" role="tablist" aria-label="Sign in or create an account" onKeyDown={onKeyDown}>
+      {tabs.map(tab => (
+        <button
+          key={tab.id}
+          id={`auth-tab-${tab.id}`}
+          type="button"
+          role="tab"
+          aria-selected={mode === tab.id}
+          aria-controls="auth-panel"
+          tabIndex={mode === tab.id ? 0 : -1}
+          className="auth-tab"
+          onClick={() => onChange(tab.id)}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+async function signInWithPasskey(mfa: boolean): Promise<void> {
+  const options = await api.passkeyLoginChallenge(mfa);
+  const { startAuthentication } = await import("@simplewebauthn/browser");
+  const response = await startAuthentication({ optionsJSON: options as unknown as Parameters<typeof startAuthentication>[0]["optionsJSON"] });
+  await api.passkeyLoginVerify(response);
+}
+
+function passkeyError(err: unknown): string {
+  const name = (err as { name?: string } | null)?.name;
+  if (name === "NotAllowedError" || name === "AbortError") return "Passkey sign-in was cancelled.";
+  if (err instanceof Error && err.message === "unauthorized") return "That passkey didn't work here. Use your passphrase instead.";
+  return friendlyError(err, "Passkey sign-in didn't work. Use your passphrase instead.");
+}
+
+interface SignInProps {
+  signUpClosed: boolean;
+  supportEmail?: string;
+  onMfa: () => void;
+  onDone: () => Promise<void>;
+}
+
+function SignInForm({ signUpClosed, supportEmail, onMfa, onDone }: SignInProps) {
+  const [passphrase, setPassphrase] = useState("");
+  const [visible, setVisible] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState<"passphrase" | "passkey" | null>(null);
+  const [showRestore, setShowRestore] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const contact = mailtoUrl(supportEmail);
+
+  async function signIn() {
+    const result = await api.login(cleanPassphrase(passphrase));
+    if ("mfa_required" in result && result.mfa_required) onMfa();
+    else await onDone();
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setShowRestore(false);
+    setBusy("passphrase");
+    try {
+      await signIn();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      if (message === "Account has been deleted") {
+        // Tombstoned during the 7-day grace window — offer to cancel deletion
+        setShowRestore(true);
+        setError("This account is scheduled for deletion. You can still restore it.");
+      } else if (message === "unauthorized") {
+        // Keep what they typed: with 16 words, the fix is usually one of them.
+        setError("That passphrase isn't right. Check it for a missing or misspelled word, then try again.");
+        input.current?.focus();
+      } else {
+        setError(friendlyError(err, "Couldn't sign you in. Try again in a moment."));
+      }
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function restore() {
+    setError("");
+    setBusy("passphrase");
+    try {
+      await api.restoreAccount(cleanPassphrase(passphrase));
+      setShowRestore(false);
+      await signIn();
+    } catch (err) {
+      setError(friendlyError(err, "Couldn't restore the account. Try again in a moment."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function usePasskey() {
+    setError("");
+    setBusy("passkey");
+    try {
+      await signInWithPasskey(false);
+      await onDone();
+    } catch (err) {
+      setError(passkeyError(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="stack">
+      <h2 className="auth-title">Welcome back</h2>
+      <div className="field">
+        <label className="field-label" htmlFor="login-pw">Passphrase</label>
+        <div className="input-group">
+          <input
+            ref={input}
+            id="login-pw"
+            className="input"
+            type={visible ? "text" : "password"}
+            value={passphrase}
+            onChange={e => setPassphrase(e.target.value)}
+            autoFocus
+            autoComplete="current-password"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            readOnly={busy !== null}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "login-error" : undefined}
+          />
+          <button type="button" className="input-toggle" onClick={() => setVisible(v => !v)} aria-label={visible ? "Hide passphrase" : "Show passphrase"}>
+            {visible ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
+        </div>
+      </div>
+
+      {error && <div className="auth-error" role="alert" id="login-error">{error}</div>}
+
+      {showRestore ? (
+        <button type="button" className="btn btn-primary btn-full btn-large" onClick={restore} disabled={busy !== null || !passphrase}>
+          {busy ? "Restoring…" : "Restore my account"}
+        </button>
+      ) : (
+        <button type="submit" className="btn btn-primary btn-full btn-large" disabled={busy !== null || !passphrase}>
+          {busy === "passphrase" ? "Signing in…" : "Sign in"}
+        </button>
+      )}
+
+      {window.PublicKeyCredential && (
+        <>
+          <div className="login-divider" aria-hidden="true">
+            <div className="login-divider-line" />
+            <span className="login-divider-text">or</span>
+            <div className="login-divider-line" />
+          </div>
+          <button type="button" className="btn btn-soft btn-full btn-large" onClick={usePasskey} disabled={busy !== null}>
+            <Fingerprint size={16} /> {busy === "passkey" ? "Waiting for your device…" : "Use a passkey"}
+          </button>
+        </>
+      )}
+
+      <p className="auth-foot"><a href="/recover">Lost your passphrase?</a></p>
+
+      {signUpClosed && (
+        <p className="muted-copy-sm auth-foot">
+          New here? This server only accepts invited people. Open your invite link, or ask {contact ? <a href={contact}>whoever runs it</a> : "whoever runs it"} for one.
+        </p>
+      )}
+    </form>
+  );
+}
+
+interface SignUpProps {
+  invite: string;
+  inviteExpired: boolean;
+  allowed: boolean;
+  info: ServiceInfo;
+  onInviteExpired: () => void;
+  onCreated: (account: NewAccount) => void;
+}
+
+function SignUpForm({ invite, inviteExpired, allowed, info, onInviteExpired, onCreated }: SignUpProps) {
+  const [username, setUsername] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const contact = mailtoUrl(info.support_email);
+
+  const inviteProblem = inviteExpired && (
+    <div className="auth-error" role="alert">
+      This invite link has expired or was already used.{" "}
+      {allowed ? "You can still create an account without it." : "Ask the person who invited you for a new one."}
+    </div>
+  );
+
+  if (!allowed) {
+    return (
+      <div className="stack">
+        <h2 className="auth-title">You need an invite</h2>
+        {inviteProblem || <p className="muted-copy">This server only accepts invited people. Open the invite link you were sent, or ask whoever runs it for one.</p>}
+        {contact && <p className="muted-copy-sm">Can't reach them? <a href={contact}>Contact support</a>.</p>}
+      </div>
+    );
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    const passphrase = generatePassphrase();
+    try {
+      const created = await api.register(passphrase, invite || undefined);
+      // From here on the account exists, so a username problem must never
+      // hide the passphrase. The next screen lets them fix it.
+      let savedUsername = "";
+      let usernameError = "";
+      const wanted = username.trim();
+      if (wanted) {
+        try {
+          savedUsername = (await api.setUsername(wanted)).username ?? "";
+        } catch (err) {
+          usernameError = `“${wanted}” wasn't saved. ${friendlyError(err, "Something went wrong. Try again.")}`;
+        }
+      }
+      onCreated({ passphrase, recoveryCodes: created.recovery_codes ?? [], username: savedUsername, usernameError });
+    } catch (err) {
+      if (err instanceof Error && err.message === INVITE_INVALID) onInviteExpired();
+      else setError(friendlyError(err, "Couldn't create your account. Try again in a moment."));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="stack">
+      <div>
+        <h2 className="auth-title">{invite ? "You've been invited" : "Create your account"}</h2>
+        <p className="muted-copy">
+          There's no password to think up. We generate a strong passphrase, and you save it on the next screen.
+        </p>
+      </div>
+
+      {inviteProblem}
+
+      <div className="field">
+        <label className="field-label" htmlFor="signup-username">Username (optional)</label>
+        <input
+          id="signup-username"
+          className="input"
+          value={username}
+          onChange={e => setUsername(e.target.value)}
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          minLength={3}
+          maxLength={32}
+          readOnly={busy}
+          aria-describedby="signup-username-help"
+        />
+        <p className="muted-copy-sm" id="signup-username-help">
+          Only used to get back in if you lose your passphrase. Whoever runs this server can see it.
+        </p>
+      </div>
+
+      {error && <div className="auth-error" role="alert">{error}</div>}
+
+      <button type="submit" className="btn btn-primary btn-full btn-large" disabled={busy}>
+        {busy ? "Creating your account…" : "Create account"}
+      </button>
+      <TermsNote info={info} />
+    </form>
+  );
+}
+
+function MfaForm({ onBack, onDone }: { onBack: () => void; onDone: () => Promise<void> }) {
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function run(action: () => Promise<unknown>, describe: (err: unknown) => string) {
+    setError("");
+    setBusy(true);
+    try {
+      await action();
+      await onDone();
+    } catch (err) {
+      setError(describe(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    void run(() => api.completeMfa(code), err => {
+      if (err instanceof Error && err.message === "unauthorized") {
+        setCode("");
+        return "That code didn't work. Wait for a new one in your authenticator app, or use a backup code. If it keeps failing, go back and sign in again.";
+      }
+      return friendlyError(err, "Couldn't check that code. Try again in a moment.");
+    });
+  }
+
+  return (
+    <form onSubmit={submit} className="stack">
+      <div>
+        <h2 className="auth-title">One more step</h2>
+        <p className="muted-copy">Enter the 6-digit code from your authenticator app, or one of your backup codes.</p>
+      </div>
+      <div className="field">
+        <label className="field-label" htmlFor="mfa-code">Code</label>
+        <input
+          id="mfa-code"
+          className="input"
+          type="text"
+          value={code}
+          onChange={e => setCode(e.target.value.replace(/\s/g, ""))}
+          autoFocus
+          autoComplete="one-time-code"
+          readOnly={busy}
+          maxLength={39}
+        />
+      </div>
+      {error && <div className="auth-error" role="alert">{error}</div>}
+      <button type="submit" className="btn btn-primary btn-full btn-large" disabled={busy || !code}>
+        {busy ? "Checking…" : "Continue"}
+      </button>
+      {window.PublicKeyCredential && (
+        <button type="button" className="btn btn-soft btn-full btn-large" disabled={busy} onClick={() => void run(() => signInWithPasskey(true), passkeyError)}>
+          <Fingerprint size={16} /> Use a passkey instead
+        </button>
+      )}
+      <button type="button" className="btn btn-ghost btn-full" onClick={onBack} disabled={busy}>Back</button>
+    </form>
   );
 }
