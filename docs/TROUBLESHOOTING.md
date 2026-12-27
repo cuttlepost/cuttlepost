@@ -1,5 +1,41 @@
 # Troubleshooting
 
+Start with **Setup doctor** at the top of the **Admin** page. It checks your
+secrets, AWS and DNS, and says how to fix what it finds.
+
+## Mail never arrives
+
+Follow the message and stop at the first step that fails:
+
+1. **DNS.** Run `dig MX YOUR-DOMAIN`. It should show only
+   `inbound-smtp.YOUR-SES-REGION.amazonaws.com`.
+2. **SES.** Run `aws ses describe-active-receipt-rule-set --region YOUR-SES-REGION`.
+   An empty answer means that no rule set is active, so SES refuses the mail. See
+   [Getting started, step 4](GETTING_STARTED.md#4-connect-aws-to-your-worker).
+3. **S3.** Look in the bucket. If there is no new object, the receipt rule doesn't
+   cover the address. `example.com` in a rule doesn't include its subdomains.
+4. **SNS.** In the SNS console, check that the inbound topic has a confirmed
+   subscription to `/api/ses/inbound`.
+5. **Worker.** Run `npx wrangler tail`, send another message and read the error.
+6. **Forwarding.** If the Worker reports success, check your junk folder, and check
+   that SES isn't still in the
+   [sandbox](GETTING_STARTED.md#6-ask-aws-to-lift-the-sandbox).
+
+If only messages with attachments go missing, see
+[Larger messages bounce](#larger-messages-bounce).
+
+## Larger messages bounce
+
+SES bounces messages over 150 KB when the receipt rule has a separate SNS action.
+Remove that action and set the inbound topic on the S3 action instead. See
+[Create the receipt rule](AWS_SES_SETUP.md#4-create-the-receipt-rule).
+
+## The first deploy fails with a D1 error
+
+Deploy your own instance from the repository root, not from `worker/`. The
+config in `worker/` points at the project's own database. See
+[Which config file to use](DEPLOY.md#which-config-file-to-use).
+
 ## Dashboard loads but API returns 401
 
 - Confirm you are using HTTPS in deployed environments. Session cookies are `Secure`.
@@ -29,8 +65,8 @@ Update both:
 - Ensure you subscribed the correct topic to `/api/ses/inbound`.
 
 An unset `SNS_INBOUND_TOPIC_ARN` returns a server configuration error rather
-than accepting an unsigned authority. Set the exact ARN as a plain environment
-variable; do not configure `SNS_SECRET`.
+than accepting an unsigned authority. Set it to the exact ARN; there is no
+`SNS_SECRET`.
 
 ## SNS outbound notification returns 401 or 403
 
@@ -43,6 +79,9 @@ variable; do not configure `SNS_SECRET`.
 - Confirm the endpoint is reachable over public HTTPS.
 - Confirm any reverse proxy forwards POST requests and request bodies.
 - Confirm the Worker has the right topic ARN for that endpoint.
+- The Worker must have been running with that ARN when the subscription was made.
+  If it wasn't, select **Request confirmation** for the subscription in the SNS
+  console.
 
 ## SNS returns 503 or logs "Already processing"
 
@@ -60,8 +99,9 @@ duplicates are acknowledged without repeating mail side effects.
 ## S3 fetch fails with 404
 
 - Confirm SES receipt rule stores the message in the configured bucket.
-- Check whether your receipt rule uses an object key prefix.
-- Confirm SNS `mail.messageId` matches the S3 object key format used by the rule.
+- Remove any object key prefix from the receipt rule. The Worker looks messages up
+  by SES message ID alone.
+- Confirm the lifecycle rule doesn't delete messages before the Worker reads them.
 
 ## Inbound mail is acknowledged but not forwarded
 
@@ -75,7 +115,8 @@ Worker memory and attachment risk.
 - Confirm the domain identity is verified in SES.
 - Confirm DKIM records are published and verified.
 - If the account is in SES sandbox, recipients must be verified.
-- Confirm AWS credentials allow `ses:SendEmail` and `ses:SendRawEmail`.
+- Confirm AWS credentials allow `ses:SendEmail` and `ses:SendRawEmail` on both the
+  identity and its configuration set.
 - Confirm `SES_REGION` is the same region as the identity.
 
 ## Provider SMTP outbound fails
@@ -204,10 +245,9 @@ PULL_POLICY=never docker compose up -d
 
 ## How to inspect live logs
 
-Cloudflare:
+Cloudflare, from the repository root:
 
 ```bash
-cd worker
 npx wrangler tail
 ```
 
