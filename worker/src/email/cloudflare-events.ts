@@ -6,19 +6,21 @@ import * as q from "../db/queries";
 export interface CloudflareEmailEvent {
   type: string;
   source?: { type?: string };
-  payload?: { eventId?: string; recipient?: string; bounce?: { type?: string } };
+  payload?: { eventId?: string; sender?: string; recipient?: string; bounce?: { type?: string } };
 }
 
 const PREFIX = "cf.email.sending.message.";
 
 // Map onto the SES notification shape so suppression rules stay in one place.
 function toFeedback(event: CloudflareEmailEvent): { kind: string; msg: unknown } | null {
+  // `source` is how abuse accounting finds the user whose alias sent the mail.
+  const mail = { source: event.payload?.sender };
   const recipients = [{ emailAddress: event.payload?.recipient }];
   switch (event.type) {
     case `${PREFIX}bounced`:
-      return { kind: "Bounce", msg: { bounce: { bounceType: event.payload?.bounce?.type === "hard" ? "Permanent" : "Transient", bouncedRecipients: recipients } } };
+      return { kind: "Bounce", msg: { mail, bounce: { bounceType: event.payload?.bounce?.type === "hard" ? "Permanent" : "Transient", bouncedRecipients: recipients } } };
     case `${PREFIX}complained`:
-      return { kind: "Complaint", msg: { complaint: { complainedRecipients: recipients } } };
+      return { kind: "Complaint", msg: { mail, complaint: { complainedRecipients: recipients } } };
     // Accepted by the API, dropped later (spam check, provider failure). There
     // is no other trace of this loss, so record it.
     case `${PREFIX}rejected`:
