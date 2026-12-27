@@ -16,5 +16,13 @@
     "@astrojs/starlight": "^0.42.4",
     "astro": "^7.3.5",
     "sharp": "^0.35.5"
+  },
+  "//overrides": "svgo (via astro) caps css-select, css-what and domutils below their patched majors. Drop these once svgo widens its ranges.",
+  "overrides": {
+    "svgo": {
+      "css-select": "^7.0.0",
+      "css-what": "^8.1.0",
+      "domutils": "^4.1.2"
+    }
   }
 }
