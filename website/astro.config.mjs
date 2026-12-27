@@ -46,6 +46,7 @@ export default defineConfig({
             { label: "Getting started", slug: "getting-started" },
             { label: "Deployment guide", slug: "deploy" },
             { label: "AWS SES setup", slug: "aws-ses-setup" },
+            { label: "Cloudflare Email setup", slug: "cloudflare-email" },
             { label: "Configuration", slug: "configuration" },
             { label: "API", slug: "api" },
             { label: "Troubleshooting", slug: "troubleshooting" },

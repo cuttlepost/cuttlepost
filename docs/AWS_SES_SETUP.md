@@ -2,6 +2,7 @@
 
 HideMyEmail uses AWS SES for both inbound receiving and outbound sending.
 Inbound mail is stored in S3, announced through SNS, then processed by the Worker.
+To run without AWS, see [Cloudflare Email setup](CLOUDFLARE_EMAIL.md) (experimental).
 
 ## Variables you need
 

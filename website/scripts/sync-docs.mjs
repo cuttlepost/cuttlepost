@@ -32,6 +32,7 @@ const PAGES = [
   { src: "docs/GETTING_STARTED.md", slug: "getting-started", title: "Getting started" },
   { src: "docs/DEPLOY.md", slug: "deploy", title: "Deployment guide" },
   { src: "docs/AWS_SES_SETUP.md", slug: "aws-ses-setup", title: "AWS SES setup" },
+  { src: "docs/CLOUDFLARE_EMAIL.md", slug: "cloudflare-email", title: "Cloudflare Email setup" },
   { src: "docs/CONFIGURATION.md", slug: "configuration", title: "Configuration" },
   { src: "docs/API.md", slug: "api", title: "API" },
   { src: "docs/TROUBLESHOOTING.md", slug: "troubleshooting", title: "Troubleshooting" },

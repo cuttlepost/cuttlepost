@@ -40,6 +40,9 @@ Cloudflare Worker with a D1 database, or as one Docker container.
 That trade has a cost: you need an AWS account, and Amazon handles your mail. If
 you want no third party involved, use one of the other two.
 
+There is also an [experimental setup without AWS](docs/CLOUDFLARE_EMAIL.md) that
+uses Cloudflare for mail too. It has not carried real mail yet.
+
 ## Quick start
 
 To use it without hosting anything, open the
@@ -150,7 +153,8 @@ plus a little storage.
 ## Documentation
 
 - Setup: [getting started](docs/GETTING_STARTED.md), [deployment](docs/DEPLOY.md),
-  [AWS SES](docs/AWS_SES_SETUP.md), [Docker](docker/README.md)
+  [AWS SES](docs/AWS_SES_SETUP.md), [Docker](docker/README.md),
+  [Cloudflare Email without AWS](docs/CLOUDFLARE_EMAIL.md) (experimental)
 - Reference: [configuration](docs/CONFIGURATION.md), [API](docs/API.md),
   [troubleshooting](docs/TROUBLESHOOTING.md), [security notes](docs/SECURITY.md)
 - Project: [roadmap](docs/ROADMAP.md), [changelog](CHANGELOG.md)

@@ -13,6 +13,7 @@ Use this for the intended serverless setup:
 - AWS SES/S3/SNS for inbound and outbound email.
 
 Follow this page, then continue with [AWS SES setup](AWS_SES_SETUP.md).
+An experimental [setup without AWS](CLOUDFLARE_EMAIL.md) uses Cloudflare for mail instead.
 
 ### Docker self-host
 
