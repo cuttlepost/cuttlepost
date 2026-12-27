@@ -188,7 +188,9 @@ export const api = {
   }>("/api/config"),
   login: (password: string) => req<{ ok: true; userId: number } | { mfa_required: true }>("/api/login", { method: "POST", body: JSON.stringify({ password }) }),
   completeMfa: (code: string) => req<{ ok: true; userId: number }>("/api/mfa/complete", { method: "POST", body: JSON.stringify({ code }) }),
-  register: (password: string) => req<{ ok: true, userId: number; recovery_codes: string[] }>("/api/register", { method: "POST", body: JSON.stringify({ password }) }),
+  register: (password: string, invite?: string) => req<{ ok: true, userId: number; recovery_codes: string[] }>("/api/register", { method: "POST", body: JSON.stringify({ password, ...(invite ? { invite } : {}) }) }),
+  // Public: whether an invite code can still be redeemed. Never says why not.
+  checkInvite: (code: string) => req<{ valid: boolean }>("/api/invite/check", { method: "POST", body: JSON.stringify({ code }) }),
   // Cancel a pending account deletion during the 7-day grace window
   restoreAccount: (password: string) => req<{ ok: true }>("/api/restore", { method: "POST", body: JSON.stringify({ password }) }),
   logout: () => req<{ ok: true }>("/api/logout", { method: "POST" }),
