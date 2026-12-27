@@ -1,11 +1,7 @@
 import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import {
-  MailPermanentError,
-  MailRetryableError,
-  MailUncertainError,
-  sendMail,
-} from "../src/lib/mail-provider";
+import { getMailOutbound } from "../src/lib/mail";
+import { MailPermanentError, MailTransientError } from "../src/lib/mail-errors";
 import { getHeader, parseMime, removeProviderControlHeaders, serializeMime } from "../src/lib/mime";
 import { encryptDestination } from "../src/lib/crypto";
 import { getEnvWithOverride } from "../src/lib/settings";
@@ -13,6 +9,12 @@ import { createApp } from "../src/api/app";
 import { signFreshAuth, signSession } from "../src/lib/auth";
 
 const message = { from: "Alias <alias@example.com>", to: "person@example.net", rawBase64: "VGVzdA==" };
+// Refused means nothing was sent, so a retry is safe at once. Otherwise the
+// remote may hold the message and the pipeline keeps its duplicate-send fence.
+const refused = expect.objectContaining({ refused: true });
+const uncertain = expect.objectContaining({ refused: false });
+const send = async (runtime: object) =>
+  (await getMailOutbound({ ...runtime, DB: env.DB } as any)).send(message);
 
 beforeEach(async () => {
   await env.DB.prepare("DELETE FROM settings WHERE key LIKE 'smtp_%' OR key IN ('mail_outbound_provider','mail_inbound_provider','mail_hostname')").run();
@@ -21,9 +23,9 @@ beforeEach(async () => {
 describe("mail provider selection", () => {
   test("direct requires runtime and reuses transport status fencing", async () => {
     const direct = { MAIL_OUTBOUND_PROVIDER: "direct", MAIL_HOSTNAME: "mail.example.com", SMTP_TRANSPORT: { fetch: async () => Response.json({ providerId: "direct-id" }) } };
-    await expect(sendMail(env.DB as D1Database, direct as any, message)).rejects.toBeInstanceOf(MailRetryableError);
-    expect(await sendMail(env.DB as D1Database, { ...direct, MAIL_RUNTIME: {} } as any, message)).toEqual({ providerId: "direct-id" });
-    await expect(sendMail(env.DB as D1Database, { ...direct, MAIL_RUNTIME: {}, SMTP_TRANSPORT: { fetch: async () => new Response("uncertain", { status: 504 }) } } as any, message)).rejects.toBeInstanceOf(MailUncertainError);
+    await expect(send(direct)).rejects.toEqual(refused);
+    expect(await send({ ...direct, MAIL_RUNTIME: {} })).toBe("direct-id");
+    await expect(send({ ...direct, MAIL_RUNTIME: {}, SMTP_TRANSPORT: { fetch: async () => new Response("uncertain", { status: 504 }) } })).rejects.toEqual(uncertain);
   });
 
   test("keeps SES as the default and preserves its envelope and MIME", async () => {
@@ -31,13 +33,13 @@ describe("mail provider selection", () => {
       expect(sent).toEqual(message);
       return "ses-id";
     });
-    const result = await sendMail(env.DB as D1Database, {
+    const result = await send({
       SES_ACCESS_KEY_ID: "key",
       SES_SECRET_ACCESS_KEY: "secret",
       SES_REGION: "eu-west-1",
       __sesSend: ses,
-    } as any, message);
-    expect(result).toEqual({ providerId: "ses-id" });
+    });
+    expect(result).toBe("ses-id");
     expect(ses).toHaveBeenCalledOnce();
   });
 
@@ -46,39 +48,41 @@ describe("mail provider selection", () => {
       expect(JSON.parse(String(init?.body))).toEqual(message);
       return Response.json({ providerId: "smtp-id" }, { status: 202 });
     });
-    const result = await sendMail(env.DB as D1Database, {
+    const result = await send({
       MAIL_OUTBOUND_PROVIDER: "smtp",
       SMTP_TRANSPORT: { fetch },
-    } as any, message);
-    expect(result).toEqual({ providerId: "smtp-id" });
+    });
+    expect(result).toBe("smtp-id");
   });
 
   test("fails clearly when Cloudflare is configured for Docker-only SMTP", async () => {
-    await expect(sendMail(env.DB as D1Database, { MAIL_OUTBOUND_PROVIDER: "smtp" } as any, message))
-      .rejects.toBeInstanceOf(MailRetryableError);
+    await expect(send({ MAIL_OUTBOUND_PROVIDER: "smtp" }))
+      .rejects.toEqual(refused);
   });
 
   test("treats incomplete SES configuration as retryable", async () => {
-    await expect(sendMail(env.DB as D1Database, {} as any, message))
-      .rejects.toBeInstanceOf(MailRetryableError);
+    await expect(send({}))
+      .rejects.toEqual(refused);
   });
 
   test.each([
-    [400, MailPermanentError],
-    [421, MailRetryableError],
-    [504, MailUncertainError],
-  ])("maps private transport status %i", async (status, ErrorType) => {
-    await expect(sendMail(env.DB as D1Database, {
+    [400, MailPermanentError, undefined],
+    [421, MailTransientError, true],
+    [504, MailTransientError, false],
+  ])("maps private transport status %i", async (status, ErrorType, expected) => {
+    const error = await send({
       MAIL_OUTBOUND_PROVIDER: "smtp",
       SMTP_TRANSPORT: { fetch: async () => new Response("rejected", { status }) },
-    } as any, message)).rejects.toBeInstanceOf(ErrorType);
+    }).catch((e) => e);
+    expect(error).toBeInstanceOf(ErrorType);
+    expect(error.refused).toBe(expected);
   });
 
   test("treats a lost private-binding response as uncertain acceptance", async () => {
-    await expect(sendMail(env.DB as D1Database, {
+    await expect(send({
       MAIL_OUTBOUND_PROVIDER: "smtp",
       SMTP_TRANSPORT: { fetch: async () => { throw new Error("connection reset"); } },
-    } as any, message)).rejects.toBeInstanceOf(MailUncertainError);
+    })).rejects.toEqual(uncertain);
   });
 });
 

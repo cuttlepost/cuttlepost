@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../app";
 import { getMailDnsTargets, getMainGlobalDomain, mxRecordMatches, spfRecordHasMechanism } from "../../lib/settings";
-import { resolveMailProviderConfig, sendMail } from "../../lib/mail-provider";
+import { getMailOutbound, type MailOutbound, type OutboundMessage } from "../../lib/mail";
 import { normalizeDomain, normalizeEmail } from "./admin/helpers";
 import { registerAdminSettingsRoutes } from "./admin/settings";
 import { registerAdminSuppressionRoutes } from "./admin/suppressions";
@@ -10,6 +10,11 @@ import { generateRecoveryToken, recoveryDigest } from "../../lib/recovery-auth";
 import { getRpFromOrigin } from "../../lib/webauthn";
 import { buildRecoveryEmail } from "../../lib/emails";
 
+const NOT_CONFIGURED: Partial<Record<MailOutbound["provider"], string>> = {
+  ses: "SES is not configured",
+  smtp: "SMTP sending is not configured",
+  direct: "Direct sending is not configured",
+};
 const TEST_EMAIL_TYPES = new Set(["recovery", "mfa", "notification", "demo_forward", "demo_oq"]);
 
 export function adminRoutes() {
@@ -104,8 +109,8 @@ export function adminRoutes() {
 
     const token = generateRecoveryToken();
     let delivery: {
-      config: NonNullable<Awaited<ReturnType<typeof resolveMailProviderConfig>>>;
-      message: { from: string; to: string; rawBase64: string };
+      mail: MailOutbound;
+      message: OutboundMessage;
     } | null = null;
     if (sendEmail) {
       const dest = await db.prepare("SELECT email FROM destinations WHERE user_id = ? AND is_default = 1").bind(id).first<{ email: string }>();
@@ -123,14 +128,14 @@ export function adminRoutes() {
       } catch {
         return c.json({ error: "Application origin is not configured" }, 500);
       }
+      const mail = await getMailOutbound(c.env);
       const mainGlobalDomain = await getMainGlobalDomain(db, c.env);
-      const mailConfig = await resolveMailProviderConfig(db, c.env);
-      if (!mainGlobalDomain || !mailConfig) {
+      if (!mail.configured || !mainGlobalDomain) {
         return c.json({ error: "Recovery email delivery is not configured" }, 500);
       }
       const url = `${origin}/recover?token=${encodeURIComponent(token)}`;
       delivery = {
-        config: mailConfig,
+        mail,
         message: {
           from: `HideMyEmail <noreply@${mainGlobalDomain}>`,
           to: email,
@@ -148,7 +153,7 @@ export function adminRoutes() {
 
     if (delivery) {
       try {
-        await sendMail(db, c.env, delivery.message, delivery.config);
+        await delivery.mail.send(delivery.message);
       } catch {
         c.header("Cache-Control", "no-store");
         return c.json({
@@ -241,7 +246,7 @@ export function adminRoutes() {
 
     const tokenRecord = `hidemyemail-verify=${row.verification_token}`;
     const checkDomain = `_hidemyemail.${row.domain}`;
-    const { inboundMxHost: expectedMx, outboundSpfMechanism: expectedSpfMechanism } = await getMailDnsTargets(db, c.env);
+    const { inboundMxHost, outboundSpfMechanism } = await getMailDnsTargets(db, c.env);
     
     try {
       const dohFetch = (url: string) =>
@@ -270,19 +275,17 @@ export function adminRoutes() {
       }
 
       if (dnsMx?.Status === 0 && dnsMx.Answer) {
-        // MX record data sometimes has priority included or trailing dot
-        mxOk = dnsMx.Answer.some((a: any) => a.type === 15 && mxRecordMatches(a.data, expectedMx));
+        mxOk = dnsMx.Answer.some((a: any) => a.type === 15 && mxRecordMatches(a.data, inboundMxHost));
       }
 
       if (dnsSpf?.Status === 0 && dnsSpf.Answer) {
         spfOk = dnsSpf.Answer.some((a: any) => {
-          if (a.type !== 16) return false;
-          return spfRecordHasMechanism(a.data, expectedSpfMechanism);
+          return a.type === 16 && spfRecordHasMechanism(a.data, outboundSpfMechanism);
         });
       }
 
       if (row.allow_subdomain_aliases === 1 && dnsWildcardMx?.Status === 0 && dnsWildcardMx.Answer) {
-        wildcardMxOk = dnsWildcardMx.Answer.some((a: any) => a.type === 15 && mxRecordMatches(a.data, expectedMx));
+        wildcardMxOk = dnsWildcardMx.Answer.some((a: any) => a.type === 15 && mxRecordMatches(a.data, inboundMxHost));
       }
 
       const verified = verifyTxtOk; // Only require the verification TXT to actually "verify" domain ownership
@@ -315,6 +318,11 @@ export function adminRoutes() {
     if (!email) return c.json({ error: "Invalid destination email" }, 400);
 
     const db = c.env.DB;
+    const mail = await getMailOutbound(c.env);
+    if (!mail.configured) {
+      return c.json({ error: NOT_CONFIGURED[mail.provider] ?? "Email sending is not configured" }, 400);
+    }
+
     const mainGlobalDomain = await getMainGlobalDomain(db, c.env) || "example.com";
     const { buildRecoveryEmail, buildMfaEmail, buildNotificationEmail } = await import("../../lib/emails");
     let rawBase64: string;
@@ -341,7 +349,7 @@ export function adminRoutes() {
       );
     }
 
-    await sendMail(db, c.env, { from: fromAddr, to: email, rawBase64 });
+    await mail.send({ from: fromAddr, to: email, rawBase64 });
 
     return c.json({ ok: true, type: emailType, to: email });
   });

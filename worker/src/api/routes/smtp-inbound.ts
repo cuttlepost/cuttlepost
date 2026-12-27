@@ -1,9 +1,9 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../app";
-import { routeEmail } from "../../email/router";
+import { processClaimedDelivery } from "../../email/ingest";
 import { parseReverse } from "../../lib/reverse";
 import { getBoolSetting, getEnvWithOverride, getNumericSetting } from "../../lib/settings";
-import { MailRetryableError, MailUncertainError } from "../../lib/mail-provider";
+import { MailTransientError } from "../../lib/mail-errors";
 import * as q from "../../db/queries";
 
 const ADDRESS = /^[^\s<>\r\n@]+@[^\s<>\r\n@]+$/;
@@ -98,17 +98,10 @@ export function smtpInboundRoutes() {
       headers: new Headers(), setReject() {}, async forward() {}, async reply() {},
     } as unknown as ForwardableEmailMessage;
     try {
-      await routeEmail(message, c.env, undefined, auth, { id, token: claim.token });
-      const row = await c.env.DB.prepare("SELECT state FROM mail_deliveries WHERE external_id=? AND claim_token=?")
-        .bind(id, claim.token).first<{ state: string }>();
-      if (row?.state !== "completed" && !(await q.completeDelivery(c.env.DB, id, claim.token, Date.now()))) {
-        return c.json({ error: "Delivery lease lost" }, 503);
-      }
-      return c.json({ ok: true }, 202);
+      const outcome = await processClaimedDelivery(message, c.env, auth, { id, token: claim.token });
+      return outcome === "lease_lost" ? c.json({ error: "Delivery lease lost" }, 503) : c.json({ ok: true }, 202);
     } catch (error) {
-      if (!(error instanceof MailUncertainError)) await q.releaseDelivery(c.env.DB, id, claim.token);
-      const status = error instanceof MailRetryableError || error instanceof MailUncertainError ? 503 : 500;
-      return c.json({ error: "Processing failed" }, status);
+      return c.json({ error: "Processing failed" }, error instanceof MailTransientError ? 503 : 500);
     }
   });
   return routes;

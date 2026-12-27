@@ -4,7 +4,7 @@ import { createDestinationSchema } from "../../contracts/requests";
 import type { DestinationDto } from "../../contracts/api";
 import { createMimeMessage, Mailbox } from "mimetext";
 import type { AppEnv } from "../app";
-import { resolveMailProviderConfig, sendMail } from "../../lib/mail-provider";
+import { getMailOutbound } from "../../lib/mail";
 import { toBase64, toBase64Mime } from "../../lib/bytes";
 import { hashDestination, encryptDestination, decryptDestination } from "../../lib/crypto";
 import { getMainGlobalDomain } from "../../lib/settings";
@@ -51,7 +51,7 @@ export function destinationRoutes() {
     
     try {
       // Save destination first so the verification link exists before the
-      // outbound send is handed off to SES in the background.
+      // outbound send is handed off to the mail provider in the background.
       const encryptedEmail = await encryptDestination(email, c.env.DESTINATION_ENCRYPTION_KEY);
       const countRes = await c.env.DB.prepare("SELECT COUNT(*) as c FROM destinations WHERE user_id = ?").bind(userId).first<{ c: number }>();
       const isDefault = countRes?.c === 0 ? 1 : 0;
@@ -59,19 +59,19 @@ export function destinationRoutes() {
         "INSERT INTO destinations (user_id, email, email_hash, token, created_at, is_default) VALUES (?, ?, ?, ?, ?, ?)"
       ).bind(userId, encryptedEmail, emailHash, token, Date.now(), isDefault).run();
 
-      const mailConfig = await resolveMailProviderConfig(c.env.DB, c.env);
-      if (!mailConfig) return c.json({ ok: true });
+      const mail = await getMailOutbound(c.env);
+      if (!mail.configured) return c.json({ ok: true });
       const verifyUrl = new URL(`/api/verify?token=${token}`, c.req.url).toString();
       const mainGlobalDomain = await getMainGlobalDomain(c.env.DB, c.env);
       const rawBase64 = buildVerificationEmail(email, verifyUrl, mainGlobalDomain);
       const startedAt = Date.now();
-      const sendTask = sendMail(c.env.DB, c.env, {
+      const sendTask = mail.send({
             from: `HideMyEmail <noreply@${mainGlobalDomain}>`,
             to: email,
             rawBase64
-          }, mailConfig)
-          .then(({ providerId }) => {
-            console.log("Verification email sent", { providerId, ms: Date.now() - startedAt });
+          })
+          .then((messageId) => {
+            console.log("Verification email sent", { messageId, ms: Date.now() - startedAt });
           })
           .catch(async (err) => {
             console.error("Verification email send failed", err);
@@ -106,8 +106,8 @@ export function destinationRoutes() {
     if (!dest) return c.json({ error: "Destination not found" }, 404);
     if (dest.verified_at !== null) return c.json({ error: "Destination is already verified" }, 409);
 
-    const mailConfig = await resolveMailProviderConfig(c.env.DB, c.env);
-    if (!mailConfig) return c.json({ error: "Email sending is not configured" }, 503);
+    const mail = await getMailOutbound(c.env);
+    if (!mail.configured) return c.json({ error: "Email sending is not configured" }, 503);
 
     const email = await decryptDestination(dest.email, c.env.DESTINATION_ENCRYPTION_KEY);
     const verifyUrl = new URL(`/api/verify?token=${dest.token}`, c.req.url).toString();
@@ -126,12 +126,12 @@ export function destinationRoutes() {
     }
 
     const startedAt = Date.now();
-    const sendTask = sendMail(c.env.DB, c.env, {
+    const sendTask = mail.send({
         from: `HideMyEmail <noreply@${mainGlobalDomain}>`,
         to: email,
         rawBase64
-      }, mailConfig).then(({ providerId }) => {
-        console.log("Verification email resent", { providerId, ms: Date.now() - startedAt });
+      }).then((messageId) => {
+        console.log("Verification email resent", { messageId, ms: Date.now() - startedAt });
       }).catch((err) => {
         console.error("Verification email resend failed", err);
       });

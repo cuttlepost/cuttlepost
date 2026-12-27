@@ -1,34 +1,14 @@
 import type { Env, ParsedReverse, ReplyAuth } from "../types";
 import * as q from "../db/queries";
-import { streamToBytes, toBase64 } from "../lib/bytes";
+import { extractEmailAddress } from "../lib/address";
+import { streamToBytes } from "../lib/bytes";
+import { getMailOutbound } from "../lib/mail";
+import { MailTransientError } from "../lib/mail-errors";
 import { parseMime, setHeader, getHeader, serializeMime } from "../lib/mime";
-import { MailRetryableError, MailUncertainError, sendMail } from "../lib/mail-provider";
 import { privateReplyHeaders } from "../lib/reply-headers";
 import { getNumericSetting } from "../lib/settings";
 import { pushReply } from "../lib/push";
 import type { DeliveryContext } from "./router";
-
-// Pull the bare "user@host" out of an RFC 5322 From header. Handles "Name <a@b>",
-// '"Quoted Name" <a@b>', and bare "a@b". Returns "" if no '@' is present.
-//
-// SECURITY: RFC 5322 lets a quoted-string display-name (and parenthesised
-// comments) contain arbitrary characters, including '<', '>', and '@'. SES
-// parses the real addr-spec out of the From header for DMARC alignment, so a
-// naïve "first <addr> wins" regex disagrees with SES when the display-name
-// embeds an angle-bracketed string — e.g. `From: "spoof <owner@me.com>"
-// <attacker@evil.com>` makes SES report DMARC=PASS for evil.com while a
-// naïve parser returns owner@me.com, opening the relay gate to anyone with a
-// DMARC-aligned attacker domain. Strip quoted-strings and comments first, then
-// take the *last* <addr-spec> (RFC 5322 places it after the display-name).
-function extractEmailAddress(value: string): string {
-  const stripped = value
-    .replace(/"(?:\\.|[^"\\])*"/g, "")  // RFC 5322 quoted-string display-name
-    .replace(/\([^()]*\)/g, "");         // RFC 5322 comment (non-nested)
-  const matches = [...stripped.matchAll(/<\s*([^<>\s]+@[^<>\s]+)\s*>/g)];
-  if (matches.length > 0) return matches[matches.length - 1]![1]!.trim();
-  const bare = stripped.match(/[^\s<>"',;]+@[^\s<>"',;]+/);
-  return bare ? bare[0].trim() : "";
-}
 
 export async function handleReply(
   message: ForwardableEmailMessage, env: Env, parsed: ParsedReverse, auth?: ReplyAuth, delivery?: DeliveryContext,
@@ -54,7 +34,7 @@ export async function handleReply(
 
   // SECURITY: reverse addresses are self-describing and therefore guessable (no random
   // token). The relay gate must bind the *authenticated* principal to a verified owner
-  // destination. Each SES verdict authenticates a different RFC5322 field:
+  // destination. Each verdict authenticates a different RFC5322 field:
   //   - spfVerdict PASS ⇒ envelope MAIL FROM (message.from) is authentic.
   //   - dmarcVerdict PASS ⇒ header-From (after alignment) is authentic.
   // Accepting `spf || dmarc` while only matching the envelope lets an attacker spoof
@@ -130,22 +110,22 @@ export async function handleReply(
   mime = setHeader(mime, "To", parsed.externalSender || message.to);
   mime = setHeader(mime, "Message-ID", `<${crypto.randomUUID()}@${domainName}>`);
 
-  const rawBase64 = toBase64(serializeMime(mime));
+  const raw = serializeMime(mime);
   let sesAccepted = reservation === "accepted";
   try {
+    const mail = await getMailOutbound(env);
     if (reservation !== "accepted") {
       if (delivery && !(await q.renewDelivery(db, delivery.id, delivery.token, Date.now()))) throw new Error("Delivery lease lost");
       if (!(await q.startMailSend(db, reservationId, reservationToken, Date.now()))) throw new Error("Reservation ownership lost");
-      await sendMail(db, env, { from: alias.full_address, to: parsed.externalSender, rawBase64 });
+      await mail.send({ from: alias.full_address, to: parsed.externalSender, raw });
       sesAccepted = true;
       if (!(await q.markMailQuotaAccepted(db, reservationId, reservationToken))) throw new Error("Reservation ownership lost");
     }
   } catch (err) {
     await q.insertEvent(db, { alias_id: alias.id, type: "error", detail: String(err), ts: now });
     if (err instanceof Error && (err.message === "Delivery lease lost" || err.message === "Reservation ownership lost")) throw err;
-    if (err instanceof MailUncertainError) throw err;
-    if (err instanceof MailRetryableError) {
-      if (!sesAccepted) await q.releaseMailQuota(db, reservationId, reservationToken);
+    if (err instanceof MailTransientError) {
+      if (!sesAccepted && err.refused) await q.releaseMailQuota(db, reservationId, reservationToken);
       throw err;
     }
     if (!sesAccepted) await q.releaseMailQuota(db, reservationId, reservationToken);
