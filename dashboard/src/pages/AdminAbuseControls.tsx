@@ -81,8 +81,8 @@ export function UserActivity({ activity }: { activity: AdminUserActivity }) {
       <span className="font-mono" title="Forwards and replies sent in the last 24 hours">
         {forwards_24h.toLocaleString()} fwd · {replies_24h.toLocaleString()} reply
       </span>
-      {bounces_7d > 0 && <span className="badge badge-yellow" title="Bounces in the last 7 days">{bounces_7d} bounced</span>}
-      {complaints_7d > 0 && <span className="badge badge-red" title="Spam complaints in the last 7 days">{complaints_7d} complained</span>}
+      {bounces_7d > 0 && <span className="badge badge-amber" title="Bounces in the last 7 days">{bounces_7d} bounced (7d)</span>}
+      {complaints_7d > 0 && <span className="badge badge-red" title="Spam complaints in the last 7 days">{complaints_7d} complained (7d)</span>}
     </div>
   );
 }
