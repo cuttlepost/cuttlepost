@@ -87,3 +87,15 @@ export async function pruneExpiredInvites(db: D1Database, now: number): Promise<
     .bind(now - 30 * 24 * 3_600_000).run();
   return result.meta?.changes ?? 0;
 }
+
+/**
+ * Drop lapsed rate-limit rows, whose keys can be visitors' IP addresses.
+ * `reset_at` is in seconds for auth attempts and milliseconds for cooldowns;
+ * anything above 1e11 can only be milliseconds.
+ */
+export async function pruneExpiredRateLimits(db: D1Database, now: number): Promise<number> {
+  const result = await db.prepare(
+    "DELETE FROM rate_limits WHERE reset_at <= CASE WHEN reset_at > 100000000000 THEN ?1 ELSE ?2 END"
+  ).bind(now, Math.floor(now / 1000)).run();
+  return result.meta?.changes ?? 0;
+}

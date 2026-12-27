@@ -34,7 +34,7 @@ keep in sync by hand:
 | `docs/ROADMAP.md` | Roadmap |
 | `CHANGELOG.md` | Changelog |
 
-Only the files in this list are published. `docs/legal/` and `docs/launch/` are not.
+Only the files in this list are published.
 
 The sync step strips each file's leading `#` heading (Starlight renders the
 title from frontmatter) and rewrites repo-relative links: to other doc pages
