@@ -7,3 +7,5 @@ node_modules/
 # generated docs content (synced from the repo by scripts/sync-docs.mjs)
 src/content/docs/
 public/favicon.svg
+public/assets/
+src/assets/synced/
