@@ -4,6 +4,7 @@ import { useToast, TableSkeleton, EmptyState, ConfirmDialog, PromptDialog, Choic
 import { FreshAuthDialog, useFreshAuth } from "../security/FreshAuth";
 import { EnvironmentSection } from "./admin/EnvironmentSection";
 import { Invites } from "./admin/Invites";
+import { SetupDoctor } from "./admin/SetupDoctor";
 import { SystemSettingsSection, type SettingsData } from "./admin/SystemSettingsSection";
 import { UserActivity } from "./AdminAbuseControls";
 import { Users, Trash2, Globe, Cloud, Edit3, Key, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
@@ -269,6 +270,8 @@ export function Admin() {
           Manage instance-wide settings, user access, domains, and mail delivery. Personal preferences stay in Settings.
         </p>
       </div>
+
+      <SetupDoctor />
 
       {loadError ? <div className="banner danger" role="alert">
         <p>Could not load administration data. Check your connection and try again.</p>

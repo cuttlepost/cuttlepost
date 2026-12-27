@@ -4,6 +4,7 @@ import { getMailDnsTargets, getMainGlobalDomain, mxRecordAccepted, spfRecordHasM
 import { getMailOutbound, type MailOutbound, type OutboundMessage } from "../../lib/mail";
 import { normalizeDomain, normalizeEmail } from "./admin/helpers";
 import { registerAdminInviteRoutes } from "./admin/invites";
+import { registerAdminDoctorRoutes } from "./admin/doctor";
 import { registerAdminSettingsRoutes } from "./admin/settings";
 import { registerAdminSuppressionRoutes } from "./admin/suppressions";
 import { freshAuthRequired, hasFreshAuth } from "../auth-helpers";
@@ -33,6 +34,7 @@ export function adminRoutes() {
   });
 
   registerAdminInviteRoutes(r);
+  registerAdminDoctorRoutes(r);
   registerAdminSettingsRoutes(r);
   registerAdminSuppressionRoutes(r);
 
