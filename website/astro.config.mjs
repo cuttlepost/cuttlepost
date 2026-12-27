@@ -5,15 +5,27 @@ import starlight from "@astrojs/starlight";
 // Published to GitHub Pages as a *project* site:
 //   https://tilianb.github.io/hidemyemail/
 // `site` + `base` must match that URL; the Pages workflow builds from this dir.
+// The home page is src/pages/index.astro; everything else is synced docs.
+const SITE = "https://tilianb.github.io";
+const BASE = "/hidemyemail";
+const OG_IMAGE = `${SITE}${BASE}/assets/og.png`;
+
 export default defineConfig({
-  site: "https://tilianb.github.io",
-  base: "/hidemyemail",
+  site: SITE,
+  base: BASE,
   integrations: [
     starlight({
       title: "HideMyEmail",
       description:
-        "Self-hosted, serverless email aliases for your domains — Cloudflare Workers + AWS SES, with native iOS and Android apps.",
+        "Open-source email aliases that forward to your inbox. Use the hosted app or run it yourself on Cloudflare Workers and AWS SES.",
       favicon: "/favicon.svg",
+      customCss: ["./src/styles/fonts.css", "./src/styles/docs.css"],
+      head: [
+        { tag: "meta", attrs: { property: "og:image", content: OG_IMAGE } },
+        { tag: "meta", attrs: { property: "og:image:width", content: "1200" } },
+        { tag: "meta", attrs: { property: "og:image:height", content: "630" } },
+        { tag: "meta", attrs: { name: "twitter:image", content: OG_IMAGE } },
+      ],
       social: [
         {
           icon: "github",
@@ -27,7 +39,7 @@ export default defineConfig({
         baseUrl: "https://github.com/tilianb/hidemyemail/edit/main/",
       },
       sidebar: [
-        { label: "Overview", slug: "index" },
+        { label: "Overview", slug: "overview" },
         {
           label: "Self-hosting",
           items: [

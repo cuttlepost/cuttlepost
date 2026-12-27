@@ -5,8 +5,13 @@
 // For each source file it: strips the leading H1 (Starlight renders the title
 // from frontmatter), injects a title, and rewrites repo-relative links — to
 // in-site pages when the target is another synced doc, otherwise to GitHub
-// (blob for files, raw for assets) so nothing 404s.
-import { mkdir, readFile, writeFile, copyFile, rm } from "node:fs/promises";
+// (blob for files, raw for assets) so nothing 404s. Images under docs/assets/
+// are copied into the site and served from it, so pages load nothing from
+// third-party hosts.
+//
+// The site home is src/pages/index.astro, not a synced page: the README is
+// published at /overview/.
+import { cp, mkdir, readFile, writeFile, copyFile, rm } from "node:fs/promises";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,9 +22,13 @@ const BASE = "/hidemyemail"; // must match astro.config.mjs `base`
 const BLOB = "https://github.com/tilianb/hidemyemail/blob/main";
 const RAW = "https://raw.githubusercontent.com/tilianb/hidemyemail/main";
 
-// repo-relative source -> { slug, title }. `index` is the site home.
+// Images served by the site itself: repo-relative prefix/file -> public path.
+const ASSETS_DIR = "docs/assets";
+const FAVICON = "dashboard/public/favicon.svg";
+
+// repo-relative source -> { slug, title }.
 const PAGES = [
-  { src: "README.md", slug: "index", title: "HideMyEmail" },
+  { src: "README.md", slug: "overview", title: "Overview" },
   { src: "docs/GETTING_STARTED.md", slug: "getting-started", title: "Getting started" },
   { src: "docs/DEPLOY.md", slug: "deploy", title: "Deployment guide" },
   { src: "docs/AWS_SES_SETUP.md", slug: "aws-ses-setup", title: "AWS SES setup" },
@@ -36,7 +45,7 @@ const SLUG_BY_SRC = new Map(PAGES.map((p) => [p.src, p.slug]));
 const isExternal = (t) => /^(https?:|mailto:|tel:|#|\/\/)/i.test(t);
 
 function inSiteHref(slug, hash) {
-  return slug === "index" ? `${BASE}/${hash}` : `${BASE}/${slug}/${hash}`;
+  return `${BASE}/${slug}/${hash}`;
 }
 
 // Resolve a repo-relative target (from a file at `srcPath`) to a final URL.
@@ -49,6 +58,8 @@ function rewriteTarget(srcPath, target, asset) {
   const resolved = posix.normalize(posix.join(posix.dirname(srcPath), path)).replace(/^\.\//, "");
   const slug = SLUG_BY_SRC.get(resolved);
   if (slug && !asset) return inSiteHref(slug, hash);
+  if (asset && resolved === FAVICON) return `${BASE}/favicon.svg`;
+  if (asset && resolved.startsWith(`${ASSETS_DIR}/`)) return `${BASE}/assets/${resolved.slice(ASSETS_DIR.length + 1)}`;
   return asset ? `${RAW}/${resolved}` : `${BLOB}/${resolved}${hash}`;
 }
 
@@ -66,10 +77,11 @@ function rewriteLinks(srcPath, content) {
 
 // Remove the first level-1 heading; its text becomes the title if none is set.
 function stripFirstH1(content) {
+  // Markdown (`# Title`) or the README's centred `<h1 align="center">Title</h1>`.
   const lines = content.split("\n");
-  const i = lines.findIndex((l) => /^#\s+\S/.test(l));
+  const i = lines.findIndex((l) => /^(#\s+\S|<h1[ >].*<\/h1>$)/.test(l));
   if (i === -1) return { body: content, heading: null };
-  const heading = lines[i].replace(/^#\s+/, "").trim();
+  const heading = lines[i].replace(/^#\s+|<\/?h1[^>]*>/g, "").trim();
   lines.splice(i, 1);
   if (lines[i] !== undefined && lines[i].trim() === "") lines.splice(i, 1);
   return { body: lines.join("\n"), heading };
@@ -97,10 +109,18 @@ async function main() {
   // Brand favicon, reused from the dashboard.
   await mkdir(join(WEBSITE_DIR, "public"), { recursive: true });
   await copyFile(
-    join(REPO_ROOT, "dashboard", "public", "favicon.svg"),
+    join(REPO_ROOT, FAVICON),
     join(WEBSITE_DIR, "public", "favicon.svg"),
   );
   console.log("copied favicon.svg");
+
+  // docs/assets twice: to public/ for the synced pages and og:image, and to
+  // src/ so the landing page can use Astro's image pipeline (resized, hashed).
+  for (const target of [join("public", "assets"), join("src", "assets", "synced")]) {
+    await rm(join(WEBSITE_DIR, target), { recursive: true, force: true });
+    await cp(join(REPO_ROOT, ASSETS_DIR), join(WEBSITE_DIR, target), { recursive: true });
+  }
+  console.log("copied docs/assets");
 }
 
 main().catch((err) => {
