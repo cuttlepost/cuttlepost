@@ -2145,3 +2145,39 @@ table.dossier tbody td {
   font-size: 0.82rem;
   color: var(--text-secondary);
 }
+
+/* Admin: Setup doctor and AWS setup */
+.doctor-card { --tone: var(--border-strong); padding: var(--space-4) var(--space-6); }
+.doctor-card.is-ok { --tone: var(--green); }
+.doctor-card.is-warn { --tone: var(--accent); }
+.doctor-card.is-fail { --tone: var(--red); }
+.doctor-head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.doctor-head > svg { color: var(--tone); flex-shrink: 0; }
+.doctor-heading { flex: 1 1 220px; min-width: 0; }
+.doctor-heading h2 { font-family: var(--font-display); font-size: 0.95rem; font-weight: 600; color: var(--text-primary); }
+.doctor-heading p { font-size: 0.82rem; color: var(--text-secondary); }
+.doctor-run { display: inline-flex; align-items: center; gap: var(--space-1); }
+.doctor-run:disabled { cursor: default; opacity: 0.7; }
+.doctor-report { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border); display: grid; gap: var(--space-5); }
+.doctor-report h3 { font-family: var(--font-display); font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin-bottom: var(--space-2); }
+.doctor-report ul { list-style: none; margin: 0; padding: 0; }
+.doctor-check { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--border); font-size: 0.85rem; line-height: 1.5; color: var(--text-secondary); overflow-wrap: anywhere; }
+.doctor-check:first-child { border-top: none; padding-top: 0; }
+.doctor-check > svg { margin-top: 3px; color: var(--text-muted); }
+.doctor-check.is-ok > svg { color: var(--green); }
+.doctor-check.is-warn > svg { color: var(--accent); }
+.doctor-check.is-fail > svg { color: var(--red); }
+.doctor-check-title { font-weight: 600; color: var(--text-primary); }
+.doctor-check p, .doctor-check a { max-width: 75ch; }
+.doctor-fix { margin-top: var(--space-1); color: var(--text-primary); }
+.doctor-check a, .aws-setup a { color: var(--accent); }
+.doctor-note { font-size: 0.8rem; color: var(--text-muted); }
+.aws-setup { font-size: 0.88rem; line-height: 1.55; color: var(--text-secondary); }
+.aws-setup.card-body { padding: 0; }
+.aws-setup ol { margin: var(--space-4) 0; padding-left: var(--space-5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+.aws-setup h3 { font-size: 0.9rem; font-weight: 600; color: var(--text-primary); }
+.aws-command { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-3); background: var(--canvas); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.aws-command pre { flex: 1; min-width: 0; margin: 0; overflow-x: auto; font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-primary); }
+@media (max-width: 640px) {
+  .doctor-card { padding: var(--space-4); }
+}
