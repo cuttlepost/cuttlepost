@@ -144,6 +144,15 @@ export interface Destination {
   suppression_class: string | null;
 }
 
+export interface DoctorCheck {
+  id: string;
+  title: string;
+  group: "core" | "aws" | "dns" | "mail";
+  status: "ok" | "warn" | "fail" | "skipped";
+  detail: string;
+  fix?: string;
+  docs?: string;
+}
 export interface SuppressionEntry {
   id: number;
   user_id: number;
@@ -233,6 +242,7 @@ export const api = {
   deleteBlock: (id: number) => req<{ ok: true }>(`/api/blocks/${id}`, { method: "DELETE" }),
 
   // Admin endpoints
+  adminDoctor: () => req<{ checked_at: number; checks: DoctorCheck[] }>("/api/admin/doctor"),
   adminStats: () => req<{ totals: { users: number; aliases: number; active: number }; last24h: Record<string, number> }>("/api/admin/stats"),
   adminUsers: () => req<{ users: ({ id: number; created_at: number; alias_count: number; active: number; forwarding: number; name: string | null } & AdminUserActivity)[] }>("/api/admin/users"),
   adminDeleteUser: (id: number) => req<{ ok: true }>(`/api/admin/users/${id}`, { method: "DELETE" }),

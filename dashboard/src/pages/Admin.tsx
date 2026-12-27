@@ -4,7 +4,9 @@ import { Invites } from "./admin/Invites";
 import { ABUSE_SETTING_DEFAULTS, AbuseSettingRows, UserActivity } from "./AdminAbuseControls";
 import { useToast, TableSkeleton, EmptyState, ConfirmDialog, PromptDialog, ChoiceDialog, CopyButton } from "../ui";
 import { MailProviderSetting } from "./MailProviderSetting";
-import { Users, Trash2, Globe, Cloud, Edit3, Key, Server, Settings, Send, CheckCircle, XCircle, AlertTriangle, Fingerprint, Loader2 } from "lucide-react";
+import { Users, Trash2, Globe, Edit3, Key, Server, Settings, Send, CheckCircle, XCircle, AlertTriangle, Fingerprint, Loader2 } from "lucide-react";
+import { AwsSetup } from "./admin/AwsSetup";
+import { SetupDoctor } from "./admin/SetupDoctor";
 
 const FORWARDED_FROM_FORMATS = [
   { value: "name_address_parens", label: "Name (email at domain)", example: '"Alice (alice at store.com)" <alias@domain>' },
@@ -85,8 +87,6 @@ export function Admin() {
   const [loading, setLoading] = useState(true);
   const [domainForm, setDomainForm] = useState("");
   const [submittingDomain, setSubmittingDomain] = useState(false);
-  const [awsTab, setAwsTab] = useState<"auto" | "manual">("auto");
-  const [showAwsSetup, setShowAwsSetup] = useState(false);
   const [showDomains, setShowDomains] = useState(false);
   const [showUsers, setShowUsers] = useState(false);
   const [confirmState, setConfirmState] = useState<{ title: string; body: string; confirmLabel?: string; onConfirm: () => void } | null>(null);
@@ -420,6 +420,8 @@ export function Admin() {
           Manage runtime policy, user access, global domains, and SES infrastructure from one coherent console.
         </p>
       </div>
+
+      <SetupDoctor />
 
       {stats && (
         <div className="admin-stat-grid stagger-1">
@@ -1556,160 +1558,7 @@ export function Admin() {
         </div>
       )}
 
-      {/* AWS Onboarding Wizard */}
-      <div className={`card admin-panel-card admin-aws-card stagger-7 ${showAwsSetup ? "is-open" : ""}`}>
-        <div className="card-header admin-section-header admin-collapsible-header" onClick={() => setShowAwsSetup(!showAwsSetup)}>
-          <div>
-            <span className="card-title admin-section-title">
-              <Cloud size={18} /> AWS Setup
-            </span>
-            <p className="admin-section-subtitle">One-time SES, SNS, and S3 provisioning templates.</p>
-          </div>
-          <button className="admin-panel-toggle" type="button" onClick={(e) => { e.stopPropagation(); setShowAwsSetup(!showAwsSetup); }}>
-            {showAwsSetup ? "Hide" : "Show"}
-          </button>
-        </div>
-        {showAwsSetup && (
-          <div className="card-body">
-            <p style={{ color: "var(--text-muted)", fontSize: "0.9rem", marginBottom: 16 }}>
-            Set up the required AWS services (SES, SNS, S3) for inbound and outbound email routing.
-            SNS requests are authenticated by AWS signature verification, so webhook URLs do not need shared secrets.
-            Configure each environment with its own exact SNS topic ARNs.
-          </p>
-          
-          <div className="tabs" style={{ display: "flex", gap: 16, marginBottom: 16 }}>
-            <button className={`btn ${awsTab === "auto" ? "btn-outline" : "btn-ghost"}`} onClick={() => setAwsTab("auto")}>
-              Auto Setup (CloudFormation)
-            </button>
-            <button className={`btn ${awsTab === "manual" ? "btn-outline" : "btn-ghost"}`} onClick={() => setAwsTab("manual")}>
-              Manual Setup (AWS CLI)
-            </button>
-          </div>
-          
-          {awsTab === "auto" && (
-            <div style={{ padding: 16, background: "rgba(255,255,255,0.02)", borderRadius: 6, fontSize: "0.85rem" }}>
-              <p style={{ marginBottom: 12 }}>
-                We recommend using AWS CloudFormation to automatically provision all required resources securely.
-                Save the template below as <code>template.yaml</code> and deploy it in the AWS Console. For preview/dev,
-                use the preview Worker URL and copy the generated preview topic ARNs into that environment.
-              </p>
-              <textarea 
-                className="input input-mono" 
-                readOnly 
-                style={{ width: "100%", height: 350, fontSize: "11px", marginBottom: 8 }}
-                value={`AWSTemplateFormatVersion: '2010-09-09'
-Parameters:
-  WorkerBaseUrl:
-    Type: String
-    Default: "${workerOrigin}"
-    Description: Worker origin, for example https://hidemyemail-preview.example.workers.dev
-Resources:
-  InboundBucket:
-    Type: AWS::S3::Bucket
-    Properties:
-      BucketName: !Sub "hidemyemail-inbound-\${AWS::AccountId}"
-  InboundBucketPolicy:
-    Type: AWS::S3::BucketPolicy
-    Properties:
-      Bucket: !Ref InboundBucket
-      PolicyDocument:
-        Statement:
-          - Effect: Allow
-            Principal:
-              Service: ses.amazonaws.com
-            Action: s3:PutObject
-            Resource: !Sub "arn:aws:s3:::\${InboundBucket}/*"
-            Condition:
-              StringEquals:
-                "aws:Referer": !Ref AWS::AccountId
-  InboundTopic:
-    Type: AWS::SNS::Topic
-    Properties:
-      TopicName: hidemyemail-inbound
-  OutboundTopic:
-    Type: AWS::SNS::Topic
-    Properties:
-      TopicName: hidemyemail-outbound
-  InboundWorkerSubscription:
-    Type: AWS::SNS::Subscription
-    Properties:
-      Protocol: https
-      TopicArn: !Ref InboundTopic
-      Endpoint: !Sub "\${WorkerBaseUrl}/api/ses/inbound"
-  OutboundWorkerSubscription:
-    Type: AWS::SNS::Subscription
-    Properties:
-      Protocol: https
-      TopicArn: !Ref OutboundTopic
-      Endpoint: !Sub "\${WorkerBaseUrl}/api/ses/notification"
-  InboundRuleSet:
-    Type: AWS::SES::ReceiptRuleSet
-    Properties:
-      RuleSetName: "hidemyemail-rules"
-  InboundRule:
-    Type: AWS::SES::ReceiptRule
-    Properties:
-      RuleSetName: !Ref InboundRuleSet
-      Rule:
-        Name: "store-and-notify"
-        Enabled: true
-        ScanEnabled: true
-        Actions:
-          - S3Action:
-              BucketName: !Ref InboundBucket
-              TopicArn: !Ref InboundTopic
-Outputs:
-  InboundBucketName:
-    Value: !Ref InboundBucket
-  SnsInboundTopicArn:
-    Value: !Ref InboundTopic
-  SnsAllowedTopicArn:
-    Value: !Ref OutboundTopic`}
-              />
-              <p className="text-muted">
-                After deployment, copy <code>InboundBucketName</code>, <code>SnsInboundTopicArn</code>, and <code>SnsAllowedTopicArn</code> to your Worker environment. Confirm the SNS subscriptions in AWS if they are still pending. Also mark the "hidemyemail-rules" SES rule set active in the AWS console.
-              </p>
-            </div>
-          )}
-
-          {awsTab === "manual" && (
-            <div style={{ padding: 16, background: "rgba(255,255,255,0.02)", borderRadius: 6, fontSize: "0.85rem" }}>
-              <p style={{ marginBottom: 12 }}>
-                Run the following AWS CLI commands to provision the resources manually. The subscription endpoints intentionally have no <code>secret</code> or <code>allowed_topic</code> query parameters.
-              </p>
-              <pre style={{ overflowX: "auto", background: "#000", padding: 12, borderRadius: 4, color: "#0f0" }}>
-{`# 1. Create S3 Bucket for inbound emails
-BUCKET_NAME="hidemyemail-inbound-$RANDOM"
-aws s3api create-bucket --bucket $BUCKET_NAME
-
-# 2. Attach S3 Policy for SES to write emails
-ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-aws s3api put-bucket-policy --bucket $BUCKET_NAME --policy "{\\"Statement\\":[{\\"Effect\\":\\"Allow\\",\\"Principal\\":{\\"Service\\":\\"ses.amazonaws.com\\"},\\"Action\\":\\"s3:PutObject\\",\\"Resource\\":\\"arn:aws:s3:::$BUCKET_NAME/*\\",\\"Condition\\":{\\"StringEquals\\":{\\"aws:Referer\\":\\"$ACCOUNT_ID\\"}}}]}"
-
-# 3. Create SNS Topics
-WORKER_ORIGIN="${workerOrigin}"
-INBOUND_TOPIC_ARN=$(aws sns create-topic --name hidemyemail-inbound --query TopicArn --output text)
-OUTBOUND_TOPIC_ARN=$(aws sns create-topic --name hidemyemail-outbound --query TopicArn --output text)
-
-# 4. Subscribe Worker webhooks. SNS signatures authenticate requests.
-aws sns subscribe --topic-arn $INBOUND_TOPIC_ARN --protocol https --notification-endpoint "$WORKER_ORIGIN/api/ses/inbound"
-aws sns subscribe --topic-arn $OUTBOUND_TOPIC_ARN --protocol https --notification-endpoint "$WORKER_ORIGIN/api/ses/notification"
-
-# 5. Create SES Receipt Rule Set and Rule
-aws ses create-receipt-rule-set --rule-set-name hidemyemail-rules
-aws ses create-receipt-rule --rule-set-name hidemyemail-rules --rule "{\\"Name\\":\\"store-and-notify\\",\\"Enabled\\":true,\\"Actions\\":[{\\"S3Action\\":{\\"BucketName\\":\\"$BUCKET_NAME\\",\\"TopicArn\\":\\"$INBOUND_TOPIC_ARN\\"}}]}"
-aws ses set-active-receipt-rule-set --rule-set-name hidemyemail-rules
-
-# 6. Configure Worker environment
-echo "S3_INBOUND_BUCKET=$BUCKET_NAME"
-echo "SNS_INBOUND_TOPIC_ARN=$INBOUND_TOPIC_ARN"
-echo "SNS_ALLOWED_TOPIC_ARN=$OUTBOUND_TOPIC_ARN"`}
-              </pre>
-            </div>
-          )}
-        </div>
-        )}
-      </div>
+      <AwsSetup domain={currentMainGlobalDomain} region={sesRegion} workerOrigin={workerOrigin} />
 
       {confirmState && (
         <ConfirmDialog

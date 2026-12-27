@@ -97,7 +97,7 @@ function awsProblem(why: AwsFailure, permission: string): DoctorOutcome {
     case "bad-secret":
     case "clock":
     case "bad-config":
-      return { status: "skipped", detail: "Couldn't check until the AWS credentials and region above are working." };
+      return { status: "skipped", detail: "Couldn't check until the AWS credentials and region are working." };
     default:
       return { status: "skipped", detail: "Couldn't check: AWS didn't give a usable answer. Try again in a minute." };
   }
@@ -760,7 +760,7 @@ async function checkLastInbound({ db, now }: DoctorContext): Promise<DoctorOutco
   if (!row?.at) {
     return {
       status: "warn", docs: `${DOCS}/troubleshooting/#mail-never-arrives`, detail: "No email has arrived yet.",
-      fix: "Send a message to an alias from another account. If it doesn't show up, work through anything flagged above.",
+      fix: "Send a message to an alias from another account. If it doesn't show up, fix anything else flagged here first.",
     };
   }
   const hours = Math.max(0, Math.floor((now - row.at) / 3600_000));
