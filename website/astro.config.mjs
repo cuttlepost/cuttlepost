@@ -1,19 +1,28 @@
 // @ts-check
 import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
+import { BASE, SITE } from "./site.mjs";
 
-// Published to GitHub Pages as a *project* site:
-//   https://tilianb.github.io/hidemyemail/
-// `site` + `base` must match that URL; the Pages workflow builds from this dir.
+// Published to GitHub Pages; site.mjs holds the address.
+// The home page is src/pages/index.astro; everything else is synced docs.
+const OG_IMAGE = `${SITE}${BASE}/assets/og.png`;
+
 export default defineConfig({
-  site: "https://tilianb.github.io",
-  base: "/hidemyemail",
+  site: SITE,
+  base: BASE || "/",
   integrations: [
     starlight({
       title: "HideMyEmail",
       description:
-        "Self-hosted email aliases with Cloudflare + AWS or Docker SMTP, plus native iOS and Android apps.",
+        "Open-source email aliases that forward to your inbox. Use the hosted app, or run it yourself on Cloudflare Workers or Docker.",
       favicon: "/favicon.svg",
+      customCss: ["./src/styles/fonts.css", "./src/styles/docs.css"],
+      head: [
+        { tag: "meta", attrs: { property: "og:image", content: OG_IMAGE } },
+        { tag: "meta", attrs: { property: "og:image:width", content: "1200" } },
+        { tag: "meta", attrs: { property: "og:image:height", content: "630" } },
+        { tag: "meta", attrs: { name: "twitter:image", content: OG_IMAGE } },
+      ],
       social: [
         {
           icon: "github",
@@ -27,7 +36,7 @@ export default defineConfig({
         baseUrl: "https://github.com/tilianb/hidemyemail/edit/main/",
       },
       sidebar: [
-        { label: "Overview", slug: "index" },
+        { label: "Overview", slug: "overview" },
         {
           label: "Self-hosting",
           items: [
@@ -35,6 +44,7 @@ export default defineConfig({
             { label: "Cloudflare deployment", slug: "deploy" },
             { label: "AWS SES setup", slug: "aws-ses-setup" },
             { label: "Mail providers", slug: "mail-providers" },
+            { label: "Cloudflare Email setup", slug: "cloudflare-email" },
             { label: "Configuration", slug: "configuration" },
             { label: "API", slug: "api" },
             { label: "Troubleshooting", slug: "troubleshooting" },
