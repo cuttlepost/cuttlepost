@@ -10,7 +10,13 @@ interface Deps {
   handleAction: (m: ForwardableEmailMessage, env: Env, actionType: string, payload: string) => Promise<void>;
 }
 
-export interface DeliveryContext { id: string; token: string }
+export interface DeliveryContext {
+  id: string;
+  token: string;
+  // Set when a handler gave up on an unsent message. Email Routing turns it into a bounce or a retry;
+  // SES has already accepted the mail.
+  failure?: unknown;
+}
 
 export async function routeEmail(
   message: ForwardableEmailMessage, env: Env,

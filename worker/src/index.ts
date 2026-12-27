@@ -1,11 +1,24 @@
 import type { Env } from "./types";
 import { createApp } from "./api/app";
+import type { CloudflareEmailEvent } from "./email/cloudflare-events";
 
 const app = createApp();
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     return app.fetch(request, env, ctx);
+  },
+
+  // Cloudflare Email Routing. Inert until a routing rule points at this Worker.
+  async email(message: ForwardableEmailMessage, env: Env, _ctx: ExecutionContext): Promise<void> {
+    const { handleCloudflareEmail } = await import("./email/cloudflare");
+    await handleCloudflareEmail(message, env);
+  },
+
+  // Cloudflare Email Sending bounce/complaint events. Inert without a consumer.
+  async queue(batch: MessageBatch<CloudflareEmailEvent>, env: Env, _ctx: ExecutionContext): Promise<void> {
+    const { handleCloudflareEmailEvents } = await import("./email/cloudflare-events");
+    await handleCloudflareEmailEvents(batch, env);
   },
 
   async scheduled(_controller: ScheduledController, env: Env, _ctx: ExecutionContext): Promise<void> {
@@ -15,4 +28,4 @@ export default {
     await pruneOldEvents(env.DB, now);
     await pruneExpiredRevokedSessions(env.DB, now);
   },
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<Env, CloudflareEmailEvent>;

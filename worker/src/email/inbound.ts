@@ -250,7 +250,10 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
         if (!sesAccepted && err.refused) await q.releaseMailQuota(db, reservationId, reservationToken);
         throw err;
       }
-      if (!sesAccepted) await q.releaseMailQuota(db, reservationId, reservationToken);
+      if (!sesAccepted) {
+        await q.releaseMailQuota(db, reservationId, reservationToken);
+        if (delivery) delivery.failure = err;
+      }
       return;
     }
 
@@ -429,7 +432,10 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
       if (!sesAccepted && err.refused) await q.releaseMailQuota(db, reservationId, reservationToken);
       throw err; // tempfail → sender retries
     }
-    if (!sesAccepted) await q.releaseMailQuota(db, reservationId, reservationToken);
+    if (!sesAccepted) {
+      await q.releaseMailQuota(db, reservationId, reservationToken);
+      if (delivery) delivery.failure = err;
+    }
     return;
   }
 

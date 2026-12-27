@@ -42,7 +42,7 @@ export function SystemSettingsSection({ initialSettings, globalDomains, onSaved 
   const currentMainGlobalDomain = editedSettings.main_global_domain || "";
   const selectableMainGlobalDomains = globalDomains.filter(domain => domain.active === 1 && domain.verified_at !== null);
   const isSettingsDirty = Object.keys(editedSettings).some(key => settingsData[key]?.value !== editedSettings[key]);
-  const receiving = editedSettings.mail_inbound_provider || (editedSettings.smtp_inbound_enabled === "true" ? "gateway" : "ses");
+  const receiving = editedSettings.mail_inbound_provider || (editedSettings.smtp_inbound_enabled === "true" ? "gateway" : editedSettings.mail_outbound_provider === "cloudflare" && !editedSettings.s3_inbound_bucket ? "cloudflare" : "ses");
 
   useEffect(() => {
     if (!showSettings) return;
@@ -158,9 +158,10 @@ export function SystemSettingsSection({ initialSettings, globalDomains, onSaved 
                 </div>
                 <div className="setting-control mail-settings-control">
                   <select id="setting-mail-provider" className="input" value={editedSettings.mail_outbound_provider || "ses"} onChange={e => setEditedSettings({...editedSettings, mail_outbound_provider: e.target.value})}>
-                    <option value="ses">AWS SES</option><option value="smtp">Custom SMTP</option><option value="direct" disabled={!runtime?.available}>Direct SMTP (Docker)</option>
+                    <option value="ses">AWS SES</option><option value="cloudflare">Cloudflare (experimental)</option><option value="smtp">Custom SMTP</option><option value="direct" disabled={!runtime?.available}>Direct SMTP (Docker)</option>
                   </select>
                   <div className="setting-desc">Source: {settingsData.mail_outbound_provider?.source ?? "default"}. Saved SMTP changes become active after Docker restarts.</div>
+                  {editedSettings.mail_outbound_provider === "cloudflare" && <p className="setting-desc">Needs an <code>EMAIL</code> binding on the Worker, set up first. <a href="https://github.com/tilianb/hidemyemail/blob/main/docs/CLOUDFLARE_EMAIL.md" target="_blank" rel="noreferrer">Setup guide</a></p>}
                   {editedSettings.mail_outbound_provider === "direct" && <p className="setting-desc">Direct delivery needs outbound port 25, matching PTR (reverse DNS), SPF authorizing your server IP, and published DKIM records. It is optional; provider SMTP avoids outbound-25 restrictions. Opening inbound port 25 alone does not enable direct sending.</p>}
                   {editedSettings.mail_outbound_provider === "smtp" && <>
                     <label className="mail-field"><span className="setting-label">SMTP host</span><input className="input input-mono" aria-label="SMTP outbound host" placeholder="smtp.example.com" value={editedSettings.smtp_outbound_host || ""} onChange={e => setEditedSettings({...editedSettings, smtp_outbound_host: e.target.value})} /></label>
@@ -184,8 +185,9 @@ export function SystemSettingsSection({ initialSettings, globalDomains, onSaved 
                   <div className="setting-desc">SES remains the default. Docker can receive mail itself or accept it from a trusted scanning gateway. Receiving and sending are separate choices; neither fetches IMAP/POP mail.</div>
                 </div>
                 <div className="setting-control mail-settings-control">
-                  <select id="setting-mail-receiving" className="input" value={receiving} onChange={e => setEditedSettings({...editedSettings, mail_inbound_provider: e.target.value})}><option value="ses">AWS SES</option><option value="builtin" disabled={!runtime?.available}>Built-in SMTP (Docker)</option><option value="gateway">External gateway</option></select>
+                  <select id="setting-mail-receiving" className="input" value={receiving} onChange={e => setEditedSettings({...editedSettings, mail_inbound_provider: e.target.value})}><option value="ses">AWS SES</option><option value="cloudflare" disabled={runtime?.available}>Cloudflare (experimental)</option><option value="builtin" disabled={!runtime?.available}>Built-in SMTP (Docker)</option><option value="gateway">External gateway</option></select>
                   <div className="setting-desc">Source: {settingsData.mail_inbound_provider?.source ?? settingsData.smtp_inbound_enabled?.source ?? "default"}. Configured state may differ from the active listener until restart.</div>
+                  {receiving === "cloudflare" && <p className="setting-desc">Your MX records and a Cloudflare routing rule decide this. Choosing it here only updates the DNS values and setup checks shown.</p>}
                   {receiving === "builtin" && <p className="setting-desc">Publish inbound port 25 in Docker and open it in your firewall. Point alias-domain MX records at your mail server hostname. No external gateway is needed: spam and virus scans use bundled Compose services. Save and restart Docker. Inbound port 25 receives mail; outbound port 25 is only needed for direct sending.</p>}
                   {receiving === "gateway" && <details><summary>Advanced gateway listener settings</summary><p className="setting-desc">Your external gateway must queue mail, check sender authentication, and supply trusted spam and virus scan results. Save and restart Docker.</p>
                     <label className="mail-field"><span className="setting-label">Bind address</span><input className="input input-mono" aria-label="SMTP inbound bind address" placeholder="127.0.0.1" value={editedSettings.smtp_inbound_host || ""} onChange={e => setEditedSettings({...editedSettings, smtp_inbound_host: e.target.value})} /></label>
@@ -216,7 +218,7 @@ export function SystemSettingsSection({ initialSettings, globalDomains, onSaved 
                 </div>
                 <div className="setting-control mail-settings-control">
                   {receiving === "builtin" ? <p className="setting-desc">Inbound MX uses the mail server hostname above: <strong>{editedSettings.mail_hostname || "enter a hostname first"}</strong>.</p> : <label className="mail-field"><span className="setting-label">Inbound MX hostname</span><input className="input input-mono" aria-label="Inbound MX hostname" placeholder="mx.example.com" value={editedSettings.inbound_mx_host || ""} onChange={e => setEditedSettings({...editedSettings, inbound_mx_host: e.target.value.toLowerCase()})} /><span className="setting-desc">Empty uses the regional SES inbound hostname. Gateway mode should use the public gateway hostname.</span></label>}
-                  {editedSettings.mail_outbound_provider === "direct" ? <p className="setting-desc">Direct sending authorizes the mail server hostname with SPF <code>a:{editedSettings.mail_hostname || "mail.example.com"}</code>. DKIM records appear in running mail status after restart.</p> : <label className="mail-field"><span className="setting-label">Outbound SPF include hostname</span><input className="input input-mono" aria-label="Outbound SPF include hostname" placeholder="amazonses.com" value={editedSettings.outbound_spf_include || ""} onChange={e => setEditedSettings({...editedSettings, outbound_spf_include: e.target.value.toLowerCase()})} /><span className="setting-desc">Empty uses <code>amazonses.com</code>. For provider SMTP, enter the supplier's SPF include hostname.</span></label>}
+                  {editedSettings.mail_outbound_provider === "cloudflare" ? <p className="setting-desc">Cloudflare sending uses SPF <code>include:_spf.mx.cloudflare.net</code>.</p> : editedSettings.mail_outbound_provider === "direct" ? <p className="setting-desc">Direct sending authorizes the mail server hostname with SPF <code>a:{editedSettings.mail_hostname || "mail.example.com"}</code>. DKIM records appear in running mail status after restart.</p> : <label className="mail-field"><span className="setting-label">Outbound SPF include hostname</span><input className="input input-mono" aria-label="Outbound SPF include hostname" placeholder="amazonses.com" value={editedSettings.outbound_spf_include || ""} onChange={e => setEditedSettings({...editedSettings, outbound_spf_include: e.target.value.toLowerCase()})} /><span className="setting-desc">Empty uses <code>amazonses.com</code>. For provider SMTP, enter the supplier's SPF include hostname.</span></label>}
                   <button type="button" className="btn btn-outline btn-sm" disabled={isSettingsDirty || savingSettings} onClick={() => resetMailSettings(["inbound_mx_host", "outbound_spf_include"])}>Use environment</button>
                 </div>
               </div>
@@ -470,7 +472,7 @@ export function SystemSettingsSection({ initialSettings, globalDomains, onSaved 
                 <div className="setting-info">
                   <label htmlFor="setting-spam-verdict" className="setting-label">Spam Verdict Action</label>
                   <div className="setting-desc">
-                    What to do when SES marks an inbound message as spam. Forwarded mail is DKIM-signed
+                    What to do with an inbound message marked as spam. Forwarded mail is DKIM-signed
                     by your domain, so forwarding spam burns your own sender reputation.
                     {" "}<strong>Flag</strong> adds <code>X-Spam-Flag: YES</code> so the destination inbox can filter it.
                   </div>
@@ -492,7 +494,7 @@ export function SystemSettingsSection({ initialSettings, globalDomains, onSaved 
               <div className="setting-row">
                 <div className="setting-info">
                   <label htmlFor="setting-virus-verdict" className="setting-label">Virus Verdict Action</label>
-                  <div className="setting-desc">What to do when SES detects malware in an inbound message.</div>
+                  <div className="setting-desc">What to do when a virus is found in an inbound message.</div>
                 </div>
                 <div className="setting-control" style={{ minWidth: 160 }}>
                   <select

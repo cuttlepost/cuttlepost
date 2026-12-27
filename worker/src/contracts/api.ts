@@ -2,7 +2,7 @@
 export type MailRuntimeDto = { available: false } | {
   available: true;
   receiving: "ses" | "builtin" | "gateway";
-  outbound: "ses" | "smtp" | "direct";
+  outbound: "ses" | "cloudflare" | "smtp" | "direct";
   hostname: string;
   queue: { inbound: number; outbound: number; failed: number; oldestPendingAt: number | null };
   scanners: { spam: boolean; virus: boolean };
