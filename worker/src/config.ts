@@ -4,10 +4,24 @@ export const SETTING_DEFAULTS: Record<string, string> = {
   rate_limit_per_alias: "20",
   rate_limit_reply_per_alias: "10",
   rate_limit_global: "1000",
+  // Forwards + replies per user per rolling hour, so one account cannot spend
+  // the whole global budget. User 1 (the operator) is exempt.
+  rate_limit_per_user: "500",
   max_inbound_bytes: String(25 * 1024 * 1024),
   catch_all_auto_create: "true",
   registration_enabled: "false",
   cors_allowed_domains: "http://localhost:5173",
+  // Public-registration abuse controls. Defaults sit far above single-user and
+  // family use because they take effect on upgrade; -1 disables each one.
+  registrations_per_ip_daily: "10",
+  registrations_global_daily: "100",
+  max_destinations_per_user: "25",
+  verification_sends_per_user_daily: "20",
+  verification_sends_per_recipient_daily: "5",
+  // Published on GET /api/config for the sign-up and account pages.
+  terms_url: "",
+  privacy_url: "",
+  support_email: "",
   ses_region: "",
   ses_access_key_id: "",
   ses_secret_access_key: "",

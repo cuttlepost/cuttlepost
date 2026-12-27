@@ -40,6 +40,14 @@ export async function getEnvWithOverride(db: D1Database, env: any, key: string):
   return (env[key.toUpperCase()] as string) || "";
 }
 
+/** Operator links and contact shown to visitors; "" when unset. */
+export async function getPublicContact(db: D1Database): Promise<{ terms_url: string; privacy_url: string; support_email: string }> {
+  const [terms_url, privacy_url, support_email] = await Promise.all([
+    getSetting(db, "terms_url"), getSetting(db, "privacy_url"), getSetting(db, "support_email"),
+  ]);
+  return { terms_url, privacy_url, support_email };
+}
+
 /** Read all settings as a key-value map. */
 export async function getAllSettings(db: D1Database, env?: any): Promise<Record<string, { value: string; updated_at: number }>> {
   const result: Record<string, { value: string; updated_at: number }> = {};

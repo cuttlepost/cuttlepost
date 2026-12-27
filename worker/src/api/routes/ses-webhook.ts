@@ -2,10 +2,11 @@ import { Hono } from "hono";
 import type { AppEnv } from "../app";
 import { getEnvWithOverride, getNumericSetting } from "../../lib/settings";
 import { readSnsJson, verifySnsMessage } from "../../lib/sns";
-import { decryptDestination, hashDestination } from "../../lib/crypto";
+import { decryptDestination } from "../../lib/crypto";
 import { buildNotificationEmail } from "../../lib/emails";
 import { sendRaw } from "../../lib/ses";
 import { pushSuppression } from "../../lib/push";
+import { recipientHashes } from "../../lib/email-address";
 import * as q from "../../db/queries";
 
 // SNS posts JSON (often Content-Type text/plain). We verify SNS signatures,
@@ -115,13 +116,15 @@ async function buildRecipients(
   now: number,
   unknownDetail: string,
   statements: D1PreparedStatement[],
+  feedback: { kind: "bounce" | "complaint"; permanent: boolean; senderId: number | null },
   handle: (dest: import("../../types").DestinationRow) => void,
 ): Promise<void> {
   for (const recipient of recipients) {
     const addr: string = recipient.emailAddress;
     if (!addr) continue;
 
-    const emailHash = await hashDestination(addr.toLowerCase(), encKey);
+    const hashes = await recipientHashes(addr, encKey);
+    const emailHash = hashes.exact;
     const destinations = await q.findDestinationsByHash(db, emailHash);
 
     if (destinations.length === 0) {
@@ -133,10 +136,34 @@ async function buildRecipients(
       ).bind(`hash:${emailHash}`, unknownDetail, now));
     }
 
+    // Outlives the destination row, so delete-and-re-add cannot clear it. A
+    // complaint speaks for the whole mailbox; a bounce only for that address.
+    if (feedback.permanent) {
+      const reason = feedback.kind === "complaint" ? "complaint" : "hard_bounce";
+      statements.push(q.suppressRecipient(db, hashes.exact, reason, now));
+      if (reason === "complaint" && hashes.mailbox !== hashes.exact) {
+        statements.push(q.suppressRecipient(db, hashes.mailbox, reason, now));
+      }
+    }
+
+    // Attribute the feedback to whoever caused the mail: the alias it was sent
+    // from (the only link there is for replies), else the users who asked us to
+    // write to this address.
+    const responsible = feedback.senderId !== null ? [feedback.senderId] : destinations.map((dest) => dest.user_id);
+    for (const userId of responsible) statements.push(q.recordMailActivity(db, userId, feedback.kind, now));
+
     for (const dest of destinations) {
       handle(dest);
     }
   }
+}
+
+/** Owner of the alias a message was sent from, or null for system mail. */
+async function findSender(db: D1Database, msg: any): Promise<number | null> {
+  const source = msg.mail?.source;
+  if (typeof source !== "string") return null;
+  const address = (/<([^<>]+)>\s*$/.exec(source)?.[1] ?? source).trim().toLowerCase();
+  return (await q.getAlias(db, address))?.user_id ?? null;
 }
 
 type PendingNotification = { statement: number; dest: import("../../types").DestinationRow; reason: "complaint" | "hard_bounce" | "soft_bounce"; suppressionClass: "hard" | "soft" };
@@ -151,7 +178,7 @@ async function buildBounce(db: D1Database, msg: any, encKey: string, now: number
   const isHard = (bounce.bounceType ?? "") === "Permanent";
   const softThreshold = await getNumericSetting(db, "soft_bounce_threshold");
 
-  await buildRecipients(db, bounce.bouncedRecipients, encKey, now, "ses:bounce_unknown_destination", statements, (dest) => {
+  await buildRecipients(db, bounce.bouncedRecipients, encKey, now, "ses:bounce_unknown_destination", statements, { kind: "bounce", permanent: isHard, senderId: await findSender(db, msg) }, (dest) => {
     if (isHard) {
       // Hard bounce: record and suppress immediately. `dest:<id>` is the only
       // reference stored — the plaintext address must never land in events.
@@ -184,7 +211,7 @@ async function buildComplaint(db: D1Database, msg: any, encKey: string, now: num
     return;
   }
 
-  await buildRecipients(db, complaint.complainedRecipients, encKey, now, "ses:complaint_unknown_destination", statements, (dest) => {
+  await buildRecipients(db, complaint.complainedRecipients, encKey, now, "ses:complaint_unknown_destination", statements, { kind: "complaint", permanent: true, senderId: await findSender(db, msg) }, (dest) => {
     statements.push(db.prepare("INSERT INTO events (alias_id,type,detail,ts) VALUES (NULL,'complaint',?,?)").bind(`dest:${dest.id}`, now));
     // Always hard-suppress on complaint.
     const statement = statements.push(db.prepare(

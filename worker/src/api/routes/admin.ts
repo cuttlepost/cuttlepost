@@ -8,7 +8,8 @@ import { registerAdminSettingsRoutes } from "./admin/settings";
 import { registerAdminSuppressionRoutes } from "./admin/suppressions";
 import { freshAuthRequired, hasFreshAuth } from "../auth-helpers";
 import { generateRecoveryToken, recoveryDigest } from "../../lib/recovery-auth";
-import { getRpFromOrigin } from "../../lib/webauthn";
+import { canonicalUrl, getRpFromOrigin } from "../../lib/webauthn";
+import { mailActivityByUser } from "../../db/abuse";
 import { buildRecoveryEmail } from "../../lib/emails";
 
 const TEST_EMAIL_TYPES = new Set(["recovery", "mfa", "notification", "demo_forward", "demo_oq"]);
@@ -58,6 +59,7 @@ export function adminRoutes() {
   // List users
   r.get("/users", async (c) => {
     const db = c.env.DB;
+    const activity = await mailActivityByUser(db, Date.now());
     const users = await db.prepare(`
       SELECT 
         u.id, 
@@ -68,9 +70,10 @@ export function adminRoutes() {
         (SELECT COUNT(*) FROM aliases a WHERE a.user_id = u.id) as alias_count
       FROM users u
       ORDER BY u.id ASC
-    `).all();
-    
-    return c.json({ users: users.results ?? [] });
+    `).all<{ id: number }>();
+
+    const none = { forwards_24h: 0, replies_24h: 0, bounces_7d: 0, complaints_7d: 0 };
+    return c.json({ users: (users.results ?? []).map((user) => ({ ...user, ...(activity.get(user.id) ?? none) })) });
   });
 
   // Update user
@@ -84,7 +87,11 @@ export function adminRoutes() {
     const updates: string[] = [];
     const values: any[] = [];
     if (active !== undefined) { updates.push("active = ?"); values.push(active ? 1 : 0); }
-    if (forwarding !== undefined) { updates.push("forwarding = ?"); values.push(forwarding ? 1 : 0); }
+    // Disabling an account stops its mail too. `active` alone only blocks login
+    // and API keys; forwards and replies are gated on `forwarding`. An explicit
+    // value still wins, so an admin can keep mail flowing for a locked account.
+    const nextForwarding = forwarding ?? (active !== undefined && !active ? 0 : undefined);
+    if (nextForwarding !== undefined) { updates.push("forwarding = ?"); values.push(nextForwarding ? 1 : 0); }
     if (name !== undefined) { updates.push("name = ?"); values.push(name || null); }
 
     if (updates.length > 0) {
@@ -334,7 +341,7 @@ export function adminRoutes() {
     let rawBase64: string;
     let fromAddr = `HideMyEmail <noreply@${mainGlobalDomain}>`;
     if (emailType === "recovery") {
-      const recoveryUrl = new URL("/recover?token=test-token", c.req.url).toString();
+      const recoveryUrl = canonicalUrl("/recover?token=test-token", c.env.APP_ORIGIN, c.req.url);
       rawBase64 = buildRecoveryEmail(email, recoveryUrl, mainGlobalDomain);
     } else if (emailType === "mfa") {
       rawBase64 = buildMfaEmail(email, "123456", mainGlobalDomain);

@@ -15,5 +15,7 @@ export default {
     await pruneOldEvents(env.DB, now);
     await pruneExpiredRevokedSessions(env.DB, now);
     await pruneExpiredInvites(env.DB, now);
+    const { pruneAbuseState } = await import("./db/abuse");
+    await pruneAbuseState(env.DB, now);
   },
 } satisfies ExportedHandler<Env>;

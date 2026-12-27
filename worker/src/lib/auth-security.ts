@@ -1,6 +1,8 @@
 import type { Context, MiddlewareHandler } from "hono";
 import type { AppEnv } from "../api/app";
 import { sha256Base64url } from "./auth";
+import { claimCounters, releaseCounters } from "../db/abuse";
+import { getNumericSetting } from "./settings";
 
 const MAX_ATTEMPTS = 10;
 const WINDOW_SECONDS = 3600;
@@ -12,6 +14,63 @@ export function sourceIp(c: Context<AppEnv>): string {
     return c.req.header("x-hidemyemail-client-ip") || "unknown";
   }
   return c.req.header("cf-connecting-ip") || "unknown";
+}
+
+/**
+ * The rate-limit identity for a source address. One IPv6 customer controls at
+ * least a /64, so limiting full addresses would limit nothing.
+ */
+export function ipBucket(ip: string): string {
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  if (mapped) return mapped[1]!;
+  if (!ip.includes(":")) return ip;
+  const [head = "", tail] = ip.toLowerCase().split("%", 1)[0]!.split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const groups = tail === undefined
+    ? left
+    : [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
+  const prefix = groups.slice(0, 4);
+  if (prefix.length < 4 || prefix.some((group) => !/^[0-9a-f]{1,4}$/.test(group))) return ip;
+  return `${prefix.map((group) => parseInt(group, 16).toString(16)).join(":")}::/64`;
+}
+
+/** Thrown by `withRegistrationSlot` when a daily registration cap is spent. */
+export class RegistrationLimitError extends Error {
+  constructor() { super("Too many new accounts have been created. Please try again tomorrow."); }
+}
+
+/**
+ * Run `create` holding one successful registration from the per-IP and
+ * deployment-wide daily allowances. `rateLimitFailures` refunds successes, so
+ * it does not bound account creation.
+ *
+ * The slot is claimed first: over a cap `create` never runs, so it cannot spend
+ * anything of its own (such as a one-use invite). The slot is handed back when
+ * `create` throws or resolves to null, i.e. when no account came to exist.
+ */
+export async function withRegistrationSlot<T>(c: Context<AppEnv>, create: () => Promise<T | null>): Promise<T | null> {
+  const db = c.env.DB;
+  const [perIp, total] = await Promise.all([
+    getNumericSetting(db, "registrations_per_ip_daily"),
+    getNumericSetting(db, "registrations_global_daily"),
+  ]);
+  // Keyed with the session secret: a bare hash of an IPv4 address is reversible.
+  const source = await sha256Base64url(`registration:${c.env.SESSION_SECRET}:${ipBucket(sourceIp(c))}`);
+  const holds = await claimCounters(db, [
+    { key: `register:ip:${source}`, cap: perIp },
+    { key: "register:all", cap: total },
+  ], Date.now());
+  if (!holds) throw new RegistrationLimitError();
+
+  let created: T | null = null;
+  try {
+    created = await create();
+    return created;
+  } finally {
+    // Best effort: a leaked slot only makes the cap stricter until it resets.
+    if (created === null) await releaseCounters(db, holds).catch(() => {});
+  }
 }
 
 const FAILURE_MARKER = "X-HideMyEmail-Auth-Failure";
@@ -40,7 +99,7 @@ export function markFailedAttempt(c: Context<AppEnv>): void {
 
 export function rateLimitFailures(): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
-    const ip = sourceIp(c);
+    const ip = ipBucket(sourceIp(c));
     const resetAt = await reserveAttempt(ip, c.env.DB);
     if (resetAt === null) return c.json({ error: "Too many attempts" }, 429);
     let routeError: unknown;

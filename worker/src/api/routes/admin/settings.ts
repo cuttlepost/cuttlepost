@@ -2,8 +2,30 @@ import type { Hono } from "hono";
 import type { AppEnv } from "../../app";
 import { VALID_SETTING_KEYS } from "../../../config";
 import { encryptDestination } from "../../../lib/crypto";
+import { parseDestinationEmail } from "../../../lib/email-address";
 import { getAllSettings } from "../../../lib/settings";
 import { maskSecret, normalizeDomain } from "./helpers";
+
+/** Caps where -1 means unlimited and 0 means none. */
+const ABUSE_CAP_KEYS = new Set([
+  "rate_limit_per_user",
+  "registrations_per_ip_daily",
+  "registrations_global_daily",
+  "max_destinations_per_user",
+  "verification_sends_per_user_daily",
+  "verification_sends_per_recipient_daily",
+]);
+
+/** Accept only a credential-free absolute https URL; it is rendered as a link. */
+function normalizeHttpsUrl(value: string): string | null {
+  if (value.length > 2048 || /[\s<>"]/.test(value)) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
 
 export function registerAdminSettingsRoutes(r: Hono<AppEnv>) {
   // ── Environment Variables (read-only) ──────────────────────────────────────
@@ -78,6 +100,27 @@ export function registerAdminSettingsRoutes(r: Hono<AppEnv>) {
           errors.push(`${key}: must be a number greater than or equal to -1`);
           continue;
         }
+      }
+
+      if (ABUSE_CAP_KEYS.has(key)) {
+        const cap = String(value).trim();
+        if (!/^(-1|\d{1,9})$/.test(cap)) {
+          errors.push(`${key}: must be a whole number, or -1 for no limit`);
+          continue;
+        }
+        updates.push({ key, value: String(parseInt(cap, 10)) });
+        continue;
+      }
+
+      if (key === "terms_url" || key === "privacy_url" || key === "support_email") {
+        const text = typeof value === "string" ? value.trim() : null;
+        const normalized = text === "" ? "" : text && (key === "support_email" ? parseDestinationEmail(text) : normalizeHttpsUrl(text));
+        if (typeof normalized !== "string") {
+          errors.push(`${key}: must be empty or ${key === "support_email" ? "an email address" : "an https:// URL"}`);
+          continue;
+        }
+        updates.push({ key, value: normalized });
+        continue;
       }
 
       if (key === "soft_bounce_threshold") {

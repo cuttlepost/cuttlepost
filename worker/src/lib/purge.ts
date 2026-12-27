@@ -33,6 +33,7 @@ export async function hardDeleteUser(db: D1Database, userId: number): Promise<vo
     db.prepare("DELETE FROM api_keys WHERE user_id = ?").bind(userId),
     // Drop the invite they joined with too: its note may name them.
     db.prepare("DELETE FROM invites WHERE used_by = ?").bind(userId),
+    db.prepare("DELETE FROM user_mail_activity WHERE user_id = ?").bind(userId),
     db.prepare("DELETE FROM users WHERE id = ?").bind(userId),
   ]);
 }

@@ -115,6 +115,10 @@ Registration is disabled by default. Enable it if you intentionally run a multi-
 
 If enabled:
 
+- Lower the default limits. See
+  [limits for a public deployment](CONFIGURATION.md#limits-for-a-public-deployment).
+- Set `APP_ORIGIN`, so that emailed links never depend on the request host.
+- Set `terms_url`, `privacy_url`, and `support_email`.
 - Keep rate limits active.
 - Review CORS origins.
 - Verify all user/domain scoping changes carefully.
@@ -128,6 +132,44 @@ registration endpoints give the same answer for unknown, used, revoked and
 expired codes, and count each failure against the per-IP login rate limit. The
 code travels in the URL fragment, which browsers do not send to servers. Anyone
 holding an unused link can redeem it, so send it privately.
+
+### Abuse controls
+
+Accounts are free, so every limit below assumes an attacker can hold several.
+
+- **Registration.** Successful registrations have a daily limit per source IP
+  and for the whole deployment. Counters store a keyed digest of the IP.
+- **Verification email.** Anyone can type a stranger's address into the
+  Destinations page. Sends are limited per user and, across all users, per
+  recipient mailbox. The counter key is an HMAC of the address.
+- **Suppressed recipients.** After a permanent bounce or a spam complaint, that
+  address gets no more verification email, whichever account asks. Deleting the
+  destination does not clear this. A complaint covers the whole mailbox,
+  including plus-tagged variants. An admin clears it under Suppressions.
+- **No cross-account hints.** When mail is withheld because of what other
+  accounts did, the user gets the normal success response and no email. If
+  someone reports a missing verification email, check Suppressions in Admin.
+  A mailbox that reached its daily limit is logged without its address.
+- **Forwarding loops.** A destination cannot be on an alias domain of this
+  deployment, or on any subdomain of a domain that lets users claim subdomains.
+- **Mail volume.** Forwards and replies have an hourly limit per user, in
+  addition to the per-alias and global limits.
+
+All of these claims are single conditional D1 writes, so concurrent requests
+cannot share the last slot. User 1 is exempt from the per-user limits.
+
+### Handling an abusive account
+
+The Users table in Admin shows each user's forwards and replies for the last 24
+hours, and bounces and complaints for the last 7 days. Feedback counts against
+the owner of the alias that sent the message, including complaints from people
+the user replied to. Deleting an alias or destination does not remove it.
+
+Switch off **Login** to disable an account. That ends its sessions and API
+access, and also switches off **Email**, which stops forwards and replies.
+Switch **Email** back on separately if only the login should be blocked.
+Accounts that were disabled before this behavior was added keep their existing
+**Email** setting, so check them once after upgrading.
 
 ## Operational checklist
 

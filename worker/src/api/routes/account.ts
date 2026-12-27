@@ -77,6 +77,9 @@ export function accountRoutes() {
     const destinations = await Promise.all(
       (destinationsResult.results ?? []).map(async (d) => ({
         ...d,
+        // An unverified token is the proof that the mailbox owner consented.
+        // Exporting it would let a user verify an address they do not control.
+        token: d.verified_at === null ? null : d.token,
         email: await decryptDestination(d.email, key),
       }))
     );
@@ -190,7 +193,7 @@ export function accountRoutes() {
     const now = Date.now();
     const authVersion = c.get("authVersion");
     const [deleted] = await db.batch([
-      db.prepare("UPDATE users SET deleted_at = ?, active = 0, forwarding = 0, auth_version = auth_version + 1, recovery_token = NULL, recovery_expires_at = NULL, recovery_mfa_code = NULL, recovery_token_hash = NULL, recovery_code_hash = NULL, recovery_code_expires_at = NULL, recovery_code_attempts = 0, recovery_code_sent_at = NULL, recovery_code_sends = 0, recovery_codes = NULL WHERE id = ? AND active = 1 AND deleted_at IS NULL AND auth_version = ?").bind(now, userId, authVersion),
+      db.prepare("UPDATE users SET deleted_at = ?, active = 0, forwarding_before_delete = forwarding, forwarding = 0, auth_version = auth_version + 1, recovery_token = NULL, recovery_expires_at = NULL, recovery_mfa_code = NULL, recovery_token_hash = NULL, recovery_code_hash = NULL, recovery_code_expires_at = NULL, recovery_code_attempts = 0, recovery_code_sent_at = NULL, recovery_code_sends = 0, recovery_codes = NULL WHERE id = ? AND active = 1 AND deleted_at IS NULL AND auth_version = ?").bind(now, userId, authVersion),
       db.prepare("DELETE FROM api_keys WHERE user_id = ? AND EXISTS (SELECT 1 FROM users WHERE id = ? AND deleted_at = ? AND auth_version = ?)").bind(userId, userId, now, authVersion + 1),
       db.prepare("DELETE FROM passkey_credentials WHERE user_id = ? AND EXISTS (SELECT 1 FROM users WHERE id = ? AND deleted_at = ? AND auth_version = ?)").bind(userId, userId, now, authVersion + 1),
       db.prepare("UPDATE mfa SET totp_enabled = 0, totp_secret = NULL, totp_backup_codes = NULL, totp_last_used_counter = NULL WHERE user_id = ? AND EXISTS (SELECT 1 FROM users WHERE id = ? AND deleted_at = ? AND auth_version = ?)").bind(userId, userId, now, authVersion + 1),

@@ -2046,3 +2046,13 @@ table.dossier tbody td {
   font-size: 0.8rem;
   font-weight: 600;
 }
+
+/* ── Admin: per-user mail activity ─────────────────────────────────────── */
+.admin-user-activity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}

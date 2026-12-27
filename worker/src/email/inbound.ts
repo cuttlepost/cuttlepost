@@ -120,6 +120,7 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
   // Read rate limits from DB settings (falls back to hardcoded defaults)
   const rateLimitAlias = await getNumericSetting(db, "rate_limit_per_alias");
   const rateLimitGlobal = await getNumericSetting(db, "rate_limit_global");
+  const rateLimitUser = await q.getUserCap(db, alias.user_id, "rate_limit_per_user");
   const maxInboundBytes = await getNumericSetting(db, "max_inbound_bytes");
   if (message.rawSize > maxInboundBytes) {
     await q.insertEvent(db, { alias_id: alias.id, type: "reject", external_sender: message.from, detail: "too_large", ts: now });
@@ -162,10 +163,11 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
   const reservation = await q.reserveMailQuota(db, {
     id: reservationId, token: reservationToken, kind: "forward", aliasId: alias.id,
     recipient: message.from, now, aliasCap: rateLimitAlias, globalCap: rateLimitGlobal, distinctCap: -1,
-    deliveryToken: delivery?.token,
+    userId: alias.user_id, userCap: rateLimitUser, deliveryToken: delivery?.token,
   });
   if (reservation === "cap") {
-    await q.insertEvent(db, { alias_id: alias.id, type: "reject", external_sender: message.from, detail: "rate", ts: now });
+    const detail = await q.userMailCapReached(db, alias.user_id, rateLimitUser, now) ? "user_rate" : "rate";
+    await q.insertEvent(db, { alias_id: alias.id, type: "reject", external_sender: message.from, detail, ts: now });
     return;
   }
   if (reservation === "sending") throw new Error("Mail send in flight");

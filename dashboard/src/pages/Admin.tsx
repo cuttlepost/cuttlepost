@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { api, isFreshAuthRequired, type Domain, type SuppressionEntry, type SuppressionSummary } from "../api";
+import { api, isFreshAuthRequired, type Domain, type SuppressionEntry, type SuppressionSummary, type AdminUserActivity } from "../api";
 import { Invites } from "./admin/Invites";
+import { ABUSE_SETTING_DEFAULTS, AbuseSettingRows, UserActivity } from "./AdminAbuseControls";
 import { useToast, TableSkeleton, EmptyState, ConfirmDialog, PromptDialog, ChoiceDialog, CopyButton } from "../ui";
 import { Users, Trash2, Globe, Cloud, Edit3, Key, Server, Settings, Send, CheckCircle, XCircle, AlertTriangle, Fingerprint, Loader2 } from "lucide-react";
 
@@ -76,7 +77,7 @@ function DnsRecordRow({ type, fields, status }: { type: string; fields: { label:
 
 export function Admin() {
   const { toast } = useToast();
-  const [users, setUsers] = useState<{ id: number; created_at: number; alias_count: number; active: number; forwarding: number; name: string | null }[]>([]);
+  const [users, setUsers] = useState<({ id: number; created_at: number; alias_count: number; active: number; forwarding: number; name: string | null } & AdminUserActivity)[]>([]);
   const [stats, setStats] = useState<{ users: number; aliases: number; active: number } | null>(null);
   const [globalDomains, setGlobalDomains] = useState<Domain[]>([]);
   const [loading, setLoading] = useState(true);
@@ -691,6 +692,7 @@ export function Admin() {
                   <th>Name</th>
                   <th>Joined</th>
                   <th>Aliases</th>
+                  <th>Activity (24h)</th>
                   <th style={{ textAlign: "center" }}>Login</th>
                   <th style={{ textAlign: "center" }}>Email</th>
                   <th style={{ textAlign: "right" }}>Actions</th>
@@ -737,11 +739,15 @@ export function Admin() {
                       </span>
                     </td>
                     <td data-label="Aliases">{u.alias_count}</td>
+                    <td data-label="Activity (24h)"><UserActivity activity={u} /></td>
                     <td data-label="Login" style={{ textAlign: "center" }}>
                       <label className="switch" style={{ margin: "0 auto", opacity: u.id === 1 ? 0.5 : 1 }}>
                         <input type="checkbox" checked={u.active === 1} disabled={u.id === 1} onChange={async (e) => {
                           try {
-                            await api.adminUpdateUser(u.id, { active: e.target.checked ? 1 : 0 });
+                            const enable = e.target.checked;
+                            await api.adminUpdateUser(u.id, { active: enable ? 1 : 0 });
+                            if (!enable) toast("User disabled. Login, API keys, forwarding and replies are off.", "success");
+                            else if (u.forwarding !== 1) toast("Login restored. Email is still off for this user.", "success");
                             load();
                           } catch (err: any) { toast(err.message, "error"); }
                         }} />
@@ -1129,6 +1135,11 @@ export function Admin() {
                 </div>
               </div>
 
+              <AbuseSettingRows
+                settings={editedSettings}
+                onChange={(key, value) => setEditedSettings({ ...editedSettings, [key]: value })}
+              />
+
               <div className="setting-row">
                 <div className="setting-info">
                   <label htmlFor="setting-inline-actions" className="setting-label">Inline Action Links — Default</label>
@@ -1445,6 +1456,8 @@ export function Admin() {
                 className="btn btn-ghost"
                 onClick={() => {
                   setEditedSettings({
+                    ...editedSettings,
+                    ...ABUSE_SETTING_DEFAULTS,
                     rate_limit_per_alias: "20",
                     rate_limit_reply_per_alias: "10",
                     rate_limit_global: "1000",
