@@ -1,0 +1,60 @@
+name: Self-hosting help
+description: Setup is stuck, or mail doesn't flow on your own instance.
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please try the [troubleshooting guide](https://tilianb.github.io/hidemyemail/troubleshooting/) first.
+        This issue is public. Never paste your `.env` file, AWS keys, session or encryption secrets. Replace account IDs and real addresses.
+  - type: dropdown
+    id: how
+    attributes:
+      label: How are you hosting it?
+      options:
+        - Docker
+        - Cloudflare Workers, deployed from my machine
+        - Cloudflare Workers, deployed from Git
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Where are you stuck?
+      options:
+        - Starting or deploying the app
+        - Signing in as admin
+        - Verifying a domain
+        - AWS setup (SES, S3, SNS, IAM)
+        - Mail to an alias never arrives
+        - Mail arrives in spam
+        - Replies don't go out
+        - Upgrading
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What did you do, and what happened?
+      description: Mention the guide and step you were on. If the guide was wrong or unclear, say so and we will fix it.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Output of `docker compose logs app` or `npx wrangler tail`, with secrets and addresses removed.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version or image tag
+      placeholder: v1.4.2
+    validations:
+      required: true
+  - type: input
+    id: region
+    attributes:
+      label: SES region, and is SES still in sandbox mode?
+      placeholder: eu-west-1, sandbox

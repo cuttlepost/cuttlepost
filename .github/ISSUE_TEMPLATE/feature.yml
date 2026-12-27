@@ -1,0 +1,33 @@
+name: Feature request
+description: Suggest something new or a change to how something works.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: The [roadmap](https://github.com/tilianb/hidemyemail/blob/main/docs/ROADMAP.md) lists what is already planned. If your idea is there, a comment on why you need it still helps.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The situation you are in, more than the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: What do you do today?
+      description: A workaround, another tool, or nothing.
+  - type: dropdown
+    id: who
+    attributes:
+      label: How do you use HideMyEmail?
+      options:
+        - Hosted app
+        - Self-hosted
+        - Not using it yet
