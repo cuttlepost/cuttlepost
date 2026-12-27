@@ -145,6 +145,17 @@ export function registerAdminSettingsRoutes(r: Hono<AppEnv>) {
         }
       }
 
+      if (key === "mail_provider") {
+        if (value !== "ses" && value !== "cloudflare") {
+          errors.push(`${key}: must be "ses" or "cloudflare"`);
+          continue;
+        }
+        if (value === "cloudflare" && !c.env.EMAIL) {
+          errors.push(`${key}: this Worker has no EMAIL send_email binding. Add it to wrangler.jsonc and redeploy first`);
+          continue;
+        }
+      }
+
       if (key === "max_total_aliases" || key === "max_subdomains") {
         const n = parseInt(value, 10);
         if (isNaN(n) || n < -1) {

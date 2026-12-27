@@ -22,6 +22,9 @@ export const SETTING_DEFAULTS: Record<string, string> = {
   terms_url: "",
   privacy_url: "",
   support_email: "",
+  // Outbound mail provider. "cloudflare" needs the EMAIL send_email binding;
+  // see docs/CLOUDFLARE_EMAIL.md. Inbound is chosen by DNS, not by this.
+  mail_provider: "ses", // "ses" | "cloudflare"
   ses_region: "",
   ses_access_key_id: "",
   ses_secret_access_key: "",

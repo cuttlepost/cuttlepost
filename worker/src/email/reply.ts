@@ -1,41 +1,18 @@
 import type { Env, ParsedReverse, ReplyAuth } from "../types";
 import * as q from "../db/queries";
-import { streamToBytes, toBase64 } from "../lib/bytes";
+import { extractEmailAddress } from "../lib/address";
+import { streamToBytes } from "../lib/bytes";
+import { getMailOutbound } from "../lib/mail";
+import { MailTransientError } from "../lib/mail-errors";
 import { parseMime, setHeader, removeHeaders, getHeader, serializeMime } from "../lib/mime";
-import { sendRaw, SesTransientError } from "../lib/ses";
-import { getEnvWithOverride, getNumericSetting } from "../lib/settings";
+import { getNumericSetting } from "../lib/settings";
 import { pushReply } from "../lib/push";
 import type { DeliveryContext } from "./router";
-
-type SesSend = typeof sendRaw;
-
-// Pull the bare "user@host" out of an RFC 5322 From header. Handles "Name <a@b>",
-// '"Quoted Name" <a@b>', and bare "a@b". Returns "" if no '@' is present.
-//
-// SECURITY: RFC 5322 lets a quoted-string display-name (and parenthesised
-// comments) contain arbitrary characters, including '<', '>', and '@'. SES
-// parses the real addr-spec out of the From header for DMARC alignment, so a
-// naïve "first <addr> wins" regex disagrees with SES when the display-name
-// embeds an angle-bracketed string — e.g. `From: "spoof <owner@me.com>"
-// <attacker@evil.com>` makes SES report DMARC=PASS for evil.com while a
-// naïve parser returns owner@me.com, opening the relay gate to anyone with a
-// DMARC-aligned attacker domain. Strip quoted-strings and comments first, then
-// take the *last* <addr-spec> (RFC 5322 places it after the display-name).
-function extractEmailAddress(value: string): string {
-  const stripped = value
-    .replace(/"(?:\\.|[^"\\])*"/g, "")  // RFC 5322 quoted-string display-name
-    .replace(/\([^()]*\)/g, "");         // RFC 5322 comment (non-nested)
-  const matches = [...stripped.matchAll(/<\s*([^<>\s]+@[^<>\s]+)\s*>/g)];
-  if (matches.length > 0) return matches[matches.length - 1]![1]!.trim();
-  const bare = stripped.match(/[^\s<>"',;]+@[^\s<>"',;]+/);
-  return bare ? bare[0].trim() : "";
-}
 
 export async function handleReply(
   message: ForwardableEmailMessage, env: Env, parsed: ParsedReverse, auth?: ReplyAuth, delivery?: DeliveryContext,
 ): Promise<void> {
   const db = env.DB;
-  const ses: SesSend = (env as any).__sesSend ?? sendRaw;
   const now = Date.now();
   const domainName = message.to.slice(message.to.lastIndexOf("@") + 1).toLowerCase();
   const aliasFull = `${parsed.aliasLocal}@${domainName}`.toLowerCase();
@@ -56,7 +33,7 @@ export async function handleReply(
 
   // SECURITY: reverse addresses are self-describing and therefore guessable (no random
   // token). The relay gate must bind the *authenticated* principal to a verified owner
-  // destination. Each SES verdict authenticates a different RFC5322 field:
+  // destination. Each verdict authenticates a different RFC5322 field:
   //   - spfVerdict PASS ⇒ envelope MAIL FROM (message.from) is authentic.
   //   - dmarcVerdict PASS ⇒ header-From (after alignment) is authentic.
   // Accepting `spf || dmarc` while only matching the envelope lets an attacker spoof
@@ -138,32 +115,38 @@ export async function handleReply(
     "X-Reinjected", "X-Forwarded-For", "X-Forwarded-To", "X-Original-From",
     "X-HideMyEmail-Forwarded-For", "X-HideMyEmail-Forwarded-To", "X-HideMyEmail-Original-From",
     "List-Unsubscribe", "List-Unsubscribe-Post",
+    // Written by the receiving MTA: they spell out the owner's envelope address.
+    "Authentication-Results", "Received-SPF", "ARC-Seal", "ARC-Message-Signature", "ARC-Authentication-Results",
+    "Delivered-To", "X-Original-To",
   ]);
+  // Mail clients add their own copies (X-Google-Original-From, X-Sender, …).
+  // Anything the owner did not address or write must not name their mailbox.
+  const authored = new Set(["to", "cc", "subject", "in-reply-to", "references", "comments", "keywords"]);
+  mime.headers = mime.headers.filter((h) => authored.has(h.name.toLowerCase()) ||
+    ![envelopeFrom, headerFrom].some((address) => address && h.value.toLowerCase().includes(address)));
   mime = setHeader(mime, "From", alias.full_address);
   mime = setHeader(mime, "To", parsed.externalSender || message.to);
   mime = setHeader(mime, "Message-ID", `<${crypto.randomUUID()}@${domainName}>`);
 
-  const rawBase64 = toBase64(serializeMime(mime));
+  const raw = serializeMime(mime);
   let sesAccepted = reservation === "accepted";
   try {
-    const sesAccessKeyId = await getEnvWithOverride(db, env, "ses_access_key_id");
-    const sesSecretAccessKey = await getEnvWithOverride(db, env, "ses_secret_access_key");
-    const sesRegion = await getEnvWithOverride(db, env, "ses_region");
+    const mail = await getMailOutbound(env);
     if (reservation !== "accepted") {
       if (delivery && !(await q.renewDelivery(db, delivery.id, delivery.token, Date.now()))) throw new Error("Delivery lease lost");
       if (!(await q.startMailSend(db, reservationId, reservationToken, Date.now()))) throw new Error("Reservation ownership lost");
-      await ses(
-        { accessKeyId: sesAccessKeyId, secretAccessKey: sesSecretAccessKey, region: sesRegion },
-        { from: alias.full_address, to: parsed.externalSender, rawBase64 }
-      );
+      await mail.send({ from: alias.full_address, to: parsed.externalSender, raw });
       sesAccepted = true;
       if (!(await q.markMailQuotaAccepted(db, reservationId, reservationToken))) throw new Error("Reservation ownership lost");
     }
   } catch (err) {
     await q.insertEvent(db, { alias_id: alias.id, type: "error", detail: String(err), ts: now });
     if (err instanceof Error && (err.message === "Delivery lease lost" || err.message === "Reservation ownership lost")) throw err;
-    if (err instanceof SesTransientError) throw err;
-    if (!sesAccepted) await q.releaseMailQuota(db, reservationId, reservationToken);
+    if (err instanceof MailTransientError) throw err;
+    if (!sesAccepted) {
+      await q.releaseMailQuota(db, reservationId, reservationToken);
+      if (delivery) delivery.failure = err;
+    }
     return;
   }
 

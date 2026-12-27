@@ -1,7 +1,8 @@
 import { AwsClient } from "aws4fetch";
+import { MailPermanentError, MailTransientError } from "./mail-errors";
 
-export class SesTransientError extends Error {}
-export class SesPermanentError extends Error {}
+export class SesTransientError extends MailTransientError {}
+export class SesPermanentError extends MailPermanentError {}
 
 export interface SesCreds { accessKeyId: string; secretAccessKey: string; region: string; }
 export interface SesRawMessage { from: string; to: string; rawBase64: string; feedbackForwarding?: string; }

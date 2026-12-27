@@ -4,7 +4,7 @@ import { getEnvWithOverride, getNumericSetting } from "../../lib/settings";
 import { readSnsJson, verifySnsMessage } from "../../lib/sns";
 import { decryptDestination } from "../../lib/crypto";
 import { buildNotificationEmail } from "../../lib/emails";
-import { sendRaw } from "../../lib/ses";
+import { getMailOutbound } from "../../lib/mail";
 import { pushSuppression } from "../../lib/push";
 import { recipientHashes } from "../../lib/email-address";
 import * as q from "../../db/queries";
@@ -69,40 +69,50 @@ export function sesWebhookRoutes() {
       }
 
       const kind: string = msg.notificationType ?? msg.eventType ?? "unknown";
-      const db = c.env.DB;
-      const now = Date.now();
-      const encKey = c.env.DESTINATION_ENCRYPTION_KEY;
-
-      try {
-        const durable: D1PreparedStatement[] = [];
-        const notifications: Array<{ statement: number; dest: import("../../types").DestinationRow; reason: "complaint" | "hard_bounce" | "soft_bounce"; suppressionClass: "hard" | "soft" }> = [];
-        if (kind === "Bounce") {
-          await buildBounce(db, msg, encKey, now, durable, notifications);
-        } else if (kind === "Complaint") {
-          await buildComplaint(db, msg, encKey, now, durable, notifications);
-        } else {
-          durable.push(db.prepare("INSERT INTO events (alias_id, type, detail, ts) VALUES (NULL, 'error', ?, ?)").bind(`ses:${kind}`, now));
-        }
-        await (c.env as any).__beforeFeedbackCommit?.();
-        const results = await q.commitDeliveryBatch(db, deliveryId, claim.token, Date.now(), durable);
-        if (results.length === 0) {
-          return c.json({ error: "Delivery lease lost" }, 503);
-        }
-        for (const pending of notifications) {
-          if ((results[pending.statement]?.meta.changes ?? 0) === 0) continue;
-          await notifySuppression(c.env, pending.dest, pending.reason, pending.suppressionClass);
-          await pushSuppression(c.env, pending.dest.user_id, pending.reason);
-        }
-      } catch (error) {
-        await q.releaseDelivery(db, deliveryId, claim.token);
-        throw error;
-      }
-
-      return c.json({ ok: true });
+      const processed = await processFeedback(c.env, { id: deliveryId, token: claim.token }, kind, msg, `ses:${kind}`);
+      return processed ? c.json({ ok: true }) : c.json({ error: "Delivery lease lost" }, 503);
     }
     return c.json({ ok: true });
   });
   return r;
+}
+
+/**
+ * Apply one claimed bounce/complaint notification: record it, suppress the
+ * destination, then notify the owner. `msg` uses the SES notification shape;
+ * other providers map onto it (email/cloudflare-events.ts). Any other `kind` is
+ * recorded as an error event with `otherDetail`. Returns false when the
+ * delivery lease was lost.
+ */
+export async function processFeedback(
+  env: AppEnv["Bindings"], delivery: { id: string; token: string }, kind: string, msg: any, otherDetail: string,
+): Promise<boolean> {
+  const db = env.DB;
+  const now = Date.now();
+  const encKey = env.DESTINATION_ENCRYPTION_KEY;
+  try {
+    const durable: D1PreparedStatement[] = [];
+    const notifications: PendingNotification[] = [];
+    if (kind === "Bounce") {
+      await buildBounce(db, msg, encKey, now, durable, notifications);
+    } else if (kind === "Complaint") {
+      await buildComplaint(db, msg, encKey, now, durable, notifications);
+    } else {
+      durable.push(db.prepare("INSERT INTO events (alias_id, type, detail, ts) VALUES (NULL, 'error', ?, ?)").bind(otherDetail, now));
+    }
+    await (env as any).__beforeFeedbackCommit?.();
+    const results = await q.commitDeliveryBatch(db, delivery.id, delivery.token, Date.now(), durable);
+    if (results.length === 0) return false;
+    for (const pending of notifications) {
+      if ((results[pending.statement]?.meta.changes ?? 0) === 0) continue;
+      await notifySuppression(env, pending.dest, pending.reason, pending.suppressionClass);
+      await pushSuppression(env, pending.dest.user_id, pending.reason);
+    }
+    return true;
+  } catch (error) {
+    await q.releaseDelivery(db, delivery.id, delivery.token);
+    throw error;
+  }
 }
 
 // Walk an SNS bounce/complaint recipient list: hash each address, look up the
@@ -229,11 +239,9 @@ async function notifySuppression(
 ): Promise<void> {
   try {
     const db = env.DB;
-    const sesAccessKeyId = await getEnvWithOverride(db, env, "ses_access_key_id");
-    const sesSecretAccessKey = await getEnvWithOverride(db, env, "ses_secret_access_key");
-    const sesRegion = await getEnvWithOverride(db, env, "ses_region");
+    const mail = await getMailOutbound(env);
     const mainGlobalDomain = await getEnvWithOverride(db, env, "main_global_domain") || "example.com";
-    if (!sesAccessKeyId || !sesSecretAccessKey || !sesRegion) return;
+    if (!mail.configured) return;
 
     const recipientRows = new Map<number, string>();
     if (suppressionClass === "soft") {
@@ -257,14 +265,9 @@ async function notifySuppression(
         ? "A destination was paused after a spam complaint. Hard suppressions protect shared sender reputation and must be cleared by an admin."
         : "A destination was paused after a permanent delivery failure. Hard suppressions protect shared sender reputation and must be cleared by an admin.";
 
-    const sesSend: typeof sendRaw = (env as any).__sesSend ?? sendRaw;
     for (const encryptedEmail of recipientRows.values()) {
       const to = await decryptDestination(encryptedEmail, env.DESTINATION_ENCRYPTION_KEY);
-      await sesSend({
-        accessKeyId: sesAccessKeyId,
-        secretAccessKey: sesSecretAccessKey,
-        region: sesRegion,
-      }, {
+      await mail.send({
         from: `HideMyEmail <noreply@${mainGlobalDomain}>`,
         to,
         rawBase64: buildNotificationEmail(to, subject, heading, bodyText, mainGlobalDomain),

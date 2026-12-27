@@ -15,9 +15,9 @@ function findBodyStart(bytes: Uint8Array): { headerEnd: number; bodyStart: numbe
   return { headerEnd: bytes.length, bodyStart: bytes.length };
 }
 
-export function parseMime(bytes: Uint8Array): Mime {
+export function parseMime(bytes: Uint8Array, headerEncoding: "ascii" | "utf-8" = "ascii"): Mime {
   const { headerEnd, bodyStart } = findBodyStart(bytes);
-  const headerText = new TextDecoder("ascii").decode(bytes.subarray(0, headerEnd));
+  const headerText = new TextDecoder(headerEncoding).decode(bytes.subarray(0, headerEnd));
   const lines = headerText.split(/\r?\n/);
   const headers: Header[] = [];
   for (const line of lines) {

@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../app";
-import { getEnvWithOverride, getMainGlobalDomain } from "../../lib/settings";
-import { sendRaw } from "../../lib/ses";
+import { getEnvWithOverride, getMainGlobalDomain, getSetting } from "../../lib/settings";
+import { getMailOutbound, type MailOutbound, type OutboundMessage } from "../../lib/mail";
 import { normalizeDomain, normalizeEmail } from "./admin/helpers";
 import { registerAdminInviteRoutes } from "./admin/invites";
 import { registerAdminSettingsRoutes } from "./admin/settings";
@@ -113,8 +113,8 @@ export function adminRoutes() {
 
     const token = generateRecoveryToken();
     let delivery: {
-      credentials: { accessKeyId: string; secretAccessKey: string; region: string };
-      message: { from: string; to: string; rawBase64: string };
+      mail: MailOutbound;
+      message: OutboundMessage;
     } | null = null;
     if (sendEmail) {
       const dest = await db.prepare("SELECT email FROM destinations WHERE user_id = ? AND is_default = 1").bind(id).first<{ email: string }>();
@@ -132,16 +132,14 @@ export function adminRoutes() {
       } catch {
         return c.json({ error: "Application origin is not configured" }, 500);
       }
-      const sesAccessKeyId = await getEnvWithOverride(db, c.env, "ses_access_key_id");
-      const sesSecretAccessKey = await getEnvWithOverride(db, c.env, "ses_secret_access_key");
-      const sesRegion = await getEnvWithOverride(db, c.env, "ses_region");
+      const mail = await getMailOutbound(c.env);
       const mainGlobalDomain = await getMainGlobalDomain(db, c.env);
-      if (!sesAccessKeyId || !sesSecretAccessKey || !sesRegion || !mainGlobalDomain) {
+      if (!mail.configured || !mainGlobalDomain) {
         return c.json({ error: "Recovery email delivery is not configured" }, 500);
       }
       const url = `${origin}/recover?token=${encodeURIComponent(token)}`;
       delivery = {
-        credentials: { accessKeyId: sesAccessKeyId, secretAccessKey: sesSecretAccessKey, region: sesRegion },
+        mail,
         message: {
           from: `HideMyEmail <noreply@${mainGlobalDomain}>`,
           to: email,
@@ -158,9 +156,8 @@ export function adminRoutes() {
     if (issued.meta.changes !== 1) return c.json({ error: "User not found" }, 404);
 
     if (delivery) {
-      const sesSend: typeof sendRaw = (c.env as any).__sesSend ?? sendRaw;
       try {
-        await sesSend(delivery.credentials, delivery.message);
+        await delivery.mail.send(delivery.message);
       } catch {
         c.header("Cache-Control", "no-store");
         return c.json({
@@ -255,6 +252,9 @@ export function adminRoutes() {
     const checkDomain = `_hidemyemail.${row.domain}`;
     const sesRegion = await getEnvWithOverride(db, c.env, "ses_region") || "us-east-1";
     const expectedMx = `inbound-smtp.${sesRegion}.amazonaws.com`;
+    // Either provider can receive mail for a domain, whichever one sends it.
+    const cloudflareMx = /\.mx\.cloudflare\.net\.?$/i;
+    const cloudflareOutbound = (await getSetting(db, "mail_provider")) === "cloudflare";
     
     try {
       const dohFetch = (url: string) =>
@@ -284,14 +284,14 @@ export function adminRoutes() {
 
       if (dnsMx?.Status === 0 && dnsMx.Answer) {
         // MX record data sometimes has priority included or trailing dot
-        mxOk = dnsMx.Answer.some((a: any) => a.type === 15 && a.data.includes(expectedMx));
+        mxOk = dnsMx.Answer.some((a: any) => a.type === 15 && (a.data.includes(expectedMx) || cloudflareMx.test(a.data)));
       }
 
       if (dnsSpf?.Status === 0 && dnsSpf.Answer) {
         spfOk = dnsSpf.Answer.some((a: any) => {
           if (a.type !== 16) return false;
           const data = a.data.replace(/"/g, "");
-          return data.startsWith("v=spf1") && data.includes("include:amazonses.com");
+          return data.startsWith("v=spf1") && data.includes(cloudflareOutbound ? "include:_spf.mx.cloudflare.net" : "include:amazonses.com");
         });
       }
 
@@ -329,11 +329,9 @@ export function adminRoutes() {
     if (!email) return c.json({ error: "Invalid destination email" }, 400);
 
     const db = c.env.DB;
-    const sesAccessKeyId = await getEnvWithOverride(db, c.env, "ses_access_key_id");
-    const sesSecretAccessKey = await getEnvWithOverride(db, c.env, "ses_secret_access_key");
-    const sesRegion = await getEnvWithOverride(db, c.env, "ses_region");
-    if (!sesAccessKeyId || !sesSecretAccessKey || !sesRegion) {
-      return c.json({ error: "SES is not configured" }, 400);
+    const mail = await getMailOutbound(c.env);
+    if (!mail.configured) {
+      return c.json({ error: mail.provider === "ses" ? "SES is not configured" : "Cloudflare Email is not configured" }, 400);
     }
 
     const mainGlobalDomain = await getMainGlobalDomain(db, c.env) || "example.com";
@@ -362,11 +360,7 @@ export function adminRoutes() {
       );
     }
 
-    const sesSend: typeof sendRaw = (c.env as any).__sesSend ?? sendRaw;
-    await sesSend(
-      { accessKeyId: sesAccessKeyId, secretAccessKey: sesSecretAccessKey, region: sesRegion },
-      { from: fromAddr, to: email, rawBase64 }
-    );
+    await mail.send({ from: fromAddr, to: email, rawBase64 });
 
     return c.json({ ok: true, type: emailType, to: email });
   });

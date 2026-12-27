@@ -397,3 +397,20 @@ test("reply rate limit: forwards count toward the global cap (unified)", async (
   const ev = await DB().prepare("SELECT detail FROM events WHERE type='reject' ORDER BY id DESC LIMIT 1").first<{ detail: string }>();
   expect(ev?.detail).toBe("rate");
 });
+
+test("a relayed reply carries no header that names the owner's mailbox", async () => {
+  const s = { sent: [] as any[] };
+  const raw = [
+    "Authentication-Results: amazonses.com; spf=pass envelope-from=real@me.com; dmarc=pass header.from=me.com",
+    "Received-SPF: pass (spfCheck: ok) client-ip=1.2.3.4; envelope-from=real@me.com;",
+    "ARC-Authentication-Results: i=1; mx.me.com; dmarc=pass",
+    "X-Google-Original-From: Me <Real@me.com>",
+    "X-Mailer: Kept", "In-Reply-To: <orig@store.com>",
+  ].join("\r\n") + "\r\n" + REPLY_RAW;
+  await handleReply(mkMessage("real@me.com", TO, raw), testEnv(s), PARSED, { dmarc: "PASS" });
+  expect(s.sent).toHaveLength(1);
+  const out = atob(s.sent[0].rawBase64);
+  expect(out).not.toMatch(/me\.com/i);
+  expect(out).toContain("X-Mailer: Kept");
+  expect(out).toContain("In-Reply-To: <orig@store.com>");
+});

@@ -3,6 +3,7 @@ import { api, isFreshAuthRequired, type Domain, type SuppressionEntry, type Supp
 import { Invites } from "./admin/Invites";
 import { ABUSE_SETTING_DEFAULTS, AbuseSettingRows, UserActivity } from "./AdminAbuseControls";
 import { useToast, TableSkeleton, EmptyState, ConfirmDialog, PromptDialog, ChoiceDialog, CopyButton } from "../ui";
+import { MailProviderSetting } from "./MailProviderSetting";
 import { Users, Trash2, Globe, Cloud, Edit3, Key, Server, Settings, Send, CheckCircle, XCircle, AlertTriangle, Fingerprint, Loader2 } from "lucide-react";
 
 const FORWARDED_FROM_FORMATS = [
@@ -28,14 +29,15 @@ function sanitizeSignedInteger(value: string) {
   return value.replace(/[^0-9-]/g, "").replace(/(?!^)-/g, "");
 }
 
-function verificationRecords(domain: Domain, sesRegion: string) {
+function verificationRecords(domain: Domain, sesRegion: string, mailProvider?: string) {
+  const cloudflare = mailProvider === "cloudflare";
   return {
     txtHost: `_hidemyemail.${domain.domain}`,
     txtValue: `hidemyemail-verify=${domain.verification_token ?? ""}`,
     mxHost: domain.domain,
-    mxValue: `inbound-smtp.${sesRegion}.amazonaws.com`,
+    mxValue: cloudflare ? "route1.mx.cloudflare.net" : `inbound-smtp.${sesRegion}.amazonaws.com`,
     spfHost: domain.domain,
-    spfValue: "v=spf1 include:amazonses.com ~all",
+    spfValue: `v=spf1 include:${cloudflare ? "_spf.mx.cloudflare.net" : "amazonses.com"} ~all`,
     wildcardMxHost: `*.${domain.domain}`,
     wildcardMxValue: `inbound-smtp.${sesRegion}.amazonaws.com`,
   };
@@ -472,7 +474,7 @@ export function Admin() {
           {globalDomains.length > 0 && (
             <div className="domain-control-stack">
               {sortedGlobalDomains.map(d => {
-                const records = verificationRecords(d, sesRegion);
+                const records = verificationRecords(d, sesRegion, settingsData?.mail_provider?.value);
                 const expanded = expandedVerifyId === d.id;
                 const isMain = d.domain === currentMainGlobalDomain;
                 return (
@@ -1179,6 +1181,8 @@ export function Admin() {
                 </div>
               </div>
 
+              <MailProviderSetting value={editedSettings.mail_provider ?? ""} onChange={value => setEditedSettings({ ...editedSettings, mail_provider: value })} />
+
               <div className="setting-row">
                 <div className="setting-info">
                   <label htmlFor="setting-spam-verdict" className="setting-label">Spam Verdict Action</label>
@@ -1312,7 +1316,7 @@ export function Admin() {
               <div className="setting-row">
                 <div className="setting-info">
                   <label htmlFor="test-email-to" className="setting-label">Send Test Email</label>
-                  <div className="setting-desc">Send a sample system email through current SES settings to verify deliverability.</div>
+                  <div className="setting-desc">Send a sample system email through the current mail provider to verify deliverability.</div>
                 </div>
                 <form className="setting-control test-email-control" onSubmit={sendTestEmail}>
                   <select
@@ -1475,6 +1479,8 @@ export function Admin() {
                     spam_verdict_action: "flag",
                     virus_verdict_action: "drop",
                     unsubscribe_header_mode: "bulk_only",
+                    // Infrastructure, not tuning: a reset must not cut off outbound mail.
+                    mail_provider: settingsData?.mail_provider?.value ?? "ses",
                   });
                 }}
                 type="button"

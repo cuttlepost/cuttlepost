@@ -12,6 +12,8 @@ export default defineConfig({
         wrangler: { configPath: "./wrangler.jsonc" },
         // test-only binding so a setup file can apply migrations
         miniflare: { 
+          // Miniflare's own send_email simulator, under a name the app ignores.
+          email: { send_email: [{ name: "SIMULATED_EMAIL" }] },
           bindings: { 
             TEST_MIGRATIONS: migrations,
             SESSION_SECRET: "test-session-secret",

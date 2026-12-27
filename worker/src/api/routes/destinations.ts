@@ -1,11 +1,11 @@
 import { Hono, type Context } from "hono";
 import { createMimeMessage, Mailbox } from "mimetext";
 import type { AppEnv } from "../app";
-import { sendRaw } from "../../lib/ses";
+import { getMailOutbound, type MailOutbound } from "../../lib/mail";
 import { toBase64, toBase64Mime } from "../../lib/bytes";
 import { encryptDestination, decryptDestination } from "../../lib/crypto";
 import { isDeploymentAddress, parseDestinationEmail, recipientHashes } from "../../lib/email-address";
-import { getEnvWithOverride, getMainGlobalDomain, getNumericSetting } from "../../lib/settings";
+import { getMainGlobalDomain, getNumericSetting } from "../../lib/settings";
 import { canonicalUrl } from "../../lib/webauthn";
 import { claimCounters, getUserCap, isRecipientSuppressed, releaseCounters, type CounterHold } from "../../db/abuse";
 
@@ -19,15 +19,6 @@ function escapeHtml(s: string): string {
 }
 
 const VERIFICATION_LIMIT_MESSAGE = "Daily verification email limit reached. Please try again tomorrow.";
-
-type SesCredentials = Parameters<typeof sendRaw>[0];
-
-async function sesCredentials(env: AppEnv["Bindings"]): Promise<SesCredentials | null> {
-  const accessKeyId = await getEnvWithOverride(env.DB, env, "ses_access_key_id");
-  const secretAccessKey = await getEnvWithOverride(env.DB, env, "ses_secret_access_key");
-  const region = await getEnvWithOverride(env.DB, env, "ses_region");
-  return accessKeyId && secretAccessKey && region ? { accessKeyId, secretAccessKey, region } : null;
-}
 
 /**
  * Claim the caller's own allowances: verification mail per day, and per day to
@@ -55,7 +46,7 @@ async function claimSenderAllowance(db: D1Database, userId: number, mailboxHash:
  * through `verification_blocked_at`.
  */
 async function sendVerification(c: Context<AppEnv>, input: {
-  ses: SesCredentials; userId: number; email: string; hashes: { exact: string; mailbox: string };
+  mail: MailOutbound; userId: number; email: string; hashes: { exact: string; mailbox: string };
   token: string; verifyUrl: string; onFailure?: () => Promise<void>;
 }): Promise<void> {
   const db = c.env.DB;
@@ -74,10 +65,9 @@ async function sendVerification(c: Context<AppEnv>, input: {
       console.warn("Verification email withheld: recipient daily limit");
       return;
     }
-    const sesSend: typeof sendRaw = (c.env as any).__sesSend ?? sendRaw;
     const startedAt = Date.now();
     try {
-      const messageId = await sesSend(input.ses, {
+      const messageId = await input.mail.send({
         from: `HideMyEmail <noreply@${mainGlobalDomain}>`,
         to: input.email,
         rawBase64: buildVerificationEmail(input.email, input.verifyUrl, mainGlobalDomain),
@@ -140,15 +130,15 @@ export function destinationRoutes() {
     let holds: CounterHold[] = [];
 
     try {
-      const ses = await sesCredentials(c.env);
-      if (ses) {
+      const mail = await getMailOutbound(c.env);
+      if (mail.configured) {
         const claimed = await claimSenderAllowance(db, userId, hashes.mailbox);
         if (!claimed) return c.json({ error: VERIFICATION_LIMIT_MESSAGE }, 429);
         holds = claimed;
       }
 
       // Save destination first so the verification link exists before the
-      // outbound send is handed off to SES in the background. The limit is
+      // outbound send is handed off to the mail provider in the background. The limit is
       // checked by the insert itself so concurrent requests cannot exceed it.
       const maxDestinations = await getUserCap(db, userId, "max_destinations_per_user");
       const encryptedEmail = await encryptDestination(email, c.env.DESTINATION_ENCRYPTION_KEY);
@@ -162,9 +152,9 @@ export function destinationRoutes() {
         return c.json({ error: `You can have up to ${maxDestinations} destinations. Remove one to add another.` }, 403);
       }
 
-      if (ses) {
+      if (mail.configured) {
         const verifyUrl = canonicalUrl(`/api/verify?token=${token}`, c.env.APP_ORIGIN, c.req.url);
-        await sendVerification(c, { ses, userId, email, hashes, token, verifyUrl, onFailure: async () => {
+        await sendVerification(c, { mail, userId, email, hashes, token, verifyUrl, onFailure: async () => {
           await db.prepare("DELETE FROM destinations WHERE token = ? AND verified_at IS NULL").bind(token).run();
         } });
       }
@@ -195,8 +185,8 @@ export function destinationRoutes() {
       return c.json({ error: "This address bounced or reported our mail. An admin must clear it first." }, 403);
     }
 
-    const ses = await sesCredentials(c.env);
-    if (!ses) return c.json({ error: "Email sending is not configured" }, 503);
+    const mail = await getMailOutbound(c.env);
+    if (!mail.configured) return c.json({ error: "Email sending is not configured" }, 503);
 
     const email = await decryptDestination(dest.email, c.env.DESTINATION_ENCRYPTION_KEY);
     const hashes = await recipientHashes(email, c.env.DESTINATION_ENCRYPTION_KEY);
@@ -216,7 +206,7 @@ export function destinationRoutes() {
     }
 
     const verifyUrl = canonicalUrl(`/api/verify?token=${dest.token}`, c.env.APP_ORIGIN, c.req.url);
-    await sendVerification(c, { ses, userId, email, hashes, token: dest.token, verifyUrl });
+    await sendVerification(c, { mail, userId, email, hashes, token: dest.token, verifyUrl });
 
     return c.json({ ok: true });
   });

@@ -4,20 +4,18 @@ import PostalMime from "postal-mime";
 import { createMimeMessage, Mailbox } from "mimetext";
 import { evaluateSenderRules } from "../lib/blocks";
 import { streamToBytes, toBase64 } from "../lib/bytes";
+import { getMailOutbound } from "../lib/mail";
+import { MailTransientError } from "../lib/mail-errors";
 import { parseMime, setHeader, removeHeaders, getHeader, serializeMime } from "../lib/mime";
 import { reverseAddress } from "../lib/reverse";
-import { sendRaw, SesTransientError } from "../lib/ses";
-import { getNumericSetting, getBoolSetting, getEnvWithOverride, getSetting, getMainGlobalDomain } from "../lib/settings";
+import { getNumericSetting, getBoolSetting, getSetting, getMainGlobalDomain } from "../lib/settings";
 import { decryptDestination, hashDestination } from "../lib/crypto";
 import { extractDisplayName, sanitizeDisplay as sanitize, buildForwardedFromDisplay } from "../lib/from-format";
 import { pushBlocked, pushForward } from "../lib/push";
 import type { DeliveryContext } from "./router";
 
-type SesSend = typeof sendRaw;
-
 export async function handleInbound(message: ForwardableEmailMessage, env: Env, auth?: ReplyAuth, delivery?: DeliveryContext): Promise<void> {
   const db = env.DB;
-  const ses: SesSend = (env as any).__sesSend ?? sendRaw;
   const now = Date.now();
   const [localPart, domainName] = splitAddress(message.to);
 
@@ -156,7 +154,7 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
     }
   }
 
-  // Reserve before either SES path. The atomic predicate includes completed
+  // Reserve before either send path. The atomic predicate includes completed
   // forward/reply events and every active forward/reply reservation.
   const reservationId = delivery?.id ?? crypto.randomUUID();
   const reservationToken = crypto.randomUUID();
@@ -243,27 +241,25 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
       mime = setHeader(mime, "List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
     }
 
-    const rawBase64 = toBase64(serializeMime(mime));
+    const raw = serializeMime(mime);
     let sesAccepted = reservation === "accepted";
     try {
-      const sesAccessKeyId = await getEnvWithOverride(db, env, "ses_access_key_id");
-      const sesSecretAccessKey = await getEnvWithOverride(db, env, "ses_secret_access_key");
-      const sesRegion = await getEnvWithOverride(db, env, "ses_region");
+      const mail = await getMailOutbound(env);
       if (reservation !== "accepted") {
         if (delivery && !(await q.renewDelivery(db, delivery.id, delivery.token, Date.now()))) throw new Error("Delivery lease lost");
         if (!(await q.startMailSend(db, reservationId, reservationToken, Date.now()))) throw new Error("Reservation ownership lost");
-        await ses(
-          { accessKeyId: sesAccessKeyId, secretAccessKey: sesSecretAccessKey, region: sesRegion },
-          { from: fromHeader, to: dest, rawBase64 }
-        );
+        await mail.send({ from: fromHeader, to: dest, raw });
         sesAccepted = true;
         if (!(await q.markMailQuotaAccepted(db, reservationId, reservationToken))) throw new Error("Reservation ownership lost");
       }
     } catch (err) {
       await q.insertEvent(db, { alias_id: alias.id, type: "error", external_sender: message.from, detail: String(err), ts: now });
       if (err instanceof Error && (err.message === "Delivery lease lost" || err.message === "Reservation ownership lost")) throw err;
-      if (err instanceof SesTransientError) throw err;
-      if (!sesAccepted) await q.releaseMailQuota(db, reservationId, reservationToken);
+      if (err instanceof MailTransientError) throw err;
+      if (!sesAccepted) {
+        await q.releaseMailQuota(db, reservationId, reservationToken);
+        if (delivery) delivery.failure = err;
+      }
       return;
     }
 
@@ -424,28 +420,26 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
     });
   }
 
-  const rawBase64 = toBase64(new TextEncoder().encode(msg.asRaw()));
+  const raw = new TextEncoder().encode(msg.asRaw());
 
   let sesAccepted = reservation === "accepted";
   try {
-    const sesAccessKeyId = await getEnvWithOverride(db, env, "ses_access_key_id");
-    const sesSecretAccessKey = await getEnvWithOverride(db, env, "ses_secret_access_key");
-    const sesRegion = await getEnvWithOverride(db, env, "ses_region");
+    const mail = await getMailOutbound(env);
     if (reservation !== "accepted") {
       if (delivery && !(await q.renewDelivery(db, delivery.id, delivery.token, Date.now()))) throw new Error("Delivery lease lost");
       if (!(await q.startMailSend(db, reservationId, reservationToken, Date.now()))) throw new Error("Reservation ownership lost");
-      await ses(
-        { accessKeyId: sesAccessKeyId, secretAccessKey: sesSecretAccessKey, region: sesRegion },
-        { from: fromHeader, to: dest, rawBase64 }
-      );
+      await mail.send({ from: fromHeader, to: dest, raw });
       sesAccepted = true;
       if (!(await q.markMailQuotaAccepted(db, reservationId, reservationToken))) throw new Error("Reservation ownership lost");
     }
   } catch (err) {
     await q.insertEvent(db, { alias_id: alias.id, type: "error", external_sender: message.from, detail: String(err), ts: now });
     if (err instanceof Error && (err.message === "Delivery lease lost" || err.message === "Reservation ownership lost")) throw err;
-    if (err instanceof SesTransientError) throw err; // tempfail → sender retries
-    if (!sesAccepted) await q.releaseMailQuota(db, reservationId, reservationToken);
+    if (err instanceof MailTransientError) throw err; // tempfail → sender retries
+    if (!sesAccepted) {
+      await q.releaseMailQuota(db, reservationId, reservationToken);
+      if (delivery) delivery.failure = err;
+    }
     return;
   }
 
@@ -470,15 +464,9 @@ async function sendSystemNotification(db: D1Database, env: Env, to: string, subj
   const { buildNotificationEmail } = await import("../lib/emails");
   const mainGlobalDomain = await getMainGlobalDomain(db, env) || "example.com";
   const rawBase64 = buildNotificationEmail(to, subject, heading, bodyText, mainGlobalDomain);
-  const sesAccessKeyId = await getEnvWithOverride(db, env, "ses_access_key_id");
-  const sesSecretAccessKey = await getEnvWithOverride(db, env, "ses_secret_access_key");
-  const sesRegion = await getEnvWithOverride(db, env, "ses_region");
-  const ses: SesSend = (env as any).__sesSend ?? sendRaw;
   try {
-    await ses(
-      { accessKeyId: sesAccessKeyId, secretAccessKey: sesSecretAccessKey, region: sesRegion },
-      { from: `HideMyEmail <noreply@${mainGlobalDomain}>`, to, rawBase64 }
-    );
+    const mail = await getMailOutbound(env);
+    await mail.send({ from: `HideMyEmail <noreply@${mainGlobalDomain}>`, to, rawBase64 });
   } catch (err) {
     console.error("Failed to send system notification", err);
   }

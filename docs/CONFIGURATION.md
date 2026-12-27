@@ -144,6 +144,7 @@ The app stores feature settings in D1. Important defaults:
 | `registration_enabled` | `false` | Enable only if anyone should be able to self-register. While off, people can still join with an [invite](GETTING_STARTED.md#invite-people). |
 | `cors_allowed_domains` | `http://localhost:5173` | Add deployed dashboard origins if needed. |
 | `main_global_domain` | empty | Set after verifying a global domain. |
+| `mail_provider` | `ses` | Service that sends forwards, replies and system mail: `ses` or `cloudflare` (experimental). `cloudflare` needs an `EMAIL` `send_email` binding and is refused without one. MX records decide who receives. See [Cloudflare Email setup](CLOUDFLARE_EMAIL.md). |
 | `catch_all_auto_create` | enabled | Allows first inbound mail to create aliases. |
 | `max_inbound_bytes` | `26214400` (25 MiB) | Hard cap applied while streaming raw MIME from S3 and before parsing replies. Oversize inbound mail is acknowledged without forwarding. |
 | `rate_limit_per_alias` | `20` | Maximum inbound forwards per alias in the rolling one-hour window. |
@@ -151,8 +152,8 @@ The app stores feature settings in D1. Important defaults:
 | `rate_limit_global` | `1000` | Maximum combined forwards and replies in the rolling one-hour window. |
 | `rate_limit_per_user` | `500` | Maximum combined forwards and replies per user in the rolling one-hour window, across all of their aliases. Deleting an alias does not reset it. User 1 (the admin) is exempt. |
 | `reply_distinct_recipient_cap` | `15` | Maximum distinct external recipients per alias in 24 hours. Existing contacts remain allowed. |
-| `spam_verdict_action` | `flag` | Action when SES marks inbound mail as spam: `forward`, `flag` (adds `X-Spam-Flag: YES`), or `drop`. Your domain DKIM-signs forwarded spam. Forwarding it untouched damages your sender reputation. |
-| `virus_verdict_action` | `drop` | Same options for SES malware detection. |
+| `spam_verdict_action` | `flag` | Action when SES marks inbound mail as spam: `forward`, `flag` (adds `X-Spam-Flag: YES`), or `drop`. Your domain DKIM-signs forwarded spam. Forwarding it untouched damages your sender reputation. No effect on mail received by Cloudflare, which gives no verdict. |
+| `virus_verdict_action` | `drop` | Same options for SES malware detection. No effect on mail received by Cloudflare. |
 | `unsubscribe_header_mode` | `bulk_only` | When to add the one-click List-Unsubscribe to forwards: `always`, `bulk_only` (when the original carried List-Unsubscribe or `Precedence: bulk`), or `never`. Adding it to personal mail makes forwards look like bulk mail to spam filters. |
 | `soft_bounce_threshold` | `3` | Soft bounces within 24h before a destination is paused (0 disables). |
 | `registrations_per_ip_daily` | `10` | Successful registrations allowed per source IP in 24 hours, invited or not. IPv6 sources are grouped by `/64`. |

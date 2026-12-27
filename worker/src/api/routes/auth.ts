@@ -3,7 +3,7 @@ import { setCookie, deleteCookie, getCookie } from "hono/cookie";
 import type { AppEnv } from "../app";
 import { verifyPassword, signFreshAuth, verifyFreshAuth, signSession, verifySession, derivePassphraseHash, createPassphraseVerifier, verifyPassphraseVerifier, signMfaChallenge, verifyMfaChallenge, signPasskeyAuthChallenge, verifyPasskeyAuthChallenge, signPasskeyMfaChallenge, verifyPasskeyMfaChallenge, passkeyArtifactExpiresAt, sha256Base64url, timingSafeEqual } from "../../lib/auth";
 import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
-import { getEnvWithOverride, getMainGlobalDomain } from "../../lib/settings";
+import { getMainGlobalDomain } from "../../lib/settings";
 import { consumeAuthArtifact, finalizeMfaBackupCode, finalizeMfaTotp, finalizePasskeyAssertion, markFailedAttempt, rateLimitFailures, RegistrationLimitError, withRegistrationSlot } from "../../lib/auth-security";
 import { clearAuthenticatedCookies, randomSixDigitCode, setAuthenticatedCookies, wantsToken } from "../auth-route-helpers";
 import { createUser, isInviteRedeemable } from "../../lib/invites";
@@ -491,7 +491,7 @@ export function authRoutes() {
     if (!dest) return c.json({ error: "User has no default destination email" }, 400);
 
     const { decryptDestination } = await import("../../lib/crypto");
-    const { sendRaw } = await import("../../lib/ses");
+    const { getMailOutbound } = await import("../../lib/mail");
     const { buildMfaEmail } = await import("../../lib/emails");
 
     const email = await decryptDestination(dest.email, c.env.DESTINATION_ENCRYPTION_KEY);
@@ -501,18 +501,10 @@ export function authRoutes() {
       .bind(codeHash, now + 10 * 60_000, now, user.id, tokenHash, now, user.recovery_code_sends, now - 60_000).run();
     if (reserved.meta.changes !== 1) return c.json({ error: "Recovery code cannot be sent" }, 429);
 
-    const sesAccessKeyId = await getEnvWithOverride(db, c.env, "ses_access_key_id");
-    const sesSecretAccessKey = await getEnvWithOverride(db, c.env, "ses_secret_access_key");
-    const sesRegion = await getEnvWithOverride(db, c.env, "ses_region");
-
-    const sesSend: typeof sendRaw = (c.env as any).__sesSend ?? sendRaw;
-    if (sesAccessKeyId && sesSecretAccessKey && sesRegion) {
+    const mail = await getMailOutbound(c.env);
+    if (mail.configured) {
       const mainGlobalDomain = await getMainGlobalDomain(db, c.env);
-      try { await sesSend({
-        accessKeyId: sesAccessKeyId,
-        secretAccessKey: sesSecretAccessKey,
-        region: sesRegion
-      }, {
+      try { await mail.send({
         from: `HideMyEmail <noreply@${mainGlobalDomain}>`,
         to: email,
         rawBase64: buildMfaEmail(email, code, mainGlobalDomain)
