@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { CopyButton, useToast } from "../ui";
 import { api } from "../api";
+import { friendlyError } from "../lib/errors";
+
+const BackToSignIn = <a className="recovery-back" href="/">Back to sign in</a>;
 
 const MailIcon = (
   <div className="logo-container icon-accent">
@@ -35,10 +38,10 @@ export function Recover() {
     setLoading(true);
     try {
       await api.recoverSendCode(token);
-      toast("Auth code sent to your email", "success");
+      toast("Code sent to your default inbox", "success");
       setStep(2);
-    } catch (err: any) {
-      toast(err.message || "Failed to send code", "error");
+    } catch (err) {
+      toast(friendlyError(err, "Couldn't send the code. Try again in a moment."), "error");
     } finally {
       setLoading(false);
     }
@@ -50,10 +53,10 @@ export function Recover() {
     try {
       const res = await api.recoverVerify(token, code);
       setNewPassphrase(res.passphrase);
-      toast("Account recovered successfully", "success");
+      toast("Account recovered", "success");
       setStep(3);
-    } catch (err: any) {
-      toast(err.message || "Invalid code or token", "error");
+    } catch (err) {
+      toast(friendlyError(err, "That code didn't work. Check it and try again."), "error");
     } finally {
       setLoading(false);
     }
@@ -67,11 +70,11 @@ export function Recover() {
       setNewPassphrase(res.passphrase);
       setMustRegenerateCodes(res.codes_remaining === 0);
       toast(res.codes_remaining === 0
-        ? "Account recovered. Generate new recovery codes in Security settings."
-        : "Account recovered successfully", "success");
+        ? "Account recovered. Create new recovery codes in Settings."
+        : "Account recovered", "success");
       setStep(3);
-    } catch (err: any) {
-      toast(err.message || "Invalid username or recovery code", "error");
+    } catch (err) {
+      toast(friendlyError(err, "Couldn't recover the account. Try again in a moment."), "error");
     } finally {
       setLoading(false);
     }
@@ -84,19 +87,20 @@ export function Recover() {
         <div className="logo-container icon-success">
           <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
         </div>
-        <h1 className="recovery-title">Recovery Successful</h1>
+        <h1 className="recovery-title">You're back in</h1>
         <p className="recovery-copy">
-          A new master passphrase has been securely generated.
-          <strong className="text-primary"> You must save this in your password manager immediately.</strong>
+          This is your new passphrase. The old one no longer works.
+          <strong className="text-primary"> Save it in your password manager now. It won't be shown again.</strong>
+          {" "}Two-factor codes, passkeys and API keys were removed, so set them up again in Settings.
         </p>
         {mustRegenerateCodes && (
-          <p className="recovery-copy">Your old recovery codes are no longer valid. Generate a new set in Security settings.</p>
+          <p className="recovery-copy">You used your last recovery code. Create a new set in Settings.</p>
         )}
         <div className="email-badge recovery-passphrase">{newPassphrase}</div>
         <div className="recovery-actions">
           <CopyButton text={newPassphrase} />
           <button className="btn btn-primary recovery-button flex-1" onClick={() => window.location.href = "/"}>
-            Go to Dashboard
+            Continue
           </button>
         </div>
       </div>
@@ -114,11 +118,14 @@ export function Recover() {
         </div>
         <h1 className="recovery-title">Account <span className="brand-redact">Recovery</span></h1>
         <p className="recovery-copy recovery-copy-loose">
-          Enter your username and one of the recovery codes you saved when you created your account.
+          Lost your passphrase? Enter your username and one of the recovery codes you saved.
         </p>
         <form onSubmit={handleCodeRecover} className="recovery-form">
           <div className="field">
+            <label className="field-label" htmlFor="recover-username">Username</label>
             <input
+              id="recover-username"
+              autoComplete="username"
               className="input recovery-username-input"
               type="text"
               value={username}
@@ -129,11 +136,14 @@ export function Recover() {
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              placeholder="username"
+              placeholder="Your username"
             />
           </div>
           <div className="field">
+            <label className="field-label" htmlFor="recover-code">Recovery code</label>
             <input
+              id="recover-code"
+              autoComplete="off"
               className="input input-mono recovery-code-input"
               type="text"
               value={recoveryCode}
@@ -147,9 +157,14 @@ export function Recover() {
             />
           </div>
           <button className="btn btn-primary recovery-button" type="submit" disabled={loading || !username.trim() || !recoveryCode.trim()}>
-            {loading ? "Recovering..." : "Recover Account"}
+            {loading ? "Recovering…" : "Recover account"}
           </button>
         </form>
+        <p className="recovery-help">
+          No username or no codes? Recovery codes only work with a username. Ask whoever runs this server for a
+          recovery link. It sends a code to your default inbox.
+        </p>
+        {BackToSignIn}
       </div>
     );
   }
@@ -162,11 +177,11 @@ export function Recover() {
           {MailIcon}
           <h1 className="recovery-title">Account <span className="brand-redact">Recovery</span></h1>
           <p className="recovery-copy recovery-copy-loose">
-            Click the button below to send a 6-digit authentication code to your default destination email address.
+            We'll email a 6-digit code to your default inbox to check it's you.
           </p>
           <form onSubmit={handleSendCode}>
             <button className="btn btn-primary recovery-button" type="submit" disabled={loading}>
-              {loading ? "Sending..." : "Send Auth Code"}
+              {loading ? "Sending…" : "Email me a code"}
             </button>
           </form>
         </>
@@ -175,13 +190,17 @@ export function Recover() {
       {step === 2 && (
         <>
           {MailIcon}
-          <h1 className="recovery-title">Authentication <span className="brand-redact">Code</span></h1>
+          <h1 className="recovery-title">Enter the <span className="brand-redact">code</span></h1>
           <p className="recovery-copy">
-            Enter the 6-digit authentication code sent to your email to verify your identity.
+            We emailed a 6-digit code to your default inbox. It can take a minute, and may land in spam.
           </p>
           <form onSubmit={handleVerify} className="recovery-form">
             <div className="field">
+              <label className="field-label" htmlFor="recover-email-code">6-digit code</label>
               <input
+                id="recover-email-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
                 className="input input-mono recovery-code-input"
                 type="text"
                 maxLength={6}
@@ -194,11 +213,12 @@ export function Recover() {
               />
             </div>
             <button className="btn btn-primary recovery-button" type="submit" disabled={loading || code.length < 6}>
-              {loading ? "Verifying..." : "Verify Code"}
+              {loading ? "Checking…" : "Recover account"}
             </button>
           </form>
         </>
       )}
+      {BackToSignIn}
     </div>
   );
 }
