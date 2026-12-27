@@ -19,11 +19,38 @@ HideMyEmail handles email relay. The main security goals are:
 Reply-from-alias is gated by multiple checks:
 
 1. The reverse alias must decode to a known alias/external sender pair.
-2. The authenticated sender must match a verified destination for the alias owner.
-3. The inbound provider's SPF verdict must pass for the verified envelope owner,
-   or its DMARC verdict must pass for the verified header-From owner.
-4. The external recipient must have sent prior inbound mail through that alias.
+2. The envelope sender must match a verified destination for the alias owner.
+3. The inbound provider's SPF verdict must pass for the envelope sender, or its
+   DMARC verdict for the `From` owner. For mail received by Cloudflare, only the
+   DMARC result in the header Cloudflare itself prepends counts. Without it the
+   reply is refused. See [Cloudflare Email setup](CLOUDFLARE_EMAIL.md#how-it-behaves).
+4. The correspondent must have written to the alias before, from a sending
+   address that passed SPF, or DMARC when the `From` header names that same
+   address. Mail that passes neither is still forwarded, but a reply to it is
+   refused and logged as `no_prior_contact`.
 5. Failures are rejected instead of relayed.
+
+## What a reply hides, and what it cannot
+
+A reply sent through a reverse address carries only the headers needed to show
+and thread it: `Subject`, `Date`, `In-Reply-To`, `References`, `MIME-Version`,
+`Content-*`, and `Auto-Submitted`. `From`, `To`, and `Message-ID` are set by the
+Worker. Everything else your mail client or provider added is dropped.
+
+- `Cc` and `Bcc` are dropped. A reply goes to the one correspondent behind the
+  reverse address, and nobody else receives a copy from the alias.
+- Message ids created under your own mail domain are removed from the threading
+  headers.
+
+The message **body is not rewritten**. The Worker cannot remove your name or
+address from a signature, quoted text, an attachment or its metadata, or a
+forwarded message. Check these before you reply. Two habits also bypass the
+alias completely, because your mail client then sends directly from your real
+mailbox: choosing Reply All when other people are on `To` or `Cc`, and accepting
+a calendar invitation.
+
+On the way in, headers that ask for read receipts or redirect replies are
+removed, so a mail client does not answer them from your real address.
 
 ## SNS webhook validation
 
@@ -125,6 +152,15 @@ Keep these private:
 
 `SES_REGION`, `S3_INBOUND_BUCKET`, and SNS topic ARNs are not secret, but they are deployment-specific. Store them in Cloudflare environment variables. Do not hard-code public repo defaults.
 
+## What the operator can see
+
+Mail is not end-to-end encrypted by this service. Whoever runs a server can
+technically read the mail that passes through it, and its AWS or Cloudflare
+account. Encryption at rest protects destination addresses if the database alone
+leaks; it does not protect them from the operator, who holds the key. Subjects
+and senders of recent mail are stored in the activity log. Only use a server run
+by someone you trust.
+
 ## Destination encryption
 
 Destination emails are encrypted in D1 with `DESTINATION_ENCRYPTION_KEY`.
@@ -142,9 +178,61 @@ Registration is disabled by default. Enable it if you intentionally run a multi-
 
 If enabled:
 
+- Lower the default limits. See
+  [limits for a public deployment](CONFIGURATION.md#limits-for-a-public-deployment).
+- Set `APP_ORIGIN`, so that emailed links never depend on the request host.
+- Set `terms_url`, `privacy_url`, and `support_email`.
 - Keep rate limits active.
 - Review CORS origins.
 - Verify all user/domain scoping changes carefully.
+
+To admit specific people instead, leave registration disabled and use
+[invites](GETTING_STARTED.md#invite-people). Codes are 192-bit random values
+stored only as SHA-256, expire after at most 30 days, and are spent in the same
+transaction that creates the account, so one link can never create two accounts.
+Creating an invite requires fresh authentication. The public check and
+registration endpoints give the same answer for unknown, used, revoked and
+expired codes, and count each failure against the per-IP login rate limit. The
+code travels in the URL fragment, which browsers do not send to servers. Anyone
+holding an unused link can redeem it, so send it privately.
+
+### Abuse controls
+
+Accounts are free, so every limit below assumes an attacker can hold several.
+
+- **Registration.** Successful registrations have a daily limit per source IP
+  and for the whole deployment. Counters store a keyed digest of the IP.
+- **Verification email.** Anyone can type a stranger's address into the
+  Destinations page. Sends are limited per user and, across all users, per
+  recipient mailbox. The counter key is an HMAC of the address.
+- **Suppressed recipients.** After a permanent bounce or a spam complaint, that
+  address gets no more verification email, whichever account asks. Deleting the
+  destination does not clear this. A complaint covers the whole mailbox,
+  including plus-tagged variants. An admin clears it under Suppressions.
+- **No cross-account hints.** When mail is withheld because of what other
+  accounts did, the user gets the normal success response and no email. If
+  someone reports a missing verification email, check Suppressions in Admin.
+  A mailbox that reached its daily limit is logged without its address.
+- **Forwarding loops.** A destination cannot be on an alias domain of this
+  deployment, or on any subdomain of a domain that lets users claim subdomains.
+- **Mail volume.** Forwards and replies have an hourly limit per user, in
+  addition to the per-alias and global limits.
+
+All of these claims are single conditional D1 writes, so concurrent requests
+cannot share the last slot. User 1 is exempt from the per-user limits.
+
+### Handling an abusive account
+
+The Users table in Admin shows each user's forwards and replies for the last 24
+hours, and bounces and complaints for the last 7 days. Feedback counts against
+the owner of the alias that sent the message, including complaints from people
+the user replied to. Deleting an alias or destination does not remove it.
+
+Switch off **Login** to disable an account. That ends its sessions and API
+access, and also switches off **Email**, which stops forwards and replies.
+Switch **Email** back on separately if only the login should be blocked.
+Accounts that were disabled before this behavior was added keep their existing
+**Email** setting, so check them once after upgrading.
 
 ## Operational checklist
 
