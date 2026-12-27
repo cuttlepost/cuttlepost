@@ -1,169 +1,129 @@
 # Getting Started
 
-This guide gets a new HideMyEmail instance running with your own domain.
+Set up your own HideMyEmail with your own domain. The Worker and dashboard run
+on Cloudflare. AWS SES receives and sends the mail.
 
-## Choose a deployment mode
+To run the app in a container instead of on Cloudflare, use the
+[Docker guide](../docker/README.md). It needs the same AWS setup. An experimental
+[setup without AWS](CLOUDFLARE_EMAIL.md) uses Cloudflare for mail instead.
 
-### Cloudflare Worker, recommended
+## Before you start
 
-Use this for the intended serverless setup:
+You need:
 
-- Cloudflare Worker + Worker Assets for API and dashboard.
-- Cloudflare D1 for state.
-- AWS SES/S3/SNS for inbound and outbound email.
+- A **Cloudflare account**.
+- An **AWS account**, with the [AWS CLI](https://aws.amazon.com/cli/) installed
+  and signed in. Pick a region where SES can receive mail, such as `us-east-1`,
+  `us-west-2` or `eu-west-1`.
+- A **domain** whose DNS you can edit.
+- **Node.js 24** or newer.
 
-Follow this page, then continue with [AWS SES setup](AWS_SES_SETUP.md).
-An experimental [setup without AWS](CLOUDFLARE_EMAIL.md) uses Cloudflare for mail instead.
+> **Use a domain that has no mailboxes on it.** Step 5 sends all of the domain's
+> mail to HideMyEmail, so addresses you already have there would stop working.
+> A subdomain such as `mail.example.com` works too.
 
-### Docker self-host
-
-Use this to run the Worker locally in a container with Miniflare:
-
-- Docker hosts the API and dashboard.
-- Local SQLite stores D1 data.
-- AWS SES/S3/SNS still handles mail.
-
-See [Docker self-hosting](../docker/README.md).
-
-## Prerequisites
-
-- Cloudflare account with Workers and D1.
-- AWS account with SES receiving in your chosen region.
-- Domain DNS access.
-- Node.js 24+.
-- AWS SES production access if sending to unverified external recipients.
-
-## 1. Fork or clone
+## 1. Create the AWS resources
 
 ```bash
 git clone https://github.com/tilianb/hidemyemail.git
 cd hidemyemail
+
+aws cloudformation deploy \
+  --stack-name hidemyemail \
+  --region us-east-1 \
+  --template-file infra/aws/hidemyemail.yaml \
+  --capabilities CAPABILITY_IAM \
+  --parameter-overrides Domain=example.com
 ```
 
-## 2. Install and build
+This creates the mail bucket, notification topics, receipt rule, domain identity
+and a restricted IAM user. If SES already handles mail in this AWS account, read
+[When SES is already in use](AWS_SES_SETUP.md#when-ses-is-already-in-use) first.
+
+## 2. Create the secrets
 
 ```bash
-cd dashboard
-npm ci
+npx wrangler login
+npm run setup -- --stack hidemyemail --region us-east-1
+```
+
+This asks for an admin passphrase, generates the encryption and signing keys, and
+reads the AWS settings from the stack. It also offers to create the AWS access
+key. The key goes straight to your Worker and is never shown.
+
+Run it once, for a new installation only. Running it again replaces the
+encryption key, and saved destination addresses can't be read without the old one.
+
+## 3. Deploy
+
+```bash
 npm run build
-
-cd ../worker
-npm ci
-```
-
-## 3. Create D1 databases
-
-```bash
-npx wrangler d1 create hidemyemail
-npx wrangler d1 create hidemyemail-preview
-```
-
-Paste the returned IDs into `worker/wrangler.jsonc`:
-
-- production `database_id`
-- production `preview_database_id`, if you use Wrangler preview databases
-- `env.preview.d1_databases[0].database_id`, if you deploy the preview environment
-
-Apply migrations:
-
-```bash
-npx wrangler d1 migrations apply DB --remote --env=""
-```
-
-For preview:
-
-```bash
-npx wrangler d1 migrations apply DB --remote --env preview
-```
-
-Back up an existing D1 database before upgrading. Apply all migrations before
-deploying code that depends on them, and do not run mixed old/new Worker
-versions during the migration. Security migrations `0030` through `0033` add
-auth-artifact replay protection, delivery idempotency, mail-quota reservations,
-and the in-flight SES send fence.
-
-## 4. Generate secrets
-
-From `worker/`, one interactive pass generates and pushes everything
-(admin passphrase, random secrets, optional AWS credentials):
-
-```bash
-npm run setup   # new deployments only; never key rotation
-```
-
-See [Configuration](CONFIGURATION.md) for the manual per-secret equivalent
-and what each value does.
-
-Repeat with `--env preview` for preview secrets you actually use.
-
-## 5. Configure plain environment variables
-
-These are not secrets, but they are deployment-specific:
-
-- `SES_REGION`
-- `S3_INBOUND_BUCKET`
-- `SNS_INBOUND_TOPIC_ARN`
-- `SNS_ALLOWED_TOPIC_ARN`
-- `APP_ORIGIN` if passkeys are enabled
-
-Set them in the Cloudflare dashboard or via Wrangler deploy flags. The Wrangler config sets `keep_vars: true` to preserve Cloudflare-managed vars.
-
-`APP_ORIGIN` must exactly match the browser-visible HTTPS origin. iOS native
-passkeys also require `APPLE_APP_ID` and a matching AASA response; see
-[Configuration](CONFIGURATION.md). Native Android passkey enrollment requires
-`ANDROID_APP_ORIGINS` derived from the release signing certificate and a
-matching `assetlinks.json` response. Self-hosted apps use the authenticated
-browser handoff instead and do not need a mobile-app association.
-
-## 6. Configure AWS and DNS
-
-Continue with [AWS SES setup](AWS_SES_SETUP.md). You need SES domain verification, an S3 bucket, SNS topics, and DNS records before mail will flow.
-
-## 7. Deploy
-
-Manual deploy from your machine:
-
-```bash
-cd dashboard
-npm run build
-
-cd ../worker
 npm run deploy
 ```
 
-`npm run deploy` applies production D1 migrations before publishing the
-Worker. If migration fails, the Worker is not published. If deploy fails after
-a backward-compatible migration, the old Worker remains active; retrying
-`npm run deploy` is safe.
+Wrangler prints the address of your Worker. To use your own hostname, add it in
+the Cloudflare dashboard under your Worker's **Settings → Domains & Routes**.
 
-Preview:
+If you skipped the dashboard address in step 2, set it now. Passkeys need it.
 
 ```bash
-cd worker
-npm run deploy:preview
+npx wrangler secret put APP_ORIGIN   # https://aliases.example.com
 ```
 
-### Automatic deploys (Cloudflare Workers Builds)
+## 4. Connect AWS to your Worker
 
-This repo deploys via **two separate Workers Builds projects** so prod and preview stay fully isolated:
+Run the stack command again with your Worker's address. AWS then asks the Worker
+to confirm the connection, which is why the Worker has to be running first.
 
-| Worker | Branch | Root dir | Build command | Deploy command |
-|--------|--------|----------|---------------|----------------|
-| `hidemyemail` | `main` | `worker` | `bash scripts/cf-build.sh` | `npx wrangler deploy` |
-| `hidemyemail-preview` | `dev` | repo root | `bash worker/scripts/cf-build.sh` | `cd worker && npx wrangler deploy --env preview` |
+```bash
+aws cloudformation deploy \
+  --stack-name hidemyemail \
+  --region us-east-1 \
+  --template-file infra/aws/hidemyemail.yaml \
+  --capabilities CAPABILITY_IAM \
+  --parameter-overrides Domain=example.com WorkerUrl=https://aliases.example.com
+```
 
-`worker/scripts/cf-build.sh` is cwd-agnostic. It builds the dashboard and runs `wrangler d1 migrations apply --remote` against the correct D1 (`hidemyemail` for main, `hidemyemail-env` for dev) before Cloudflare runs the deploy command. The schema stays in sync with the code being deployed. CF Builds provides wrangler auth implicitly. You do not need GitHub secrets.
+Then turn on receiving. CloudFormation can't do this step.
 
-## 8. First dashboard setup
+```bash
+aws ses set-active-receipt-rule-set --rule-set-name hidemyemail-inbound --region us-east-1
+```
 
-1. Open your Worker URL.
-2. Log in with the admin passphrase used to create `AUTH_PASSWORD_HASH`.
-3. Go to Admin → Global domains.
-4. Add your domain.
-5. Publish the TXT verification record shown in the dashboard.
-6. Verify the domain and set it as the main global domain.
-7. Add and verify a destination inbox.
-8. Send a test email to a new alias.
+## 5. Add the DNS records
+
+List the records, then add each one where your domain's DNS is hosted:
+
+```bash
+aws cloudformation describe-stacks --stack-name hidemyemail --region us-east-1 \
+  --query "Stacks[0].Outputs[?starts_with(OutputKey, 'Dns')].OutputValue" --output table
+```
+
+On Cloudflare, set the DKIM records to **DNS only**.
+
+## 6. Ask AWS to lift the sandbox
+
+New SES accounts can only send to addresses you have verified in SES. In the SES
+console, open **Account dashboard** and select **Request production access**. AWS
+reviews the request. Until it is approved, you can test with a destination that
+you have also verified in SES.
+
+## 7. Open the setup doctor
+
+1. Open your Worker's address and sign in with the admin passphrase.
+2. Go to **Admin**. **Setup doctor** at the top lists anything still missing, and
+   how to fix it.
+3. Under **Domains**, add your domain, publish the TXT record it shows, and verify
+   it. Then make it the main domain.
+4. In **Destinations**, add and verify the inbox where you want to receive mail.
+5. Create an alias and email it from another account.
+
+If the message doesn't arrive, run Setup doctor again, then see
+[Mail never arrives](TROUBLESHOOTING.md#mail-never-arrives).
+
+Registration is off at first. To let people in, send them [invites](#invite-people),
+or turn registration on in **Admin** if anyone should be able to sign up. Read
+[abuse controls](SECURITY.md#abuse-controls) before you open it to the public.
 
 ## Invite people
 
@@ -192,9 +152,17 @@ one is ignored.
 Unused invites and their notes are deleted 30 days after they expire. A used
 invite is deleted together with the account it created.
 
-## Next docs
+## Using the Deploy to Cloudflare button
 
-- [AWS SES setup](AWS_SES_SETUP.md)
-- [Configuration](CONFIGURATION.md)
-- [Troubleshooting](TROUBLESHOOTING.md)
+The button does step 3 for you: it copies the repository to your account, creates
+the database and deploys the Worker. It can't create the AWS resources or your
+secrets, so you can't sign in yet. Clone your new copy and follow the other steps
+there. Keep the Worker name you chose in `wrangler.jsonc`, because the setup
+script stores the secrets on that Worker.
+
+## Next steps
+
+- [Deployment guide](DEPLOY.md): upgrades, automatic deploys and backups
+- [AWS SES setup](AWS_SES_SETUP.md): template options, more domains, manual setup
+- [Configuration](CONFIGURATION.md): every setting
 - [Security](SECURITY.md)

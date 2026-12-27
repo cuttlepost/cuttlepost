@@ -24,6 +24,8 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "my-hidemyemail", "migrations_dir": "worker/migrations" }
   ],
+  // To send mail through Cloudflare instead of AWS SES (experimental), read
+  // docs/CLOUDFLARE_EMAIL.md and add: "send_email": [{ "name": "EMAIL" }],
   "triggers": { "crons": ["0 3 * * *"] },
   "vars": { "ENVIRONMENT": "production" }
 }

@@ -15,7 +15,7 @@ Do not commit real secrets or `.dev.vars`.
 
 ## Plain environment variables
 
-These are deployment-specific, not secrets. Store them in the Cloudflare dashboard, or pass them during deploy with `--var` and `--keep-vars`.
+These are deployment-specific, not secrets. `npm run setup` stores the AWS ones and `APP_ORIGIN` for you, as Worker secrets so that they survive every deploy. To set them yourself, use the Cloudflare dashboard, or pass them during deploy with `--var` and `--keep-vars`.
 
 | Name | Required | Purpose |
 |------|----------|---------|
@@ -69,7 +69,7 @@ Set with `wrangler secret put`.
 
 ## Generate secret values
 
-From `worker/`:
+From the repository root:
 
 ```bash
 npm run setup   # new deployments only; never key rotation
@@ -78,7 +78,7 @@ npm run setup   # new deployments only; never key rotation
 Or manually:
 
 ```bash
-node scripts/hash-password.mjs 'your-admin-passphrase'
+node worker/scripts/hash-password.mjs 'your-admin-passphrase'
 openssl rand -hex 32     # SESSION_SECRET
 openssl rand -hex 32     # ACTION_SECRET
 openssl rand -base64 32  # DESTINATION_ENCRYPTION_KEY
@@ -218,8 +218,7 @@ Patterns support wildcards (`*@spam.com`, `evil@badactor.org`).
 
 ## Cloudflare automatic deploys
 
-Cloudflare Workers Builds are supported with `worker/scripts/cf-build.sh`.
-Use the full [automatic deploy setup](DEPLOY.md#8-cloudflare-automatic-deploys) in the deployment guide.
+See [Automatic deploys](DEPLOY.md#automatic-deploys) in the deployment guide.
 
 Keep Cloudflare-managed variables in the dashboard. The Wrangler config sets `keep_vars: true`, and deploy commands should preserve dashboard-managed vars.
 

@@ -1,10 +1,10 @@
 import { env } from "cloudflare:test";
-import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { createApp } from "../src/api/app";
 import { signSession } from "../src/lib/auth";
 import { encryptDestination } from "../src/lib/crypto";
 import { DOCTOR_CHECKS, runDoctor, selectChecks, type DoctorCheck, type DoctorResult } from "../src/lib/doctor";
-import { resetDb } from "./helpers";
+import { resetDb, useMailProvider } from "./helpers";
 
 const db = env.DB as D1Database;
 const REGION = "eu-west-1";
@@ -105,6 +105,26 @@ beforeEach(async () => {
   await setSetting("main_global_domain", "example.com");
   await db.prepare("INSERT INTO domains (user_id,is_global,domain,active,created_at,verified_at,allow_subdomain_aliases) VALUES (1,1,'example.com',1,0,1,1)").run();
   await db.prepare("INSERT INTO mail_deliveries (external_id,semantic_id,kind,state,claim_token,lease_until,created_at,completed_at) VALUES ('ses:abc123','ses:abc123','inbound','completed','t',0,?1,?1)").bind(Date.now() - 3 * 3600_000).run();
+});
+
+test("AWS checks follow the mail provider in use", async () => {
+  await useMailProvider(db, "cloudflare");
+  onTestFinished(() => useMailProvider(db, "ses"));
+  const cookie = "__Host-session=" + (await signSession(SECRETS.SESSION_SECRET, 1, 3600));
+  const ids = async (overrides: object) => {
+    const res = await createApp().request("https://app.example.com/api/admin/doctor", { headers: { cookie } },
+      { ...goodEnv, ...overrides, __doctorFetch: fakeFetch().impl });
+    return ((await res.json()) as { checks: DoctorResult[] }).checks.map((check) => check.id);
+  };
+  // Cloudflare both ways: nothing about AWS should look broken.
+  const cloudflareOnly = await ids({ S3_INBOUND_BUCKET: "" });
+  expect(cloudflareOnly).not.toContain("aws-credentials");
+  expect(cloudflareOnly).not.toContain("dns-mx");
+  expect(cloudflareOnly).toContain("encryption-key");
+  // Cloudflare sends, SES still receives.
+  const receivingBySes = await ids({});
+  expect(receivingBySes).toContain("ses-receipt-rule");
+  expect(receivingBySes).not.toContain("ses-account");
 });
 
 describe("GET /api/admin/doctor", () => {

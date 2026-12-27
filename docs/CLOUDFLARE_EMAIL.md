@@ -36,11 +36,15 @@ Your MX records decide who receives. The `mail_provider` setting decides who sen
 
 ## 1. Deploy the Worker
 
-Follow [Getting started](GETTING_STARTED.md) and the [Deployment guide](DEPLOY.md).
-Skip the AWS steps and leave every `SES_*`, `S3_*` and `SNS_*` value empty.
-`npm run setup` lets you press Enter past the AWS keys. You still need
-`SESSION_SECRET`, `ACTION_SECRET`, `DESTINATION_ENCRYPTION_KEY` and the admin
-password secrets.
+Follow steps 2 and 3 of [Getting started](GETTING_STARTED.md), and skip the AWS
+steps. Run setup without `--stack`, and press Enter at each AWS question:
+
+```bash
+npx wrangler login
+npm run setup
+npm run build
+npm run deploy
+```
 
 ## 2. Turn on sending
 
@@ -55,14 +59,15 @@ password secrets.
    passes DMARC, or change the policy to `p=none` first.
 2. On Workers Free, add and verify each forwarding mailbox under
    **Email Routing > Destination addresses**.
-3. Add the binding at the top level of `worker/wrangler.jsonc`, then deploy:
+3. Add the binding at the top level of `wrangler.jsonc` in the repository root, then
+   run `npm run deploy`:
 
    ```jsonc
    "send_email": [{ "name": "EMAIL" }],
    ```
 
    The binding is not in the repository by default, so existing SES deployments
-   are unaffected. Named environments such as `preview` do not inherit bindings.
+   are unaffected.
 4. In HideMyEmail open **Admin > System Settings**, set **Outbound Mail
    Provider** to **Cloudflare Email** and save. The setting is refused while the
    Worker has no `EMAIL` binding.
@@ -105,7 +110,7 @@ HideMyEmail does not show it or notify the owner.
      --domain example.com
    ```
 
-2. Add the consumer to `worker/wrangler.jsonc` and deploy:
+2. Add the consumer to the same `wrangler.jsonc` and deploy:
 
    ```jsonc
    "queues": { "consumers": [{ "queue": "email-events", "max_retries": 10 }] },
