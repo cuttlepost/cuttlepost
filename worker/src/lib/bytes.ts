@@ -23,6 +23,9 @@ export async function streamToBytes(stream: ReadableStream, maxBytes = Number.MA
     }
     chunks.push(value);
   }
+  // Already contiguous (both ingress paths hand over one buffered chunk):
+  // avoid a second copy of a message that may be 25 MiB.
+  if (chunks.length === 1) return chunks[0]!;
   const out = new Uint8Array(total);
   let off = 0;
   for (const c of chunks) { out.set(c, off); off += c.length; }

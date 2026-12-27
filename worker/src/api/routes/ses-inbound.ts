@@ -1,12 +1,11 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../app";
-import { routeEmail } from "../../email/router";
+import { processClaimedDelivery } from "../../email/ingest";
 import { fetchS3Object } from "../../lib/s3";
 import { getEnvWithOverride } from "../../lib/settings";
 import { getNumericSetting } from "../../lib/settings";
 import { readSnsJson, verifySnsMessage } from "../../lib/sns";
 import { BodyTooLargeError } from "../../lib/bytes";
-import { MailUncertainError } from "../../lib/mail-provider";
 import * as q from "../../db/queries";
 
 export function sesInboundRoutes() {
@@ -135,23 +134,14 @@ export function sesInboundRoutes() {
       reply: async (_body: Uint8Array) => {},
     } as unknown as ForwardableEmailMessage;
 
+    let outcome: Awaited<ReturnType<typeof processClaimedDelivery>>;
     try {
-      // routeEmail dispatches reverse-alias replies → handleReply, everything else → handleInbound.
-      await routeEmail(fakeMessage, c.env, undefined, auth, { id: deliveryId, token: claim.token });
+      outcome = await processClaimedDelivery(fakeMessage, c.env, auth, { id: deliveryId, token: claim.token });
     } catch (err) {
-      // A timeout/network failure may have reached SES. Keep both the delivery
-      // claim and sending fence until their deadline prevents an immediate,
-      // potentially duplicate send on SNS retry.
-      if (!(err instanceof MailUncertainError)) await q.releaseDelivery(c.env.DB, deliveryId, claim.token);
       console.error("routeEmail failed for", messageId, String(err));
       return c.json({ error: "Processing failed" }, 500); // 5xx → SNS retries
     }
-
-    const completed = await c.env.DB.prepare("SELECT state FROM mail_deliveries WHERE external_id=? AND claim_token=?")
-      .bind(deliveryId, claim.token).first<{ state: string }>();
-    if (completed?.state !== "completed" && !(await q.completeDelivery(c.env.DB, deliveryId, claim.token, Date.now()))) {
-      return c.json({ error: "Delivery lease lost" }, 503);
-    }
+    if (outcome === "lease_lost") return c.json({ error: "Delivery lease lost" }, 503);
 
     return c.json({ ok: true });
   });
