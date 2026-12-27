@@ -12,6 +12,7 @@ import { blockRoutes } from "./routes/blocks";
 import { statsRoutes } from "./routes/stats";
 import { sesWebhookRoutes } from "./routes/ses-webhook";
 import { sesInboundRoutes } from "./routes/ses-inbound";
+import { inviteRoutes } from "./routes/invites";
 import { smtpInboundRoutes } from "./routes/smtp-inbound";
 import { unsubscribeRoutes } from "./routes/unsubscribe";
 import { destinationRoutes, verificationRoute } from "./routes/destinations";
@@ -105,6 +106,7 @@ export function createApp() {
 
   // public routes (no session)
   app.route("/api", authRoutes());
+  app.route("/api", inviteRoutes());
   app.route("/api/app-auth", appAuthRoutes());
   app.route("/api", verificationRoute());
   app.route("/api", sesWebhookRoutes());
@@ -172,6 +174,7 @@ export function createApp() {
     if (
       p === "/api/login" ||
       p === "/api/register" ||
+      p === "/api/invite/check" ||
       p === "/api/restore" ||
       p === "/api/logout" ||
       p === "/api/verify" ||
