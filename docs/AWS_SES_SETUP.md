@@ -1,208 +1,108 @@
 # AWS SES Setup
 
-HideMyEmail uses AWS SES by default for inbound receiving and outbound sending.
-Inbound mail is stored in S3, announced through SNS, then processed by the Worker.
+SES receives each message, stores it in S3 and notifies the Worker through SNS.
+The Worker reads the message from S3 and forwards it through SES.
 
-For Docker SMTP alternatives, follow [Mail providers](MAIL_PROVIDERS.md).
-If you use SES only for sending, skip the inbound S3, receipt-rule, and inbound
-SNS setup; retain SES identity verification, outbound feedback, and sender DNS.
+This is the default. To run without AWS, use Docker with another
+[mail provider](MAIL_PROVIDERS.md), or [Cloudflare Email](CLOUDFLARE_EMAIL.md)
+(experimental). If you use SES only for sending, you can skip the bucket, the
+receipt rule and the inbound topic, but you still need the domain identity, the
+bounce topic and the sender DNS records.
 
-## Variables you need
+[Getting started](GETTING_STARTED.md) covers the normal setup, using the
+CloudFormation template in [`infra/aws/hidemyemail.yaml`](../infra/aws/hidemyemail.yaml).
+This page is the reference: what the template does, and how to do it by hand.
 
-Choose these before setup:
+## The template
 
-- `SES_REGION`, for example `ap-southeast-2`
-- `S3_INBOUND_BUCKET`, globally unique bucket name
-- `SNS_INBOUND_TOPIC_ARN`, for `/api/ses/inbound`
-- `SNS_ALLOWED_TOPIC_ARN`, for `/api/ses/notification`
-- Worker URL, for example `https://your-worker.example.com`
+### Options
 
-## 1. Verify your domain in SES
+| Parameter | Default | Use it to |
+|---|---|---|
+| `Domain` | required | Set the domain your aliases live on |
+| `WorkerUrl` | empty | Connect AWS to your Worker. Leave it empty on the first deploy |
+| `CreateDomainIdentity` | `true` | Set to `false` if the domain is already an identity in SES |
+| `MailFromSubdomain` | `bounce` | Change the [custom MAIL FROM](#custom-mail-from) subdomain |
+| `RawMailRetentionDays` | `7` | Choose how long S3 keeps raw messages, from 2 to 30 days |
+| `ExistingRuleSetName` | empty | Add the rule to a rule set you already use |
 
-In AWS SES:
+A later deploy keeps the values that you don't pass again.
 
-1. Create an email identity for your domain.
-2. Enable DKIM.
-3. Add the three SES DKIM CNAME records to DNS.
-4. Wait for SES verification.
+### Where the outputs go
 
-If your SES account is in sandbox, request production access before using aliases with arbitrary external recipients.
+`npm run setup -- --stack NAME` stores all of these for you.
 
-## 2. Create the inbound S3 bucket
+| Output | Worker setting |
+|---|---|
+| `SesRegion` | `SES_REGION` |
+| `S3InboundBucket` | `S3_INBOUND_BUCKET` |
+| `SnsInboundTopicArn` | `SNS_INBOUND_TOPIC_ARN` |
+| `SnsAllowedTopicArn` | `SNS_ALLOWED_TOPIC_ARN` |
 
-Create a private bucket in the same region as SES receiving.
+The access key isn't an output, because anyone who can view the stack could read
+it. If you don't use the setup script, the `CreateAccessKeyCommand` output is the
+command that creates one. It prints `SES_ACCESS_KEY_ID` and
+`SES_SECRET_ACCESS_KEY` once.
 
-```bash
-aws s3api create-bucket \
-  --bucket YOUR-INBOUND-BUCKET \
-  --region YOUR-SES-REGION \
-  --create-bucket-configuration LocationConstraint=YOUR-SES-REGION
+### When SES is already in use
 
-aws s3api put-public-access-block \
-  --bucket YOUR-INBOUND-BUCKET \
-  --public-access-block-configuration \
-  BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
-```
-
-Add a lifecycle rule so raw mail expires after a short period, for example 2-7 days.
-
-## 3. Allow SES to write to S3
-
-Replace account, region, bucket, and receipt rule set values:
-
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Effect": "Allow",
-      "Principal": { "Service": "ses.amazonaws.com" },
-      "Action": "s3:PutObject",
-      "Resource": "arn:aws:s3:::YOUR-INBOUND-BUCKET/*",
-      "Condition": {
-        "StringEquals": {
-          "aws:SourceAccount": "YOUR-AWS-ACCOUNT-ID"
-        }
-      }
-    }
-  ]
-}
-```
-
-Apply it:
+SES allows one active receipt rule set per region. Activating the new one stops
+any other rule set that is receiving mail. Check first:
 
 ```bash
-aws s3api put-bucket-policy \
-  --bucket YOUR-INBOUND-BUCKET \
-  --policy file://bucket-policy.json
+aws ses describe-active-receipt-rule-set --region YOUR-SES-REGION
 ```
 
-## 4. Create SNS topics
+If it shows a rule set, pass its name as `ExistingRuleSetName` and skip the
+activation command. If the domain is already an identity in SES, also pass
+`CreateDomainIdentity=false`. In that case, set up
+[bounce events](#6-report-bounces-and-complaints) and
+[custom MAIL FROM](#custom-mail-from) for the identity yourself.
 
-Create one topic for inbound receipt notifications and one for outbound SES events.
+### Remove everything
+
+Empty the bucket, then delete the access key and the stack. If the rule set is
+active, deactivate it first by running `aws ses set-active-receipt-rule-set`
+without a name.
+
+## Add another domain
+
+The receipt rule covers every verified domain in the region, so another domain
+only needs an identity and DNS records:
 
 ```bash
-aws sns create-topic --name hidemyemail-inbound --region YOUR-SES-REGION
-aws sns create-topic --name hidemyemail-outbound --region YOUR-SES-REGION
+aws sesv2 create-email-identity --region YOUR-SES-REGION \
+  --email-identity YOUR-DOMAIN --configuration-set-name hidemyemail-outbound
+
+aws sesv2 put-email-identity-feedback-attributes --region YOUR-SES-REGION \
+  --email-identity YOUR-DOMAIN --no-email-forwarding-enabled
 ```
 
-Set the resulting topic ARNs in Cloudflare:
+The first command prints three DKIM tokens. Add the [DNS records](#dns-records)
+and a [custom MAIL FROM](#custom-mail-from), then add the domain in the dashboard.
 
-- inbound topic → `SNS_INBOUND_TOPIC_ARN`
-- outbound topic → `SNS_ALLOWED_TOPIC_ARN`
-
-Set both values to the exact topic ARN. The Worker verifies AWS SNS signatures,
-certificates, and TopicArn identity; there is no `SNS_SECRET`. Keep raw MIME in
-S3 long enough for SNS retries. The Worker streams each object under
-`max_inbound_bytes` (25 MiB by default).
-
-## 5. Create SES receipt rule
-
-Create or update an active SES receipt rule set.
-
-The receipt rule should:
-
-1. Match your domain or subdomain.
-2. Store the raw message in `S3_INBOUND_BUCKET`.
-3. Publish to the inbound SNS topic.
-
-Example shape:
-
-```bash
-aws ses create-receipt-rule-set \
-  --rule-set-name hidemyemail-inbound \
-  --region YOUR-SES-REGION
-
-aws ses create-receipt-rule \
-  --rule-set-name hidemyemail-inbound \
-  --region YOUR-SES-REGION \
-  --rule '{
-    "Name": "store-and-notify",
-    "Enabled": true,
-    "ScanEnabled": true,
-    "Recipients": ["YOUR-DOMAIN"],
-    "Actions": [
-      { "S3Action": { "BucketName": "YOUR-INBOUND-BUCKET" } },
-      { "SNSAction": { "TopicArn": "YOUR-INBOUND-TOPIC-ARN", "Encoding": "UTF-8" } }
-    ]
-  }'
-
-aws ses set-active-receipt-rule-set \
-  --rule-set-name hidemyemail-inbound \
-  --region YOUR-SES-REGION
-```
-
-## 6. Subscribe SNS to the Worker
-
-Inbound:
-
-```bash
-aws sns subscribe \
-  --topic-arn YOUR-INBOUND-TOPIC-ARN \
-  --protocol https \
-  --notification-endpoint https://YOUR-WORKER-HOST/api/ses/inbound \
-  --region YOUR-SES-REGION
-```
-
-Outbound events:
-
-```bash
-aws sns subscribe \
-  --topic-arn YOUR-OUTBOUND-TOPIC-ARN \
-  --protocol https \
-  --notification-endpoint https://YOUR-WORKER-HOST/api/ses/notification \
-  --region YOUR-SES-REGION
-```
-
-The Worker auto-confirms subscriptions when AWS sends `SubscriptionConfirmation`.
-It verifies the AWS signature and exact configured TopicArn before confirming
-or processing a message.
-Use `wrangler tail` or Docker logs to inspect failures.
-
-## 7. Give the Worker AWS permissions
-
-Create an IAM user or role for the Worker with least privilege:
-
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Effect": "Allow",
-      "Action": ["ses:SendEmail", "ses:SendRawEmail"],
-      "Resource": "*"
-    },
-    {
-      "Effect": "Allow",
-      "Action": "s3:GetObject",
-      "Resource": "arn:aws:s3:::YOUR-INBOUND-BUCKET/*"
-    }
-  ]
-}
-```
-
-Set the credentials as Worker secrets:
-
-```bash
-npx wrangler secret put SES_ACCESS_KEY_ID --env=""
-npx wrangler secret put SES_SECRET_ACCESS_KEY --env=""
-```
-
-## 8. DNS records
+## DNS records
 
 For each alias domain:
 
-- MX: `10 inbound-smtp.YOUR-SES-REGION.amazonaws.com`
-- SPF TXT: `v=spf1 include:amazonses.com ~all`
-- DKIM: the 3 SES-provided CNAME records
-- DMARC TXT at `_dmarc`: `v=DMARC1; p=quarantine; rua=mailto:dmarc@YOUR-DOMAIN`
+| Name | Type | Value |
+|---|---|---|
+| `YOUR-DOMAIN` | MX | `10 inbound-smtp.YOUR-SES-REGION.amazonaws.com` |
+| `*.YOUR-DOMAIN` | MX | The same value. Only needed for subdomain aliases |
+| `YOUR-DOMAIN` | TXT | `v=spf1 include:amazonses.com ~all` |
+| `_dmarc.YOUR-DOMAIN` | TXT | `v=DMARC1; p=quarantine` |
+| `TOKEN._domainkey.YOUR-DOMAIN` | CNAME | `TOKEN.dkim.amazonses.com`, for each of the three DKIM tokens |
 
-### Custom MAIL FROM (required for deliverability)
+- A domain can have only one SPF record. If you have one, add
+  `include:amazonses.com` to it.
+- Remove MX records for other mail services, or some mail will go there instead.
+- To receive DMARC reports, add `; rua=mailto:ADDRESS` with an address you read.
 
-Without a custom MAIL FROM, the envelope Return-Path of every forward is
-`amazonses.com`. SPF passes but does not *align* with your From domain.
-DMARC rides on DKIM alone. Outlook scores the mail worse.
-Set it up for every alias domain:
+## Custom MAIL FROM
+
+This makes bounces return to your own domain rather than `amazonses.com`. SPF
+then matches your domain, so DMARC doesn't depend on DKIM alone. The template sets
+it up for its domain. For any other domain:
 
 ```bash
 aws sesv2 put-email-identity-mail-from-attributes \
@@ -212,41 +112,169 @@ aws sesv2 put-email-identity-mail-from-attributes \
   --behavior-on-mx-failure USE_DEFAULT_VALUE
 ```
 
-Then add:
+| Name | Type | Value |
+|---|---|---|
+| `bounce.YOUR-DOMAIN` | MX | `10 feedback-smtp.YOUR-SES-REGION.amazonses.com` |
+| `bounce.YOUR-DOMAIN` | TXT | `v=spf1 include:amazonses.com ~all` |
 
-- `bounce.YOUR-DOMAIN` MX: `10 feedback-smtp.YOUR-SES-REGION.amazonses.com`
-- `bounce.YOUR-DOMAIN` TXT: `v=spf1 include:amazonses.com ~all`
+## Avoid the junk folder
 
-## 9. Test mail flow
+A new domain that suddenly forwards a lot of mail looks like a spam operation,
+even with correct DNS. For the first two weeks:
 
-1. Send external mail to `anything@YOUR-DOMAIN`.
-2. Confirm the message appears in S3.
-3. Confirm SNS posts to `/api/ses/inbound`.
-4. Confirm the forwarded message arrives at your verified destination.
-5. Reply from your inbox and confirm the external sender sees your alias.
+1. **Start small.** Begin with your own low-volume newsletters and increase gradually.
+2. **Don't forward junk.** In **Admin → System Settings**, keep the spam verdict action
+   on `flag` or `drop`, and the virus one on `drop`. Forwarded mail is signed by
+   your domain, so spam you forward counts against you.
+3. **Keep inline actions off.** Their links resemble marketing footers.
+4. **Watch bounces and complaints** in **Admin → Suppressions**. Affected
+   destinations are paused for you.
+5. **Track your reputation** with
+   [Google Postmaster Tools](https://postmaster.google.com) and
+   [Microsoft SNDS](https://sendersupport.olc.protection.outlook.com/snds/).
+6. **Check a real forward.** In Gmail, open **Show original**. SPF, DKIM and DMARC
+   should all pass with your domain, not `amazonses.com`.
 
-## 10. Reputation warm-up (avoid the Junk folder)
+## Set it up by hand
 
-A new domain forwarding high mail volume resembles a spam
-operation, regardless of correct SPF/DKIM/DMARC. Plan the first two weeks:
+Use this if you can't use CloudFormation. Keep everything in one region.
 
-1. **Start small.** Keep volume under ~50 forwards/day for the first days,
-   then ramp gradually. Sign up your own low-volume newsletters first.
-2. **Keep verdict handling strict.** Leave `spam_verdict_action` on
-   `flag` (or `drop`) and `virus_verdict_action` on `drop` in Admin →
-   Settings. Forwarded spam is re-signed with YOUR domain's DKIM — every
-   spam message you forward counts against your reputation.
-3. **Keep inline actions off** while the domain is new (Admin → Settings →
-   Inline Action Links). The three `mailto:` buttons pattern-match
-   marketing footers at Microsoft.
-4. **Enroll in feedback programs.** [Google Postmaster Tools]
-   (https://postmaster.google.com) and [Microsoft SNDS]
-   (https://sendersupport.olc.protection.outlook.com/snds/) show your
-   domain/IP reputation as the big providers see it.
-5. **Watch the suppression dashboard.** Admin → Suppressions tracks
-   bounces and complaints; keep the complaint rate under 0.1%. Hard
-   bounces and complaints auto-suppress the destination so SES never
-   retries them.
-6. **Verify alignment.** Send a forward to a Gmail address, open
-   "Show original", and confirm SPF, DKIM, and DMARC show PASS with
-   your domain (not amazonses.com). See the custom MAIL FROM step.
+### 1. Verify the domain
+
+Create an email identity for the domain in SES with Easy DKIM, and add its
+[DNS records](#dns-records).
+
+### 2. Create the bucket
+
+```bash
+aws s3api create-bucket --bucket YOUR-BUCKET --region YOUR-SES-REGION \
+  --create-bucket-configuration LocationConstraint=YOUR-SES-REGION
+```
+
+In `us-east-1`, leave out `--create-bucket-configuration`.
+
+Block public access, and add a lifecycle rule that deletes objects after about 7
+days. Then allow SES to write to it:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "Service": "ses.amazonaws.com" },
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::YOUR-BUCKET/*",
+      "Condition": { "StringEquals": { "aws:SourceAccount": "YOUR-ACCOUNT-ID" } }
+    }
+  ]
+}
+```
+
+### 3. Create two topics
+
+```bash
+aws sns create-topic --name hidemyemail-inbound --region YOUR-SES-REGION
+aws sns create-topic --name hidemyemail-outbound --region YOUR-SES-REGION
+```
+
+Set `SNS_INBOUND_TOPIC_ARN` and `SNS_ALLOWED_TOPIC_ARN` on the Worker to the two
+ARNs. They must match exactly: the Worker checks the AWS signature and the topic
+of every request, so there is no shared secret to set.
+
+### 4. Create the receipt rule
+
+```bash
+aws ses create-receipt-rule-set --rule-set-name hidemyemail-inbound --region YOUR-SES-REGION
+
+aws ses create-receipt-rule --rule-set-name hidemyemail-inbound --region YOUR-SES-REGION \
+  --rule '{
+    "Name": "store-and-notify",
+    "Enabled": true,
+    "ScanEnabled": true,
+    "Actions": [
+      { "S3Action": { "BucketName": "YOUR-BUCKET", "TopicArn": "YOUR-INBOUND-TOPIC-ARN" } }
+    ]
+  }'
+
+aws ses set-active-receipt-rule-set --rule-set-name hidemyemail-inbound --region YOUR-SES-REGION
+```
+
+Three details matter:
+
+- **Put the topic on the S3 action.** A separate SNS action bounces every message
+  over 150 KB.
+- **Leave out `Recipients`** to cover all verified domains and their subdomains.
+  Listing `example.com` doesn't include its subdomains. For those, add `.example.com`.
+- **Don't set an object key prefix.** The Worker looks messages up by ID alone.
+
+### 5. Connect the topics to the Worker
+
+Deploy the Worker with both ARNs first. It confirms the subscriptions itself.
+
+```bash
+aws sns subscribe --region YOUR-SES-REGION --protocol https \
+  --topic-arn YOUR-INBOUND-TOPIC-ARN \
+  --notification-endpoint https://YOUR-WORKER-HOST/api/ses/inbound \
+  --attributes '{"DeliveryPolicy":"{\"healthyRetryPolicy\":{\"numRetries\":15,\"numNoDelayRetries\":0,\"numMinDelayRetries\":3,\"numMaxDelayRetries\":6,\"minDelayTarget\":20,\"maxDelayTarget\":300,\"backoffFunction\":\"exponential\"}}"}'
+```
+
+Repeat with the outbound topic and `/api/ses/notification`. The delivery policy
+makes SNS keep retrying for longer, so a short outage doesn't lose mail.
+
+### 6. Report bounces and complaints
+
+Without this, the Worker keeps sending to addresses that reject mail, which
+harms your SES reputation.
+
+```bash
+aws sesv2 create-configuration-set --region YOUR-SES-REGION \
+  --configuration-set-name hidemyemail-outbound
+
+aws sesv2 create-configuration-set-event-destination --region YOUR-SES-REGION \
+  --configuration-set-name hidemyemail-outbound \
+  --event-destination-name bounces-and-complaints \
+  --event-destination '{"Enabled":true,"MatchingEventTypes":["BOUNCE","COMPLAINT"],"SnsDestination":{"TopicArn":"YOUR-OUTBOUND-TOPIC-ARN"}}'
+
+aws sesv2 put-email-identity-configuration-set-attributes --region YOUR-SES-REGION \
+  --email-identity YOUR-DOMAIN --configuration-set-name hidemyemail-outbound
+
+aws sesv2 put-email-identity-feedback-attributes --region YOUR-SES-REGION \
+  --email-identity YOUR-DOMAIN --no-email-forwarding-enabled
+```
+
+### 7. Create the Worker's credentials
+
+Create an IAM user with this policy, then create an access key for it:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["ses:SendEmail", "ses:SendRawEmail"],
+      "Resource": [
+        "arn:aws:ses:YOUR-SES-REGION:YOUR-ACCOUNT-ID:identity/*",
+        "arn:aws:ses:YOUR-SES-REGION:YOUR-ACCOUNT-ID:configuration-set/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::YOUR-BUCKET/*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["ses:GetAccount", "ses:GetEmailIdentity", "ses:DescribeActiveReceiptRuleSet"],
+      "Resource": "*"
+    }
+  ]
+}
+```
+
+The last statement is optional and read-only. Setup doctor uses it, and reports
+those checks as "not checked" without it.
+
+Store the key as `SES_ACCESS_KEY_ID` and `SES_SECRET_ACCESS_KEY`. See
+[Worker secrets](CONFIGURATION.md#worker-secrets).

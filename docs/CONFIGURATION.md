@@ -38,7 +38,7 @@ Do not commit real secrets or `.dev.vars`.
 
 ## Plain environment variables
 
-These are deployment-specific, not secrets. Store them in the Cloudflare dashboard, or pass them during deploy with `--var` and `--keep-vars`.
+These are deployment-specific, not secrets. `npm run setup` stores the AWS ones and `APP_ORIGIN` for you, as Worker secrets so that they survive every deploy. To set them yourself, use the Cloudflare dashboard, or pass them during deploy with `--var` and `--keep-vars`.
 
 | Name | Required | Purpose |
 |------|----------|---------|
@@ -47,8 +47,8 @@ These are deployment-specific, not secrets. Store them in the Cloudflare dashboa
 | `SES_REGION` | for SES | AWS SES/S3/SNS region, for example `ap-southeast-2`. |
 | `INBOUND_MX_HOST` | no | Exact public MX host for SES or external-gateway reception. Empty preserves the SES target derived from `SES_REGION`. Built-in reception automatically uses `MAIL_HOSTNAME`. |
 | `OUTBOUND_SPF_INCLUDE` | no | Exact supplier domain used in the SPF `include:` mechanism for SES or provider SMTP. Empty preserves `amazonses.com`. Direct sending automatically uses `a:MAIL_HOSTNAME` instead. |
-| `MAIL_INBOUND_PROVIDER` | no | `ses` (default), Docker `builtin`, or advanced `gateway`. A D1 admin override wins over this environment default. |
-| `MAIL_OUTBOUND_PROVIDER` | no | `ses` (default), Docker `smtp`, or Docker `direct`. Provider SMTP works on 587/465 when outbound port 25 is blocked. |
+| `MAIL_INBOUND_PROVIDER` | no | `ses` (default), `cloudflare` ([experimental](CLOUDFLARE_EMAIL.md)), Docker `builtin`, or advanced `gateway`. A D1 admin override wins over this environment default. |
+| `MAIL_OUTBOUND_PROVIDER` | no | `ses` (default), `cloudflare` ([experimental](CLOUDFLARE_EMAIL.md)), Docker `smtp`, or Docker `direct`. Provider SMTP works on 587/465 when outbound port 25 is blocked. |
 | `MAIL_HOSTNAME` | for built-in/direct | Canonical lowercase mail hostname with A/AAAA records pointing to the Docker server. Direct sending also needs matching PTR/reverse DNS. |
 | `SMTP_OUTBOUND_HOST`, `SMTP_OUTBOUND_PORT` | for custom SMTP | Supplier or private relay endpoint. |
 | `SMTP_OUTBOUND_TLS` | for custom SMTP | `starttls` (required upgrade, normally 587), `implicit` (normally 465), or `trusted-cleartext` for an explicitly trusted port-25 connector only. Certificate verification never downgrades. |
@@ -66,7 +66,7 @@ These are deployment-specific, not secrets. Store them in the Cloudflare dashboa
 | `S3_INBOUND_BUCKET` | for SES inbound | Bucket where SES stores raw MIME. |
 | `SNS_INBOUND_TOPIC_ARN` | for SES inbound | Exact SNS topic for SES receipt notifications. |
 | `SNS_ALLOWED_TOPIC_ARN` | for SES outbound feedback | Exact SNS topic for SES bounce and complaint notifications. Topic ARNs identify webhook authority but are not secrets. |
-| `APP_ORIGIN` | required for passkeys | Exact browser-visible dashboard origin, e.g. `https://app.hidemyemail.dev`. WebAuthn always derives its RP ID and expected origin from this value, never request headers. Production origins must use HTTPS and contain no path, query, fragment, credentials, or trailing slash; HTTP is accepted only for `localhost`, `127.0.0.1`, or `::1` development. Docker deployments must set the externally visible origin explicitly in `docker/.env` to enable passkeys; ordinary authentication and mail continue to work when it is unset. |
+| `APP_ORIGIN` | required for passkeys | Exact browser-visible dashboard origin, e.g. `https://app.hidemyemail.dev`. WebAuthn always derives its RP ID and expected origin from this value, never request headers. Verification links in email also use it; if it is unset or invalid, they use the host the request arrived on. Production origins must use HTTPS and contain no path, query, fragment, credentials, or trailing slash; HTTP is accepted only for `localhost`, `127.0.0.1`, or `::1` development. Docker deployments must set the externally visible origin explicitly in `docker/.env` to enable passkeys; ordinary authentication and mail continue to work when it is unset. |
 | `APPLE_APP_ID` | for iOS passkeys | Apple App ID `<TeamID>.<bundleId>` (e.g. `ABCDE12345.dev.hidemyemail.app`) published in `/.well-known/apple-app-site-association`. The AASA route 404s until this is set. |
 | `ANDROID_APP_ORIGINS` | for native Android passkeys | Comma-separated WebAuthn APK origins in the form `android:apk-key-hash:<base64url SHA-256 signing-certificate digest>`. Values authorize native registration and token-mode authentication assertions, and publish matching colon-delimited fingerprints at `/.well-known/assetlinks.json`; malformed nonempty configuration fails closed. Browser assertions accept only canonical `APP_ORIGIN`. Include both old and new certificate origins during a signing-key rotation. This is not needed for the authenticated browser handoff used by self-hosted mobile clients. |
 | `APNS_KEY_ID` | for iOS push | 10-char Key ID of the APNs `.p8` signing key. |
@@ -110,7 +110,7 @@ Set with `wrangler secret put`.
 
 ## Generate secret values
 
-From `worker/`:
+From the repository root:
 
 ```bash
 npm run setup   # new deployments only; never key rotation
@@ -119,7 +119,7 @@ npm run setup   # new deployments only; never key rotation
 Or manually:
 
 ```bash
-node scripts/hash-password.mjs 'your-admin-passphrase'
+node worker/scripts/hash-password.mjs 'your-admin-passphrase'
 openssl rand -hex 32     # SESSION_SECRET
 openssl rand -hex 32     # ACTION_SECRET
 openssl rand -base64 32  # DESTINATION_ENCRYPTION_KEY
@@ -182,9 +182,11 @@ The app stores feature settings in D1. Important defaults:
 
 | Setting | Public default | Notes |
 |---------|----------------|-------|
-| `registration_enabled` | `false` | Enable only if other users should self-register. |
+| `registration_enabled` | `false` | Enable only if anyone should be able to self-register. While off, people can still join with an [invite](GETTING_STARTED.md#invite-people). |
 | `cors_allowed_domains` | `http://localhost:5173` | Add deployed dashboard origins if needed. |
 | `main_global_domain` | empty | Set after verifying a global domain. |
+| `mail_outbound_provider` | `ses` | Service that sends forwards, replies and system mail: `ses`, `cloudflare` (experimental), or on Docker `smtp` or `direct`. `cloudflare` needs an `EMAIL` `send_email` binding and is refused without one. Environment source: `MAIL_OUTBOUND_PROVIDER`. |
+| `mail_inbound_provider` | `ses` | Service that receives: `ses`, `cloudflare`, or on Docker `builtin` or `gateway`. For SES and Cloudflare, your MX records decide who receives, and this setting only selects the DNS values shown and checked. Environment source: `MAIL_INBOUND_PROVIDER`. |
 | `inbound_mx_host` | empty | Exact inbound MX target checked for global domains, wildcard MX, and personal subdomains. Empty derives the SES regional inbound host. Environment source: `INBOUND_MX_HOST`. |
 | `outbound_spf_include` | empty | Exact outbound SPF include target checked during global-domain verification. Empty uses `amazonses.com`. Environment source: `OUTBOUND_SPF_INCLUDE`. |
 | `catch_all_auto_create` | enabled | Allows first inbound mail to create aliases. |
@@ -192,11 +194,20 @@ The app stores feature settings in D1. Important defaults:
 | `rate_limit_per_alias` | `20` | Maximum inbound forwards per alias in the rolling one-hour window. |
 | `rate_limit_reply_per_alias` | `10` | Maximum replies per alias in the rolling one-hour window. |
 | `rate_limit_global` | `1000` | Maximum combined forwards and replies in the rolling one-hour window. |
+| `rate_limit_per_user` | `500` | Maximum combined forwards and replies per user in the rolling one-hour window, across all of their aliases. Deleting an alias does not reset it. User 1 (the admin) is exempt. |
 | `reply_distinct_recipient_cap` | `15` | Maximum distinct external recipients per alias in 24 hours. Existing contacts remain allowed. |
-| `spam_verdict_action` | `flag` | Action when the inbound provider marks mail as spam: `forward`, `flag` (adds `X-Spam-Flag: YES`), or `drop`. Your domain DKIM-signs forwarded spam. Forwarding it untouched damages your sender reputation. |
-| `virus_verdict_action` | `drop` | Same options for inbound malware verdicts. |
+| `spam_verdict_action` | `flag` | Action when the inbound provider marks mail as spam: `forward`, `flag` (adds `X-Spam-Flag: YES`), or `drop`. Your domain DKIM-signs forwarded spam. Forwarding it untouched damages your sender reputation. No effect on mail received by Cloudflare, which gives no verdict. |
+| `virus_verdict_action` | `drop` | Same options for inbound malware verdicts. No effect on mail received by Cloudflare. |
 | `unsubscribe_header_mode` | `bulk_only` | When to add the one-click List-Unsubscribe to forwards: `always`, `bulk_only` (when the original carried List-Unsubscribe or `Precedence: bulk`), or `never`. Adding it to personal mail makes forwards look like bulk mail to spam filters. |
 | `soft_bounce_threshold` | `3` | Soft bounces within 24h before a destination is paused (0 disables). |
+| `registrations_per_ip_daily` | `10` | Successful registrations allowed per source IP in 24 hours, invited or not. IPv6 sources are grouped by `/64`. |
+| `registrations_global_daily` | `100` | Successful registrations allowed across the deployment in 24 hours, invited or not. |
+| `max_destinations_per_user` | `25` | Maximum destinations per user, verified or not. Destinations already above the limit keep working. User 1 is exempt. |
+| `verification_sends_per_user_daily` | `20` | Maximum verification emails one user can trigger in 24 hours, counting resends. User 1 is exempt. |
+| `verification_sends_per_recipient_daily` | `5` | Maximum verification emails to one mailbox in 24 hours, from all users combined. Plus-tags, and dots in Gmail addresses, count as the same mailbox. User 1 is exempt. |
+| `terms_url` | empty | Terms of service link published on `GET /api/config`. Must be an `https://` URL. |
+| `privacy_url` | empty | Privacy policy link published on `GET /api/config`. Must be an `https://` URL. |
+| `support_email` | empty | Support contact published on `GET /api/config`. Visible to anyone, so do not use a private address. |
 
 Most settings are editable from the Admin dashboard.
 Mail transport settings follow **explicit database override → environment →
@@ -312,18 +323,39 @@ Mail limits reserve capacity before SES, so concurrent deliveries cannot share
 the last quota slot. SES-accepted reservations continue to count until their
 hourly or daily window closes if bookkeeping must retry.
 
+For the numeric limits, `-1` means no limit and `0` allows none. The 24-hour
+allowances start with the first use and reset 24 hours later.
+
+### Limits for a public deployment
+
+The defaults are high enough that a personal or family server should never
+reach them. Before you open registration to strangers, lower them. These are
+starting points to adjust to your own SES quota and traffic:
+
+| Setting | Suggested start |
+|---------|-----------------|
+| `rate_limit_per_user` | A tenth of `rate_limit_global` or less |
+| `registrations_per_ip_daily` | `3` |
+| `registrations_global_daily` | The number of new accounts you could review in a day |
+| `max_destinations_per_user` | `5` |
+| `verification_sends_per_user_daily` | `10` |
+| `verification_sends_per_recipient_daily` | `3` |
+
+Per-IP limits need the real client address. Behind a reverse proxy, a Docker
+deployment must set `TRUSTED_PROXY_IPS`, or every visitor shares one allowance.
+
 ## Per-subdomain policies
 
 Each subdomain you own can override the global defaults, so a subdomain works
 as a self-contained mail category. Settings resolve most-specific first:
 **alias → subdomain → global**. On the Domains page:
 
-- **Catch-all** — `Inherit` / `On` / `Off`. Overrides `catch_all_auto_create`
+- **Catch-all:** `Default` / `On` / `Off`. Overrides `catch_all_auto_create`
   for that subdomain. For example, `shop.example.com` auto-creates any address.
   Your primary domain accepts explicit aliases.
-- **Inline actions** — `Inherit` / `On` / `Off`. Overrides the per-user inline
+- **Inline actions:** `Default` / `On` / `Off`. Overrides the per-user inline
   toolbar preference for mail received on that subdomain.
-- **Default destination** — The destination for mail without a per-alias destination.
+- **Forwards to:** the destination for mail without a per-alias destination.
 
 ## Sender rules (block / allow)
 
@@ -339,8 +371,7 @@ Patterns support wildcards (`*@spam.com`, `evil@badactor.org`).
 
 ## Cloudflare automatic deploys
 
-Cloudflare Workers Builds are supported with `worker/scripts/cf-build.sh`.
-Use the full [automatic deploy setup](DEPLOY.md#8-cloudflare-automatic-deploys) in the deployment guide.
+See [Automatic deploys](DEPLOY.md#automatic-deploys) in the deployment guide.
 
 Keep Cloudflare-managed variables in the dashboard. The Wrangler config sets `keep_vars: true`, and deploy commands should preserve dashboard-managed vars.
 
