@@ -14,6 +14,9 @@
   },
   "dependencies": {
     "@astrojs/starlight": "^0.42.4",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.1",
+    "@fontsource-variable/ibm-plex-sans": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
     "astro": "^7.3.5",
     "sharp": "^0.35.5"
   },
