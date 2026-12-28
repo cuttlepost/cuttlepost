@@ -21,16 +21,34 @@ const title = "HideMyEmail: a different email address for every site";
 const description =
   "Open-source email aliases that forward to your inbox and that you can reply from. Use the hosted app, or run it yourself without a mail server.";
 
+const nav = [
+  ["#features", "Features"],
+  ["#start", "Self-hosting"],
+  ["#compare", "Compare"],
+  [doc("overview"), "Docs"],
+  [REPO, "GitHub"],
+];
+
+// Icon paths are drawn on a 24 by 24 grid.
+const features = [
+  ["M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 8v4l3 2", "Aliases on the spot", "Claim a personal subdomain and any name on it works. The alias appears in your dashboard when the first email arrives."],
+  ["M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6", "Replies from the alias", "Press reply in Gmail, Outlook or any other mail app. The message goes out from the alias, not from your address."],
+  ["M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14M16 16l4 4", "See who shared your address", "Each address belongs to one site. If spam arrives on it, you know where it came from."],
+  ["M12 4v8M7 6.5a7.5 7.5 0 1 0 10 0", "Off with one switch", "Turn off a single alias, or block a sender on one alias, a subdomain or your whole account."],
+  ["M12 3l7 3v5c0 5-3 8-7 10c-4-2-7-5-7-10V6zM9 12l2 2 4-4", "Protected sign-in", "Passkeys, authenticator codes and one-time recovery codes. Your real address is encrypted in the database."],
+  ["M9 11a3 3 0 1 0 0-6a3 3 0 0 0 0 6M3 19c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 14c2 .7 3 2.5 3 5", "Ready for a group", "Invite family or colleagues to your own server, with an admin panel, invite links and per-user limits."],
+];
+
 const compare = [
   ["Self-hosting needs", "A Cloudflare Worker plus AWS SES, or a server with Docker", "A Linux server with Postfix and Docker", "A Linux server with Postfix"],
-  ["Works without a cloud mail provider", "Yes, with Docker (new)", "Yes, when self-hosted", "Yes, when self-hosted"],
+  ["Works without a cloud mail provider", "Yes, with Docker", "Yes, when self-hosted", "Yes, when self-hosted"],
   ["Reply from your inbox as the alias", "Yes", "Yes", "Yes"],
   ["Catch-all aliases", "Yes", "Yes, on paid plans when hosted", "Yes"],
   ["Encrypt forwards with your PGP key", "No", "Yes, on paid plans when hosted", "Yes"],
   ["Your own domain on the hosted service", "Not yet", "Yes, on paid plans", "Yes"],
+  ["Several users on one instance", "Yes", "Yes", "Yes"],
   ["Mobile apps", "iOS (TestFlight beta), Android (APK)", "iOS, Android", "iOS, Android"],
-  ["Browser extension", "Chromium, installed by hand", "Chrome, Firefox", "Chrome, Firefox"],
-  ["Track record", "New in 2026, one developer", "Established, part of Proton", "Established"],
+  ["Browser extension", "Chromium, from GitHub", "Chrome, Firefox", "Chrome, Firefox"],
   ["Licence", "MIT", "AGPL-3.0", "AGPL-3.0"],
 ];
 ---
@@ -61,52 +79,50 @@ const compare = [
   <body>
     <a class="skip" href="#main">Skip to content</a>
 
-    <header class="top wrap">
-      <a class="mark" href={`${base}/`} aria-label="HideMyEmail home">hide<span>my</span>email</a>
-      <nav aria-label="Main">
-        <a href={doc("getting-started")}>Self-host</a>
-        <a href={doc("overview")}>Docs</a>
-        <a href={REPO}>GitHub</a>
-        <a class="nav-app" href={APP}>Open app</a>
-      </nav>
+    <header class="top">
+      <div class="wrap">
+        <a class="mark" href={`${base}/`} aria-label="HideMyEmail home">hide<span>my</span>email</a>
+        <nav aria-label="Main">
+          {nav.map(([href, label]) => <a href={href}>{label}</a>)}
+          <a class="btn btn-primary btn-small" href={APP}>Open app</a>
+        </nav>
+      </div>
     </header>
 
     <main id="main">
       <section class="hero wrap">
-        <h1>Give every site a different address.</h1>
-        <div class="hero-row">
-          <div class="pitch">
-            <p class="lede">
-              HideMyEmail makes email aliases that forward to the inbox you already have. Replies go
-              out from the alias. When one starts attracting spam, switch it off and nothing else
-              changes.
-            </p>
-            <p class="actions">
-              <a class="btn btn-primary" href={APP}>Open the hosted app</a>
-              <a class="btn" href={doc("getting-started")}>Run your own</a>
-            </p>
-            <p class="small">
-              New accounts on the hosted app may need an invite while it is small. Running your
-              own never does; all of it is open source.
-            </p>
-          </div>
-
-          <figure class="mail" aria-label="The same order email, as the shop addressed it, as it reaches you, and as you answer it">
-            <div>
-              <h2>The shop writes to</h2>
-              <p><b>To</b> <span>bookshop@sam.example.com</span></p>
-            </div>
-            <div>
-              <h2>It lands in your inbox</h2>
-              <p><b>From</b> <span>Corner Bookshop (orders at bookshop.example)</span></p>
-              <p><b>Inbox</b> <span><i class="bar" role="img" aria-label="your real address, hidden"></i></span></p>
-            </div>
-            <div>
-              <h2>You hit reply, the shop sees</h2>
-              <p><b>From</b> <span>bookshop@sam.example.com</span></p>
-            </div>
-          </figure>
+        <div class="pitch">
+          <h1>Give every site a different address.</h1>
+          <p class="lede">
+            HideMyEmail creates email aliases that forward to the inbox you already have. Reply from the
+            alias, and switch it off if it starts attracting spam.
+          </p>
+          <p class="actions">
+            <a class="btn btn-primary" href={APP}>Open the hosted app</a>
+            <a class="btn" href={doc("getting-started")}>Host it yourself</a>
+          </p>
+          <ul class="facts">
+            <li>Open source, MIT</li>
+            <li>Web, iOS and Android</li>
+            <li>Cloudflare or Docker</li>
+          </ul>
         </div>
+
+        <figure class="mail" aria-label="The same order email, as the shop addressed it, as it reaches you, and as you answer it">
+          <div>
+            <h2>The shop writes to</h2>
+            <p><b>To</b> <span>bookshop@sam.example.com</span></p>
+          </div>
+          <div>
+            <h2>It lands in your inbox</h2>
+            <p><b>From</b> <span>Corner Bookshop</span></p>
+            <p><b>Inbox</b> <span><i class="bar" role="img" aria-label="your real address, hidden"></i></span></p>
+          </div>
+          <div>
+            <h2>You reply, and the shop sees</h2>
+            <p><b>From</b> <span>bookshop@sam.example.com</span></p>
+          </div>
+        </figure>
       </section>
 
       <section class="shot wrap" aria-label="Screenshot">
@@ -118,90 +134,74 @@ const compare = [
           loading="eager"
           fetchpriority="high"
         /></div>
-        <p class="small">The dashboard with demo data.</p>
       </section>
 
-      <section class="wrap split" id="how">
-        <h2>What an alias does for you</h2>
-        <div class="prose">
-          <h3>See who leaked your address</h3>
-          <p>
-            Each address belongs to one site. When <code>gym@</code> starts receiving casino offers,
-            you know where they got it.
-          </p>
-          <h3>Make one up on the spot</h3>
-          <p>
-            Claim a personal subdomain and any name on it works. Say{" "}
-            <code>parking@sam.example.com</code> at the counter, and the alias appears in your
-            dashboard when the first email arrives.
-          </p>
-          <h3>Answer from the inbox you use</h3>
-          <p>
-            Press reply in Gmail, Outlook or whatever you use. The message is sent from the alias. The
-            text itself is sent as you wrote it, so check your signature and any quoted text for your
-            real address.
-          </p>
-          <h3>Shut one off</h3>
-          <p>
-            Turn off one alias, or block a sender on one alias, a subdomain or your whole account.
-            Mail that Amazon’s scanner marks as carrying a virus is dropped, and suspected spam is
-            tagged so your inbox can filter it.
-          </p>
-        </div>
+      <section class="wrap" id="features">
+        <h2>Keep your real address to yourself</h2>
+        <ul class="features">
+          {features.map(([icon, name, text]) => (
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
+              <h3>{name}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <section class="wrap paths" id="start">
-        <h2>Two ways to use it</h2>
-        <div class="path">
-          <h3>On the hosted app</h3>
-          <p>
-            For people who want aliases and have no interest in DNS. You get addresses on a shared
-            domain and your own subdomain of it.
-          </p>
-          <ul>
-            <li>Nothing to install; sign in with a passphrase or passkey</li>
-            <li>Signup may be invite-only, so the app tells you whether it is open</li>
-            <li>You can’t bring your own domain to the hosted app yet</li>
-            <li>You are trusting its operator with your forwarded mail</li>
-          </ul>
-          <p class="actions"><a class="btn btn-primary" href={APP}>Open the hosted app</a></p>
-        </div>
-        <div class="path">
-          <h3>On your own accounts</h3>
-          <p>
-            For people who have a domain and would rather not run Postfix. The code runs as a
-            Cloudflare Worker with Amazon SES handling SMTP, or on your own server with Docker.
-          </p>
-          <ul>
-            <li>On Cloudflare you need a domain and an AWS account; with Docker, AWS is optional</li>
-            <li>Setup is mostly mail and DNS work, and AWS must approve sending to anyone</li>
-            <li>The Worker and database can run on Cloudflare’s free plan; AWS bills per message</li>
-            <li>You can host other people too, with an admin panel and alias limits</li>
-          </ul>
-          <p class="actions"><a class="btn" href={doc("getting-started")}>Read the setup guide</a></p>
+      <section class="band" id="start">
+        <div class="wrap">
+          <h2>Use ours or run your own</h2>
+          <div class="paths">
+            <div class="path">
+              <h3>Hosted app</h3>
+              <p>Create an account in the browser, with nothing to install.</p>
+              <ul>
+                <li>Aliases on a shared domain, plus your own subdomain</li>
+                <li>Sign in with a passphrase or a passkey</li>
+                <li>Export your data or delete your account at any time</li>
+              </ul>
+              <p class="small">Sign-up may need an invite.</p>
+              <p class="actions"><a class="btn btn-primary" href={APP}>Open the hosted app</a></p>
+            </div>
+            <div class="path">
+              <h3>Self-hosted</h3>
+              <p>Use your own domain, on accounts and servers you control.</p>
+              <ul>
+                <li>Cloudflare Workers with Amazon SES, and no server to maintain</li>
+                <li>Or Docker on your own server, with AWS optional</li>
+                <li>Guided setup, with a built-in check of your configuration and DNS</li>
+              </ul>
+              <p class="small">You need a domain. AWS charges per message.</p>
+              <p class="actions"><a class="btn" href={doc("getting-started")}>Read the setup guide</a></p>
+            </div>
+          </div>
         </div>
       </section>
 
       <section class="wrap clients" id="apps">
-        <div class="prose">
-          <h2>Make one from wherever you are signing up</h2>
-          <p>
-            All of these work with the hosted app and with your own server. The one exception is push
-            notifications in the ready-made mobile apps, which a self-hosted server can’t send yet.
-          </p>
+        <div>
+          <h2>Create an alias wherever you sign up</h2>
+          <p class="intro">Every client works with the hosted app and with your own server.</p>
           <dl>
-            <dt><a href={TESTFLIGHT}>iPhone</a></dt>
-            <dd>Native app, in public beta on TestFlight.</dd>
-            <dt><a href={RELEASES}>Android</a></dt>
-            <dd>Native app, as an APK on each GitHub release.</dd>
-            <dt><a href={RELEASES}>Chrome, Edge, Brave</a></dt>
-            <dd>
-              An extension that offers a new alias inside email fields. It isn’t in the Chrome Web
-              Store yet; you load the ZIP yourself.
-            </dd>
-            <dt><a href={doc("api", "#bitwarden-setup")}>Bitwarden</a></dt>
-            <dd>Its username generator works through an addy.io-compatible API.</dd>
+            <div>
+              <dt><a href={TESTFLIGHT}>iPhone</a></dt>
+              <dd>Native app, in public beta on TestFlight.</dd>
+            </div>
+            <div>
+              <dt><a href={RELEASES}>Android</a></dt>
+              <dd>Native app, as an APK with each release.</dd>
+            </div>
+            <div>
+              <dt><a href={RELEASES}>Chrome, Edge and Brave</a></dt>
+              <dd>An extension that offers an alias inside email fields. Load it from the release ZIP.</dd>
+            </div>
+            <div>
+              <dt><a href={doc("api", "#bitwarden-setup")}>Bitwarden</a></dt>
+              <dd>Generate aliases from its username generator.</dd>
+            </div>
           </dl>
+          <p class="small">Push notifications in the mobile apps need the hosted app.</p>
         </div>
         <Image
           class="phone"
@@ -212,47 +212,37 @@ const compare = [
         />
       </section>
 
-      <section class="wrap split" id="limits">
-        <h2>What it can’t do</h2>
+      <section class="wrap split" id="privacy">
+        <div>
+          <h2>Privacy, in plain terms</h2>
+          <p class="intro">
+            The <a href={doc("security")}>security notes</a> cover the design in detail, and all of
+            the <a href={REPO}>source</a> is public.
+          </p>
+        </div>
         <div class="prose">
-          <h3>It can’t hide your mail from whoever runs it</h3>
+          <h3>What the server can see</h3>
           <p>
-            Forwarded mail passes through the server, so its operator could technically read it. That
-            is true of every service like this one. On the default setup, Amazon SES receives each message and keeps
-            the original in a storage bucket until the operator’s expiry rule deletes it (the setup
-            guide suggests 2 to 7 days). The activity log keeps sender, subject and size, for 90 days
-            by default. Your real address is encrypted in the database, but the server holds the key.
-            If that trust is a problem, run your own.
+            Forwarded mail passes through the server, so whoever runs it could technically read it. This
+            applies to every forwarding service. Host your own if you want that to be you.
           </p>
-          <h3>It isn’t encrypted end to end</h3>
-          <p>There is no PGP support. SimpleLogin and addy.io both have it.</p>
-          <h3>It can’t promise the inbox</h3>
+          <h3>What is kept</h3>
           <p>
-            Forwarded mail is judged by the reputation of the alias domain. A brand new domain will
-            see some messages land in spam at first.
+            The activity log keeps sender, subject and size, for 90 days by default. With Amazon SES, the
+            original message stays in a storage bucket until the operator’s expiry rule deletes it.
           </p>
-          <h3>Without a server, it depends on Amazon SES</h3>
+          <h3>What isn’t covered</h3>
           <p>
-            On Cloudflare you don’t run a mail server, and the price of that is an AWS account. The
-            Docker version can{" "}<a href={doc("mail-providers")}>receive and send mail without AWS</a>,
-            but then you have a server to look after. That part is new.
-          </p>
-          <h3>It is young</h3>
-          <p>
-            One person builds it, with a lot of help from AI coding tools. It has an automated test
-            suite and has not had an independent security audit. The{" "}
-            <a href={doc("security")}>security notes</a> describe the design and the{" "}
-            <a href={REPO}>source</a> is there to check.
+            Forwards are not PGP encrypted, and the text of a reply is sent as you wrote it, so check your
+            signature and quoted text for your real address.
           </p>
         </div>
       </section>
 
       <section class="wrap" id="compare">
         <h2>How it compares</h2>
-        <p class="compare-intro">
-          SimpleLogin and addy.io are both good, both open source, and both have been doing this for
-          years. If you want a finished hosted service today, start with one of them. The reason to
-          pick HideMyEmail is self-hosting on your own domain without operating a mail server.
+        <p class="intro">
+          HideMyEmail is the one you can run on your own domain without operating a mail server.
         </p>
         <div class="table">
           <!-- Explicit roles: the narrow layout changes display, which drops native table semantics. -->
@@ -273,10 +263,7 @@ const compare = [
           </table>
         </div>
         <p class="small">
-          Checked in December 2026. Cloudflare Email Routing and
-          ImprovMX forward mail for a domain you own and suit you well if forwarding is all you need;
-          they aren’t built around managing many aliases and answering from them.{" "}
-          <a href={`${REPO}/issues/new/choose`}>Tell us if something here is wrong.</a>
+          Checked in December 2026. <a href={`${REPO}/issues/new/choose`}>Report a correction.</a>
         </p>
       </section>
 
@@ -329,16 +316,42 @@ const compare = [
           </details>
         </div>
       </section>
+
+      <section class="band closing">
+        <div class="wrap">
+          <h2>Start with your next sign-up</h2>
+          <p class="actions">
+            <a class="btn btn-primary" href={APP}>Open the hosted app</a>
+            <a class="btn" href={doc("getting-started")}>Host it yourself</a>
+          </p>
+        </div>
+      </section>
     </main>
 
     <footer class="wrap">
-      <a class="mark" href={`${base}/`} aria-label="HideMyEmail home">hide<span>my</span>email</a>
-      <nav aria-label="Footer">
-        <a href={doc("getting-started")}>Getting started</a>
-        <a href={doc("security")}>Security notes</a>
-        <a href={doc("roadmap")}>Roadmap</a>
+      <div>
+        <a class="mark" href={`${base}/`} aria-label="HideMyEmail home">hide<span>my</span>email</a>
+        <p class="small">Open-source email aliases.</p>
+      </div>
+      <nav aria-label="Product">
+        <h2>Product</h2>
+        <a href={APP}>Hosted app</a>
+        <a href={RELEASES}>Downloads</a>
         <a href={doc("changelog")}>Changelog</a>
+        <a href={doc("roadmap")}>Roadmap</a>
+      </nav>
+      <nav aria-label="Documentation">
+        <h2>Documentation</h2>
+        <a href={doc("getting-started")}>Getting started</a>
+        <a href={doc("configuration")}>Configuration</a>
+        <a href={doc("api")}>API</a>
+        <a href={doc("security")}>Security notes</a>
+      </nav>
+      <nav aria-label="Project">
+        <h2>Project</h2>
+        <a href={REPO}>GitHub</a>
         <a href={`${REPO}/blob/main/CONTRIBUTING.md`}>Contributing</a>
+        <a href={`${REPO}/blob/main/SECURITY.md`}>Report a vulnerability</a>
         <a href={`${REPO}/blob/main/LICENSE`}>MIT licence</a>
       </nav>
     </footer>
