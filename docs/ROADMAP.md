@@ -6,6 +6,8 @@ removed when shipped; see CHANGELOG.md for what already landed.
 
 ## Recently shipped
 
+- [x] **PGP encryption for forwards.** A public key per inbox, added in the
+  dashboard.
 - [x] **Ready for more than one user.** Guided first run with a passkey offer,
   one-use invites, limits for public sign-up, and per-user mail controls.
 - [x] **Shorter setup.** Setup doctor in the dashboard, a CloudFormation template
@@ -124,6 +126,9 @@ is an experimental option without AWS or Docker. Next, in order:
   _(native apps)_.
   - iOS: Share extension.
   - Android: share-target activity.
+
+- [ ] **PGP follow-ups** _(mail / native apps)_. Manage keys in the iOS and Android
+  apps, and offer to hide the subject inside the encrypted part.
 
 ## P3: later
 

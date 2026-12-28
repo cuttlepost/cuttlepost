@@ -44,7 +44,7 @@ const compare = [
   ["Works without a cloud mail provider", "Yes, with Docker", "Yes, when self-hosted", "Yes, when self-hosted"],
   ["Reply from your inbox as the alias", "Yes", "Yes", "Yes"],
   ["Catch-all aliases", "Yes", "Yes, on paid plans when hosted", "Yes"],
-  ["Encrypt forwards with your PGP key", "No", "Yes, on paid plans when hosted", "Yes"],
+  ["Encrypt forwards with your PGP key", "Yes", "Yes, on paid plans when hosted", "Yes"],
   ["Your own domain on the hosted service", "Not yet", "Yes, on paid plans", "Yes"],
   ["Several users on one instance", "Yes", "Yes", "Yes"],
   ["Mobile apps", "iOS (TestFlight beta), Android (APK)", "iOS, Android", "iOS, Android"],
@@ -231,10 +231,15 @@ const compare = [
             The activity log keeps sender, subject and size, for 90 days by default. With Amazon SES, the
             original message stays in a storage bucket until the operator’s expiry rule deletes it.
           </p>
-          <h3>What isn’t covered</h3>
+          <h3>PGP encryption</h3>
           <p>
-            Forwards are not PGP encrypted, and the text of a reply is sent as you wrote it, so check your
-            signature and quoted text for your real address.
+            Add your public key to an inbox and forwards are encrypted before they are sent, so your mail
+            provider can’t read them. The sender, subject and date stay readable.
+          </p>
+          <h3>What a reply can reveal</h3>
+          <p>
+            The text of a reply is sent as you wrote it, so check your signature and quoted text for your
+            real address.
           </p>
         </div>
       </section>

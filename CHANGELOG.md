@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### PGP Encryption
+
+- Add your PGP public key to an inbox on the Destinations page, and everything
+  forwarded there is encrypted with it, attachments included. The sender, subject
+  and date stay readable, and replies you send are not encrypted.
+- If mail cannot be encrypted it is not sent, and the log shows `pgp_failed`.
+- Inline action buttons no longer break mail that the sender encrypted with PGP.
+
+### Upgrade Notes
+
+- Migration `0038_destination_pgp.sql` adds one empty column. There are no new
+  settings, and nothing changes for inboxes without a key.
+
 ## [1.5.0] - 2026-12-28
 
 HideMyEmail 1.5.0 makes it practical to share a server with other people. New

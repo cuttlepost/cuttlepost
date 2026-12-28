@@ -110,6 +110,12 @@ mail is intentionally acknowledged and dropped so SNS does not retry a payload
 the instance will never accept. Raise the setting only after accounting for
 Worker memory and attachment risk.
 
+## Mail is rejected with `pgp_failed`
+
+The inbox has a PGP key that could not be used, so the message was not sent. Open
+**Destinations**, choose the lock next to the inbox, and add the key again or turn
+encryption off. Mail rejected in the meantime is not sent again.
+
 ## SES outbound send fails
 
 - Confirm the domain identity is verified in SES.

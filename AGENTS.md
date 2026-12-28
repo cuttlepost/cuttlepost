@@ -199,6 +199,9 @@ CI: `.github/workflows/docs.yml` builds and deploys to GitHub Pages on push to
   rows independently of event retention.
 - Only an authenticated sender becomes a contact: SPF pass, or DMARC pass with
   `From` equal to the envelope sender.
+- A destination's PGP key (`lib/pgp.ts`) contains the user's address: store it with
+  `sealPgpKey`, never in plain text. Forwards to it go through `seal` in
+  `inbound.ts` on BOTH paths, and mail that cannot be encrypted is never sent.
 - Reply headers are an allowlist (`lib/reply-headers.ts`); never go back to a
   denylist. Inbound headers that steer replies elsewhere are dropped on both
   forwarding paths (`lib/forward-headers.ts`).
