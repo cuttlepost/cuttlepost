@@ -60,9 +60,13 @@ The mobile apps have their own guides: [iOS](ios/README.md) and
   (`fix(email): …`, `feat(worker): …`) and say why in the body.
 - Database changes go in a new numbered file in `worker/migrations/`. Never edit an
   existing one.
-- Runtime settings have to be added in four places. [AGENTS.md](AGENTS.md) lists
-  them, along with the security rules that must not be weakened. It is written for
-  AI tools but is the best summary of the codebase for people too.
+- Some changes have to be made in several places at once, such as a new runtime
+  setting. [map/effects.md](map/effects.md) lists them, and
+  [map/security.md](map/security.md) holds the security rules that must not be
+  weakened.
+- Each folder has a `CONTEXT.md` with its layout, rules and checks. They are written
+  for AI tools but are the best summary of the codebase for people too. Start at
+  [AGENTS.md](AGENTS.md).
 
 If you change how the dashboard looks, refresh the pictures with
 `node website/scripts/screenshots.mjs`.
