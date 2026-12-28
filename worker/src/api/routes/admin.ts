@@ -113,7 +113,7 @@ export function adminRoutes() {
       message: OutboundMessage;
     } | null = null;
     if (sendEmail) {
-      const dest = await db.prepare("SELECT email FROM destinations WHERE user_id = ? AND is_default = 1").bind(id).first<{ email: string }>();
+      const dest = await db.prepare("SELECT email FROM destinations WHERE user_id = ? AND is_default = 1 AND verified_at IS NOT NULL").bind(id).first<{ email: string }>();
       if (!dest) return c.json({ error: "User has no default destination email" }, 400);
       const { decryptDestination } = await import("../../lib/crypto");
       let email: string;

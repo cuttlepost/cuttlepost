@@ -85,7 +85,13 @@ export function domainRoutes() {
             row.verification_token = updated?.verification_token ?? token;
           }
         }
-        if (row.default_destination) {
+        if (row.user_id !== userId && userId !== 1) {
+          // Other users may see that a shared domain exists, not where its mail goes or how it was verified.
+          // The keys stay present because native clients decode them.
+          row.default_destination = null;
+          row.default_destination_hash = null;
+          row.verification_token = null;
+        } else if (row.default_destination) {
           row.default_destination = await decryptDestination(row.default_destination, c.env.DESTINATION_ENCRYPTION_KEY);
         }
         results.push(row);
@@ -93,7 +99,7 @@ export function domainRoutes() {
       return c.json(results);
     } catch (e) {
       console.error("GET /domains Error:", e);
-      return c.json({ error: String(e) }, 500);
+      return c.json({ error: "Internal error" }, 500);
     }
   });
 

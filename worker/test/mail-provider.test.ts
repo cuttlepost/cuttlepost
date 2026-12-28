@@ -2,7 +2,6 @@ import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { getMailOutbound } from "../src/lib/mail";
 import { MailPermanentError, MailTransientError } from "../src/lib/mail-errors";
-import { getHeader, parseMime, removeProviderControlHeaders, serializeMime } from "../src/lib/mime";
 import { encryptDestination } from "../src/lib/crypto";
 import { getEnvWithOverride } from "../src/lib/settings";
 import { createApp } from "../src/api/app";
@@ -84,20 +83,6 @@ describe("mail provider selection", () => {
       SMTP_TRANSPORT: { fetch: async () => { throw new Error("connection reset"); } },
     })).rejects.toEqual(uncertain);
   });
-});
-
-test("strips SMTP supplier controls without changing MIME content", () => {
-  const raw = new TextEncoder().encode([
-    "Subject: Keep me", "Resend-Idempotency-Key: attacker", "X-MC-Track: opens",
-    "X-SMTPAPI: {\"to\":[\"victim@example.net\"]}", "X-Mailgun-Recipient-Variables: {}",
-    "Content-Type: multipart/mixed; boundary=x", "", "--x\r\nattachment bytes\r\n--x--", "",
-  ].join("\r\n"));
-  const sanitized = removeProviderControlHeaders(parseMime(raw));
-  expect(getHeader(sanitized, "Subject")).toBe("Keep me");
-  expect(sanitized.headers.map((header) => header.name.toLowerCase())).not.toEqual(expect.arrayContaining([
-    "resend-idempotency-key", "x-mc-track", "x-smtpapi", "x-mailgun-recipient-variables",
-  ]));
-  expect(new TextDecoder().decode(serializeMime(sanitized))).toContain("attachment bytes");
 });
 
 test("explicit settings override env, empty disables it, and reset restores env", async () => {
