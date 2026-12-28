@@ -1,17 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { api, type Destination } from "../api";
+import { useAuth } from "../auth";
+import { resourceKey } from "../queries/resources";
 import { useToast } from "../ui";
 import { friendlyError } from "./errors";
 import { usePolling } from "./usePolling";
 
+const unconfirmed = (rows: Destination[]) => new Map(rows.filter(d => d.verified_at === null).map(d => [d.id, d.email]));
+
 /** Refreshes while an inbox is waiting, because its link may be opened in another tab or on a phone. */
 export function useDestinations() {
   const { toast } = useToast();
-  const [destinations, setDestinations] = useState<Destination[] | null>(null);
+  const client = useQueryClient();
+  const { accountId } = useAuth();
+  // Start from what another page already loaded, then refresh.
+  const [cached] = useState(() => client.getQueryData<Destination[]>(resourceKey(accountId, "destinations")) ?? null);
+  const [destinations, setDestinations] = useState(cached);
   const [failed, setFailed] = useState(false);
   /** Address the server gave up on: it removes a new inbox when the email bounces off SES. */
   const [undeliverable, setUndeliverable] = useState<string | null>(null);
-  const pending = useRef(new Map<number, string>());
+  const pending = useRef(unconfirmed(cached ?? []));
   const request = useRef(0);
 
   const refresh = useCallback(async (): Promise<Destination[] | null> => {
@@ -30,11 +39,12 @@ export function useDestinations() {
       if (!row) setUndeliverable(email);
       else if (row.verified_at !== null) toast(`${email} is confirmed`, "success");
     }
-    pending.current = new Map(rows.filter(d => d.verified_at === null).map(d => [d.id, d.email]));
+    pending.current = unconfirmed(rows);
+    client.setQueryData(resourceKey(accountId, "destinations"), rows);
     setDestinations(rows);
     setFailed(false);
     return rows;
-  }, [toast]);
+  }, [accountId, client, toast]);
 
   useEffect(() => { void refresh(); }, [refresh]);
   usePolling(destinations?.some(d => d.verified_at === null) ?? false, () => { void refresh(); });

@@ -66,6 +66,7 @@ export function PgpKeyDialog({ destination, onDone, onCancel }: Props) {
             Mail forwarded to {destination.email} is encrypted with your public key, so only your private key can open it.
             The sender, subject and date stay readable, and so do replies you send.
           </p>
+          <p>You need a mail app that supports PGP. Outlook and Apple Mail on phones don't, so they can't open these messages.</p>
           {current && <p className="pgp-fingerprint">Current key <code>{groups(current)}</code></p>}
           <label className="field-label" htmlFor="pgp-key">{current ? "New public key" : "Your public key"}</label>
           <textarea

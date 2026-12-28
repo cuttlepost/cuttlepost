@@ -30,6 +30,27 @@ SES bounces messages over 150 KB when the receipt rule has a separate SNS action
 Remove that action and set the inbound topic on the S3 action instead. See
 [Create the receipt rule](AWS_SES_SETUP.md#4-create-the-receipt-rule).
 
+## If the dashboard feels slow
+
+On Cloudflare, the Worker normally runs near you, while the D1 database stays in
+the region where it was created. If they are far apart, every query crosses that
+distance. Check the region with:
+
+```bash
+npx wrangler d1 info my-hidemyemail
+```
+
+Then tell Cloudflare to run the Worker near it, by adding a nearby cloud region to
+`wrangler.jsonc` and deploying again:
+
+```jsonc
+"placement": { "region": "aws:eu-central-1" }
+```
+
+Use a region that is close to the database, not to you. The dashboard's files are
+still served from near each visitor. Docker is not affected, because its database is
+on the same machine.
+
 ## The first deploy fails with a D1 error
 
 Deploy your own instance from the repository root, not from `worker/`. The

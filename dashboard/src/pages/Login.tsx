@@ -4,7 +4,7 @@ import { api } from "../api";
 import { useAuth } from "../auth";
 import { AccountCreated } from "../components/AccountCreated";
 import { ServiceLinks, TermsNote, type ServiceInfo } from "../components/ServiceLinks";
-import { hasSignedInBefore, markSignedIn, setUnsavedCredentials } from "../lib/browser-state";
+import { markSignedIn, rememberSignUpClosed, setUnsavedCredentials, wasSignUpClosed } from "../lib/browser-state";
 import { friendlyError } from "../lib/errors";
 import { captureInvite, checkInviteOnce, clearInvite, pendingInvite } from "../lib/invite";
 import { mailtoUrl } from "../lib/links";
@@ -27,7 +27,7 @@ function cleanPassphrase(raw: string): string {
 export function Login() {
   const { refreshAuth } = useAuth();
   const [config, setConfig] = useState<Config | null>(null);
-  const [configLoading, setConfigLoading] = useState(true);
+  const [expectClosed] = useState(wasSignUpClosed);
   const [chosenMode, setChosenMode] = useState<Mode | null>(null);
   // Runs while rendering, before App's effects rewrite the hash for its tabs.
   const [invite, setInvite] = useState(() => { captureInvite(); return pendingInvite(); });
@@ -36,7 +36,10 @@ export function Login() {
   const [newAccount, setNewAccount] = useState<NewAccount | null>(null);
 
   useEffect(() => {
-    api.config().then(setConfig).catch(() => {}).finally(() => setConfigLoading(false));
+    api.config().then(result => {
+      setConfig(result);
+      rememberSignUpClosed(!result.registration_enabled);
+    }).catch(() => {});
   }, []);
 
   // An invite link opened in a tab that already shows this page only changes the hash.
@@ -61,14 +64,12 @@ export function Login() {
     return () => { current = false; };
   }, [invite]);
 
-  // Unknown (config failed to load) counts as open: the server has the last word.
-  const registrationOpen = config?.registration_enabled !== false;
+  // Sign-in never waits for the config. Until it arrives, go by the last visit, or assume open: the server has the last word.
+  const registrationOpen = config ? config.registration_enabled : !expectClosed;
   const inviteUsable = inviteState === "valid" || inviteState === "unchecked";
   const canSignUp = registrationOpen || inviteUsable;
 
-  // App sign-in handoffs come from someone who already uses the mobile app.
-  const newVisitor = config !== null && registrationOpen && !hasSignedInBefore() && window.location.pathname !== "/app-auth";
-  const mode: Mode = chosenMode ?? (invite || newVisitor ? "signup" : "signin");
+  const mode: Mode = chosenMode ?? (invite ? "signup" : "signin");
   const showTabs = canSignUp || mode === "signup";
 
   async function finishSignIn() {
@@ -96,7 +97,7 @@ export function Login() {
     content = <AccountCreated {...newAccount} onDone={finishSignUp} />;
   } else if (mfaRequired) {
     content = <MfaForm onBack={() => setMfaRequired(false)} onDone={finishSignIn} />;
-  } else if (configLoading || inviteState === "checking") {
+  } else if (inviteState === "checking") {
     content = (
       <div className="stack" role="status" aria-label="Loading">
         <Skeleton height={36} /><Skeleton height={20} /><Skeleton height={44} />
@@ -109,7 +110,7 @@ export function Login() {
         <div id="auth-panel" {...(showTabs ? { role: "tabpanel", "aria-labelledby": `auth-tab-${mode}` } : {})}>
           {mode === "signin" ? (
             <SignInForm
-              signUpClosed={!canSignUp}
+              signUpClosed={config !== null && !canSignUp}
               supportEmail={config?.support_email}
               onMfa={() => setMfaRequired(true)}
               onDone={finishSignIn}
@@ -208,10 +209,12 @@ function ModeTabs({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => vo
   );
 }
 
-async function signInWithPasskey(mfa: boolean): Promise<void> {
-  const options = await api.passkeyLoginChallenge(mfa);
-  const { startAuthentication } = await import("@simplewebauthn/browser");
+const loadPasskeys = () => import("@simplewebauthn/browser");
+
+async function signInWithPasskey(mfa: boolean, onConfirmed?: () => void): Promise<void> {
+  const [options, { startAuthentication }] = await Promise.all([api.passkeyLoginChallenge(mfa), loadPasskeys()]);
   const response = await startAuthentication({ optionsJSON: options as unknown as Parameters<typeof startAuthentication>[0]["optionsJSON"] });
+  onConfirmed?.();
   await api.passkeyLoginVerify(response);
 }
 
@@ -233,10 +236,13 @@ function SignInForm({ signUpClosed, supportEmail, onMfa, onDone }: SignInProps) 
   const [passphrase, setPassphrase] = useState("");
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState<"passphrase" | "passkey" | null>(null);
+  const [busy, setBusy] = useState<"passphrase" | "passkey" | "verifying" | null>(null);
   const [showRestore, setShowRestore] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const contact = mailtoUrl(supportEmail);
+
+  // Have the passkey code ready before it is needed.
+  useEffect(() => { if (window.PublicKeyCredential) loadPasskeys().catch(() => {}); }, []);
 
   async function signIn() {
     const result = await api.login(cleanPassphrase(passphrase));
@@ -287,7 +293,7 @@ function SignInForm({ signUpClosed, supportEmail, onMfa, onDone }: SignInProps) 
     setError("");
     setBusy("passkey");
     try {
-      await signInWithPasskey(false);
+      await signInWithPasskey(false, () => setBusy("verifying"));
       await onDone();
     } catch (err) {
       setError(passkeyError(err));
@@ -344,7 +350,7 @@ function SignInForm({ signUpClosed, supportEmail, onMfa, onDone }: SignInProps) 
             <div className="login-divider-line" />
           </div>
           <button type="button" className="btn btn-soft btn-full btn-large" onClick={usePasskey} disabled={busy !== null}>
-            <Fingerprint size={16} /> {busy === "passkey" ? "Waiting for your device…" : "Use a passkey"}
+            <Fingerprint size={16} /> {busy === "passkey" ? "Waiting for your device…" : busy === "verifying" ? "Signing in…" : "Use a passkey"}
           </button>
         </>
       )}

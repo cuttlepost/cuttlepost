@@ -2373,6 +2373,7 @@ table.dossier tbody td {
 .recovery-form #recover-code { font-size: 0.82rem; letter-spacing: 0.02em; }
 
 /* PGP key dialog */
+#pgp-form p + p { margin-top: 10px; }
 .input.pgp-key { height: auto; min-height: 150px; padding-block: 10px; line-height: 1.5; resize: vertical; }
 .pgp-fingerprint { margin-block: 12px; }
 .pgp-fingerprint code { overflow-wrap: anywhere; }

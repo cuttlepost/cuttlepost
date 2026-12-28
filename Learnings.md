@@ -2,6 +2,11 @@
 
 ## What Has Worked
 
+**2026-12-28 — Dashboard speed**
+- Observation: Slow pages came from the distance between the Worker and D1, not from CPU or bundle size. Observability logs showed 290 ms per query and 3 to 14 ms of CPU, and `/api/config` made eight queries in a row.
+- Action: Compare wall time with CPU time in the Worker logs before optimising, and count database trips. Smart Placement needs steady traffic from several places, so set an explicit `placement.region`.
+- Confidence: high
+
 **2026-12-28 — PGP forwarding**
 - Observation: OpenPGP.js picks keys by date, so passing the time a key was added lets it keep encrypting after it expires. It adds about 150 KB compressed to the Worker bundle.
 - Action: Keep the dynamic import in `lib/pgp.ts`, pass `addedAt` as the date, and check output with real `gpg --decrypt` when the MIME wrapping changes.

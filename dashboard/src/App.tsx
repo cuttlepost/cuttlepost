@@ -1,21 +1,27 @@
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "./auth";
 import { Login } from "./pages/Login";
-import { Domains } from "./pages/Domains";
-import { Aliases } from "./pages/Aliases";
-import { Blocks } from "./pages/Blocks";
-import { Stats } from "./pages/Stats";
-import { Destinations } from "./pages/Destinations";
-import { Admin } from "./pages/Admin";
-import { Settings } from "./pages/Settings";
-import { Recover } from "./pages/Recover";
-import { AppAuth } from "./pages/AppAuth";
 import { UnsavedCredentialsNotice } from "./components/UnsavedCredentialsNotice";
+import { hasSignedInBefore } from "./lib/browser-state";
 import { captureInvite, clearInvite } from "./lib/invite";
+import { lazyPage } from "./lib/lazyPage";
+import { prefetchTabs } from "./queries/resources";
 import { friendlyError } from "./lib/errors";
 import { api } from "./api";
 import { Globe, Mail, Ban, BarChart3, LogOut, Send, Shield, Settings as SettingsIcon } from "lucide-react";
 import { useToast } from "./ui";
+
+const Aliases = lazyPage(() => import("./pages/Aliases").then(m => m.Aliases));
+const Destinations = lazyPage(() => import("./pages/Destinations").then(m => m.Destinations));
+const Domains = lazyPage(() => import("./pages/Domains").then(m => m.Domains));
+const Blocks = lazyPage(() => import("./pages/Blocks").then(m => m.Blocks));
+const Stats = lazyPage(() => import("./pages/Stats").then(m => m.Stats));
+const Settings = lazyPage(() => import("./pages/Settings").then(m => m.Settings));
+const Admin = lazyPage(() => import("./pages/Admin").then(m => m.Admin));
+const Recover = lazyPage(() => import("./pages/Recover").then(m => m.Recover));
+const AppAuth = lazyPage(() => import("./pages/AppAuth").then(m => m.AppAuth));
+const PAGES = { aliases: Aliases, destinations: Destinations, domains: Domains, blocks: Blocks, stats: Stats, settings: Settings, admin: Admin };
 
 type Tab = "domains" | "aliases" | "destinations" | "blocks" | "stats" | "settings" | "admin";
 const TABS: Tab[] = ["aliases", "destinations", "domains", "blocks", "stats", "settings", "admin"];
@@ -26,6 +32,11 @@ function tabFromHash(isAdmin: boolean): Tab {
     ? candidate as Tab
     : "aliases";
 }
+
+const standalonePage = () => ["/recover", "/app-auth"].includes(window.location.pathname);
+// A returning browser is probably signed in, so fetch its page while the session is checked.
+const returning = hasSignedInBefore();
+if (returning && !standalonePage()) PAGES[tabFromHash(true)].preload();
 
 // `overflow` items leave the mobile bottom tab bar (max 5 tabs) and surface
 // as icon buttons in the mobile top bar instead. Desktop sidebar shows all.
@@ -40,7 +51,8 @@ const BASE_NAV: NavItem[] = [
 ];
 
 export function App() {
-  const { authed, isAdmin, userName, setAuthed, loading } = useAuth();
+  const { authed, isAdmin, userName, accountId, setAuthed, loading } = useAuth();
+  const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>(() => tabFromHash(isAdmin));
 
   const { toast } = useToast();
@@ -89,6 +101,16 @@ export function App() {
     if (document.activeElement === document.body) document.getElementById("main-content")?.focus();
   }, [tab]);
 
+  // Give the open page a head start, then get the other tabs ready.
+  useEffect(() => {
+    if (!authed || accountId === null) return;
+    const timer = window.setTimeout(() => {
+      prefetchTabs(queryClient, accountId);
+      for (const [name, page] of Object.entries(PAGES)) if (name !== "admin" || isAdmin) page.preload();
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [authed, accountId, isAdmin, queryClient]);
+
   const logout = async () => {
     try {
       await api.logout();
@@ -98,7 +120,8 @@ export function App() {
     }
   };
 
-  if (loading) {
+  // A new visitor gets the sign-in page at once, without waiting for the session check.
+  if (loading && (returning || standalonePage())) {
     return (
       <div style={{
         display: "flex",
