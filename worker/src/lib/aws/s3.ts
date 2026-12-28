@@ -1,6 +1,6 @@
 import { AwsClient } from "aws4fetch";
 import type { SesCreds } from "./ses";
-import { BodyTooLargeError, streamToBytes } from "./bytes";
+import { BodyTooLargeError, streamToBytes } from "../bytes";
 
 /**
  * Fetch a raw S3 object using SigV4.

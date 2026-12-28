@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { X509Certificate, createPublicKey, verify } from "node:crypto";
-import { fromBase64, streamToBytes, utf8 } from "./bytes";
+import { fromBase64, streamToBytes, utf8 } from "../bytes";
 
 type SnsBody = Record<string, string>;
 

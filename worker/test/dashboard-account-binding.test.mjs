@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { afterEach, expect, test, vi } from "vitest";
 import { createApp } from "../src/api/app";
-import { signSession, signFreshAuth } from "../src/lib/auth";
+import { signSession, signFreshAuth } from "../src/lib/auth/auth";
 
 // JavaScript keeps the browser client's DOM types out of the Worker tsconfig.
 // The dashboard build typechecks that client against its own browser libraries.

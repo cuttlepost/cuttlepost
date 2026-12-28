@@ -1,4 +1,4 @@
-import type { ParsedReverse } from "../types";
+import type { ParsedReverse } from "../../types";
 
 // addy-style reverse address: "shop+alice=store.com@example.com".
 // The external sender is encoded inline (local=domain) — self-describing, no DB token.

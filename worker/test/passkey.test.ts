@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import { env } from "cloudflare:test";
-import { sha256Base64url, signPasskeyAuthChallenge, updatePasskeySignCount, verifyPasskeyAuthChallenge, signPasskeyMfaChallenge, verifyPasskeyMfaChallenge, signPasskeyRegChallenge, verifyPasskeyRegChallenge, signReauthPasskeyChallenge, verifyReauthPasskeyChallenge } from "../src/lib/auth";
-import { consumeAuthArtifactHash, finalizePasskeyAssertion } from "../src/lib/auth-security";
-import { toBase64url, fromBase64url, getRegistrationOrigins, getRpFromOrigin } from "../src/lib/webauthn";
+import { sha256Base64url, signPasskeyAuthChallenge, updatePasskeySignCount, verifyPasskeyAuthChallenge, signPasskeyMfaChallenge, verifyPasskeyMfaChallenge, signPasskeyRegChallenge, verifyPasskeyRegChallenge, signReauthPasskeyChallenge, verifyReauthPasskeyChallenge } from "../src/lib/auth/auth";
+import { consumeAuthArtifactHash, finalizePasskeyAssertion } from "../src/lib/auth/auth-security";
+import { toBase64url, fromBase64url, getRegistrationOrigins, getRpFromOrigin } from "../src/lib/auth/webauthn";
 
 // ── base64url helpers ──────────────────────────────────────────────────────
 

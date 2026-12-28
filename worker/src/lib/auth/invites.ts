@@ -1,7 +1,7 @@
 /** Codes are shown once and stored as SHA-256 only. Hex, because chat apps mangle a trailing "-" or "_". */
 
 import { sha256Hex } from "./api-keys";
-import { toHex } from "./bytes";
+import { toHex } from "../bytes";
 
 export const INVITE_LIFETIME_DAYS = [1, 7, 30] as const;
 export const DEFAULT_INVITE_LIFETIME_DAYS = 7;

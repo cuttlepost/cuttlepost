@@ -2,8 +2,8 @@ import { env } from "cloudflare:test";
 import { Hono } from "hono";
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { createApp } from "../src/api/app";
-import { hashPassword } from "../src/lib/auth";
-import { markFailedAttempt, rateLimitFailures, sourceIp } from "../src/lib/auth-security";
+import { hashPassword } from "../src/lib/auth/auth";
+import { markFailedAttempt, rateLimitFailures, sourceIp } from "../src/lib/auth/auth-security";
 
 let testEnv: any;
 beforeAll(async () => {

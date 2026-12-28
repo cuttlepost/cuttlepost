@@ -1,9 +1,9 @@
 import { env } from "cloudflare:test";
 import { beforeEach, expect, test } from "vitest";
 import { createApp } from "../src/api/app";
-import { sha256Hex } from "../src/lib/api-keys";
-import { generateInviteCode, isInviteRedeemable } from "../src/lib/invites";
-import { hashPassword } from "../src/lib/auth";
+import { sha256Hex } from "../src/lib/auth/api-keys";
+import { generateInviteCode, isInviteRedeemable } from "../src/lib/auth/invites";
+import { hashPassword } from "../src/lib/auth/auth";
 
 // Registration caps wrap invite redemption: invited sign-ups count, and a
 // capped one must leave its one-use invite intact.

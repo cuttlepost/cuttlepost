@@ -5,11 +5,11 @@ import PostalMime, { decodeWords } from "postal-mime";
 import { createApp } from "../src/api/app";
 import * as q from "../src/db/queries";
 import { handleInbound } from "../src/email/inbound";
-import { signFreshAuth, signSession } from "../src/lib/auth";
+import { signFreshAuth, signSession } from "../src/lib/auth/auth";
 import { utf8 } from "../src/lib/bytes";
 import { encryptDestination, hashDestination } from "../src/lib/crypto";
-import { getHeader, parseMime } from "../src/lib/mime";
-import { openPgpKey, readPublicKey, sealPgpKey } from "../src/lib/pgp";
+import { getHeader, parseMime } from "../src/lib/mail/mime";
+import { openPgpKey, readPublicKey, sealPgpKey } from "../src/lib/mail/pgp";
 import { resetDb } from "./helpers";
 
 const DB = () => env.DB as D1Database;

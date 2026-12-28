@@ -7,8 +7,8 @@ import {
   verifyBackupCode,
   hashBackupCode,
   base32Encode,
-} from "../src/lib/totp";
-import { signMfaChallenge, verifyMfaChallenge } from "../src/lib/auth";
+} from "../src/lib/auth/totp";
+import { signMfaChallenge, verifyMfaChallenge } from "../src/lib/auth/auth";
 
 test("TOTP secret is 32 base32 chars (20 bytes)", () => {
   const secret = generateTOTPSecret();
@@ -38,7 +38,7 @@ test("verifyTOTP accepts current code (live clock)", async () => {
   // We can't easily generate a valid code without a known secret, but we can
   // verify the function returns true for a real secret+code pair by computing
   // the current code ourselves and checking it verifies.
-  const { base32Encode: enc } = await import("../src/lib/totp");
+  const { base32Encode: enc } = await import("../src/lib/auth/totp");
   // Use a known test secret: all-zeros key
   const key = new Uint8Array(20);
   const secret = enc(key);

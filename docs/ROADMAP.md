@@ -53,7 +53,7 @@ removed when shipped; see CHANGELOG.md for what already landed.
 
 ## Mail backends & provider flexibility
 
-Outbound mail goes through `worker/src/lib/mail.ts`. **AWS SES** is the default.
+Outbound mail goes through `worker/src/lib/mail/mail.ts`. **AWS SES** is the default.
 Docker can also receive with its built-in stack or an external gateway, and send
 through any SMTP relay or straight to recipient MX servers. **Cloudflare Email**
 is an experimental option without AWS or Docker. Next, in order:
@@ -75,7 +75,7 @@ is an experimental option without AWS or Docker. Next, in order:
 - [ ] **(P2) HTTP sending providers for Cloudflare hosting.** Docker already
   reaches Resend, Mailchimp Transactional, SendGrid, Mailgun and any other relay
   over SMTP. A Worker cannot use port 25, so add HTTP providers as `MailOutbound`
-  implementations in `lib/mail.ts`, starting with Resend.
+  implementations in `lib/mail/mail.ts`, starting with Resend.
 - [ ] **(P3) Inbound via other providers' webhooks** (Resend inbound, Mailgun
   routes, Postmark inbound) for operators already standardised on them.
 

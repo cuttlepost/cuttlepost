@@ -1,13 +1,13 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../app";
 import { freshAuthRequired, hasFreshAuth } from "../auth-helpers";
-import { generateApiToken, tokenPrefix, sha256Hex } from "../../lib/api-keys";
+import { generateApiToken, tokenPrefix, sha256Hex } from "../../lib/auth/api-keys";
 
 const MAX_KEYS_PER_USER = 20;
 
 /**
  * Management CRUD for the API keys that authenticate the addy.io-compatible
- * /api/v1 surface (lib/api-keys.ts, routes/v1.ts). Mounted under
+ * /api/v1 surface (lib/auth/api-keys.ts, routes/v1.ts). Mounted under
  * /api/settings behind the session guard; the dashboard's Settings → API
  * Keys card is the only consumer.
  */

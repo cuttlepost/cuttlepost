@@ -1,11 +1,11 @@
 import { Hono } from "hono";
 import { setCookie, deleteCookie, getCookie } from "hono/cookie";
 import type { AppEnv } from "../app";
-import { signMfaPasskeyChallenge, signPasskeyRegChallenge, verifyMfaPasskeyChallenge, verifyPasskeyRegChallenge, passkeyArtifactExpiresAt, type MfaPasskeyAction } from "../../lib/auth";
+import { signMfaPasskeyChallenge, signPasskeyRegChallenge, verifyMfaPasskeyChallenge, verifyPasskeyRegChallenge, passkeyArtifactExpiresAt, type MfaPasskeyAction } from "../../lib/auth/auth";
 import { freshAuthRequired, hasFreshAuth, isAuthenticatedNative } from "../auth-helpers";
-import { fromBase64url, toBase64url, getAndroidAssociations, getRegistrationOrigins, getRpFromOrigin } from "../../lib/webauthn";
+import { fromBase64url, toBase64url, getAndroidAssociations, getRegistrationOrigins, getRpFromOrigin } from "../../lib/auth/webauthn";
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simplewebauthn/server";
-import { consumeAuthArtifact, finalizePasskeyAssertion, markFailedAttempt, rateLimitFailures } from "../../lib/auth-security";
+import { consumeAuthArtifact, finalizePasskeyAssertion, markFailedAttempt, rateLimitFailures } from "../../lib/auth/auth-security";
 
 export function settingsRoutes() {
   const r = new Hono<AppEnv>();
@@ -84,7 +84,7 @@ export function settingsRoutes() {
   r.post("/mfa/setup", async (c) => {
     const userId = c.get("userId");
     if (!(await hasFreshAuth(c))) return freshAuthRequired(c);
-    const { generateTOTPSecret, makeTOTPUri } = await import("../../lib/totp");
+    const { generateTOTPSecret, makeTOTPUri } = await import("../../lib/auth/totp");
     const { encryptDestination } = await import("../../lib/crypto");
 
     // SECURITY: refuse to overwrite an already-enabled MFA enrolment. /mfa/disable
@@ -133,7 +133,7 @@ export function settingsRoutes() {
     if (!mfa?.totp_secret) return c.json({ error: "No pending setup found" }, 400);
 
     const { decryptDestination } = await import("../../lib/crypto");
-    const { verifyTOTP, generateBackupCodes } = await import("../../lib/totp");
+    const { verifyTOTP, generateBackupCodes } = await import("../../lib/auth/totp");
 
     const secret = await decryptDestination(mfa.totp_secret, c.env.DESTINATION_ENCRYPTION_KEY);
 
@@ -167,7 +167,7 @@ export function settingsRoutes() {
     if (!mfa) return c.json({ error: "MFA not enabled" }, 400);
 
     const { decryptDestination } = await import("../../lib/crypto");
-    const { verifyTOTP, verifyBackupCode } = await import("../../lib/totp");
+    const { verifyTOTP, verifyBackupCode } = await import("../../lib/auth/totp");
 
     const secret = await decryptDestination(mfa.totp_secret, c.env.DESTINATION_ENCRYPTION_KEY);
 
@@ -217,7 +217,7 @@ export function settingsRoutes() {
     if (!mfa) return c.json({ error: "MFA not enabled" }, 400);
 
     const { decryptDestination } = await import("../../lib/crypto");
-    const { verifyTOTP, generateBackupCodes } = await import("../../lib/totp");
+    const { verifyTOTP, generateBackupCodes } = await import("../../lib/auth/totp");
 
     const secret = await decryptDestination(mfa.totp_secret, c.env.DESTINATION_ENCRYPTION_KEY);
 
@@ -347,7 +347,7 @@ export function settingsRoutes() {
       return c.json({ ok: true });
     }
 
-    const { plain, hashed } = await (await import("../../lib/totp")).generateBackupCodes();
+    const { plain, hashed } = await (await import("../../lib/auth/totp")).generateBackupCodes();
     const regenerated = await c.env.DB.prepare(
       "UPDATE mfa SET totp_backup_codes = ? WHERE user_id = ? AND totp_enabled = 1 AND totp_backup_codes IS ? AND EXISTS (SELECT 1 FROM users WHERE id = ? AND active = 1 AND deleted_at IS NULL AND auth_version = ?)"
     ).bind(JSON.stringify(hashed), signed.userId, mfa.totp_backup_codes, signed.userId, signed.authVersion).run();

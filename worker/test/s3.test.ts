@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { fetchS3Object } from "../src/lib/s3";
+import { fetchS3Object } from "../src/lib/aws/s3";
 import { BodyTooLargeError } from "../src/lib/bytes";
 
 test("returns bytes from S3 object", async () => {

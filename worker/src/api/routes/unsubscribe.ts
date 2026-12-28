@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../app";
 import * as q from "../../db/queries";
 import { signAction } from "../../email/action";
-import { timingSafeEqual } from "../../lib/auth";
+import { timingSafeEqual } from "../../lib/auth/auth";
 import { escapeHtml } from "../../lib/html";
 
 // RFC 8058 one-click unsubscribe.

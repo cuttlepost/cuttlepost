@@ -1,11 +1,11 @@
 import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { getMailOutbound } from "../src/lib/mail";
-import { MailPermanentError, MailTransientError } from "../src/lib/mail-errors";
+import { getMailOutbound } from "../src/lib/mail/mail";
+import { MailPermanentError, MailTransientError } from "../src/lib/mail/mail-errors";
 import { encryptDestination } from "../src/lib/crypto";
 import { getEnvWithOverride } from "../src/lib/settings";
 import { createApp } from "../src/api/app";
-import { signFreshAuth, signSession } from "../src/lib/auth";
+import { signFreshAuth, signSession } from "../src/lib/auth/auth";
 
 const message = { from: "Alias <alias@example.com>", to: "person@example.net", rawBase64: "VGVzdA==" };
 // Refused means nothing was sent, so a retry is safe at once. Otherwise the

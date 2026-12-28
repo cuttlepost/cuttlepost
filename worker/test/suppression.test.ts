@@ -15,7 +15,7 @@
 import { env } from "cloudflare:test";
 import { beforeEach, expect, test } from "vitest";
 import { createApp } from "../src/api/app";
-import { signSession } from "../src/lib/auth";
+import { signSession } from "../src/lib/auth/auth";
 import { encryptDestination, hashDestination } from "../src/lib/crypto";
 import { makeSignedSnsBody } from "./sns-signature";
 

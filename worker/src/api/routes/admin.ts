@@ -1,17 +1,17 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../app";
 import { getMailDnsTargets, getMainGlobalDomain, mxRecordAccepted, spfRecordHasMechanism } from "../../lib/settings";
-import { getMailOutbound, type MailOutbound, type OutboundMessage } from "../../lib/mail";
+import { getMailOutbound, type MailOutbound, type OutboundMessage } from "../../lib/mail/mail";
 import { normalizeDomain, normalizeEmail } from "./admin/helpers";
 import { registerAdminInviteRoutes } from "./admin/invites";
 import { registerAdminDoctorRoutes } from "./admin/doctor";
 import { registerAdminSettingsRoutes } from "./admin/settings";
 import { registerAdminSuppressionRoutes } from "./admin/suppressions";
 import { freshAuthRequired, hasFreshAuth } from "../auth-helpers";
-import { generateRecoveryToken, recoveryDigest } from "../../lib/recovery-auth";
-import { canonicalUrl, getRpFromOrigin } from "../../lib/webauthn";
+import { generateRecoveryToken, recoveryDigest } from "../../lib/auth/recovery-auth";
+import { canonicalUrl, getRpFromOrigin } from "../../lib/auth/webauthn";
 import { mailActivityByUser } from "../../db/abuse";
-import { buildRecoveryEmail } from "../../lib/emails";
+import { buildRecoveryEmail } from "../../lib/mail/emails";
 
 const NOT_CONFIGURED: Partial<Record<MailOutbound["provider"], string>> = {
   ses: "SES is not configured",
@@ -335,7 +335,7 @@ export function adminRoutes() {
     }
 
     const mainGlobalDomain = await getMainGlobalDomain(db, c.env) || "example.com";
-    const { buildRecoveryEmail, buildMfaEmail, buildNotificationEmail } = await import("../../lib/emails");
+    const { buildRecoveryEmail, buildMfaEmail, buildNotificationEmail } = await import("../../lib/mail/emails");
     let rawBase64: string;
     let fromAddr = `HideMyEmail <noreply@${mainGlobalDomain}>`;
     if (emailType === "recovery") {

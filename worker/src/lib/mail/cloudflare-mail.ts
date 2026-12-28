@@ -1,5 +1,5 @@
 import { extractEmailAddress } from "./address";
-import { utf8 } from "./bytes";
+import { utf8 } from "../bytes";
 import { MailPermanentError, MailTransientError } from "./mail-errors";
 import { parseMime, type Header } from "./mime";
 
