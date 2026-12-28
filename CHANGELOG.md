@@ -39,6 +39,8 @@ forwarded to you.
 
 ### Website and Dependencies
 
+- The website and docs moved to [www.hidemyemail.dev](https://www.hidemyemail.dev/).
+  Old links redirect there.
 - The landing page is tidier and lists PGP encryption.
 - Hono, Nodemailer, the mail parser and the build tools are updated.
 
