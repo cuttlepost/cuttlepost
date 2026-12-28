@@ -1,76 +1,106 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Check, Mail, Pencil, Trash2, X } from "lucide-react";
 import type { Alias } from "../api";
 import { useAuth } from "../auth";
-import { useAliases, useCreateAlias, useDeleteAlias, usePatchAlias } from "../queries/aliases";
+import { AliasCreator } from "../components/AliasCreator";
+import { FirstRunChecklist, firstRunSteps } from "../components/FirstRunChecklist";
+import { NewAlias } from "../components/NewAlias";
+import { domainFallbackInbox, usableDomains } from "../lib/aliases";
+import { dismissChecklist, isChecklistDismissed } from "../lib/browser-state";
+import { friendlyError } from "../lib/errors";
+import { useDestinations } from "../lib/useDestinations";
+import { usePolling } from "../lib/usePolling";
 import { useAliasResources } from "../queries/aliasResources";
-import { useToast, CopyButton, Switch, ConfirmDialog, TableSkeleton, EmptyState } from "../ui";
-import { Mail, Trash2, Pencil, Check, X } from "lucide-react";
+import { useAliases, useDeleteAlias, usePatchAlias } from "../queries/aliases";
+import { ConfirmDialog, CopyButton, EmptyState, MaskedEmail, Notice, Switch, TableSkeleton, useToast } from "../ui";
 
-interface DeleteTarget { id: number; full_address: string }
+/** The list endpoint returns at most this many, newest first. */
+const LIST_LIMIT = 500;
+const GRACE_MS = 3600_000;
 
-export function Aliases() {
+
+interface Props {
+  isAdmin: boolean;
+  onNavigate: (tab: "admin" | "destinations") => void;
+}
+
+function matches(alias: Alias, query: string): boolean {
+  return [alias.full_address, alias.label, alias.destination].some(v => v?.toLowerCase().includes(query));
+}
+
+export function Aliases({ isAdmin, onNavigate }: Props) {
   const { toast } = useToast();
   const { accountId } = useAuth();
-  const [q, setQ] = useState("");
-  const [form, setForm] = useState({ domain_id: 0, local_part: "", destination: "", label: "" });
-  const [togglingId, setTogglingId] = useState<number | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
-
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [editLabelValue, setEditLabelValue] = useState("");
-  const [editDestValue, setEditDestValue] = useState("");
-  const [savingId, setSavingId] = useState<number | null>(null);
-
-  const aliasesQuery = useAliases(accountId, q);
-  const allAliasesQuery = useAliases(accountId, "");
+  const { destinations, failed: inboxesFailed, undeliverable, refresh: refreshInboxes, add, remove } = useDestinations();
+  const aliasesQuery = useAliases(accountId, "");
   const resourcesQuery = useAliasResources(accountId);
-  const createMutation = useCreateAlias(accountId);
   const patchMutation = usePatchAlias(accountId);
   const deleteMutation = useDeleteAlias(accountId);
-  const rows = aliasesQuery.data ?? [];
-  const aliasCount = allAliasesQuery.data?.length ?? 0;
-  const domains = (resourcesQuery.data?.domains ?? []).filter(d => d.is_global === 0 || (d.active === 1 && d.verified_at !== null));
-  const destinations = (resourcesQuery.data?.destinations ?? []).filter(d => d.verified_at !== null);
-  const maxTotalAliases = resourcesQuery.data?.config.max_total_aliases ?? -1;
-  const aliasQuotaBufferEnabled = resourcesQuery.data?.config.alias_quota_buffer_enabled ?? true;
-  const loading = aliasesQuery.isPending;
-  const submitting = createMutation.isPending;
+  const rows = aliasesQuery.data ?? null;
+  const resources = resourcesQuery.data ?? null;
+  const [query, setQuery] = useState("");
+  const [serverQuery, setServerQuery] = useState("");
+  const [created, setCreated] = useState<Alias | null>(null);
+  const [hidden, setHidden] = useState(false);
+  const dismissed = hidden || (accountId !== null && isChecklistDismissed(accountId));
 
+  const [togglingId, setTogglingId] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Alias | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editLabel, setEditLabel] = useState("");
+  const [editInbox, setEditInbox] = useState("");
+  const [savingId, setSavingId] = useState<number | null>(null);
+
+  // Filtering happens here so labels and inboxes are searchable too. Only a
+  // list too long to be complete also needs to ask the server.
+  const search = query.trim().toLowerCase();
+  const listIsPartial = (rows?.length ?? 0) >= LIST_LIMIT;
   useEffect(() => {
-    if (form.domain_id === 0 && domains[0]) setForm(value => ({ ...value, domain_id: domains[0].id }));
-  }, [domains, form.domain_id]);
+    if (!search || !listIsPartial) { setServerQuery(""); return; }
+    const timer = window.setTimeout(() => setServerQuery(search), 250);
+    return () => window.clearTimeout(timer);
+  }, [search, listIsPartial]);
+  const serverMatches = useAliases(serverQuery ? accountId : null, serverQuery).data;
 
-  useEffect(() => {
-    if (aliasesQuery.isError) toast("Failed to load aliases", "error");
-  }, [aliasesQuery.isError, toast]);
+  const visible = useMemo(() => {
+    const all = rows ?? [];
+    if (!search) return all;
+    const local = all.filter(a => matches(a, search));
+    const seen = new Set(local.map(a => a.id));
+    return [...local, ...(serverMatches ?? []).filter(a => !seen.has(a.id))];
+  }, [rows, search, serverMatches]);
 
-  const selectedDomain = domains.find(d => d.id === form.domain_id);
-  const isGlobal = selectedDomain?.is_global === 1;
-  const isAutoGenerated = isGlobal && selectedDomain?.allow_custom_aliases !== 1;
+  const loaded = rows !== null && resources !== null && destinations !== null;
+  const domains = usableDomains(resources?.domains ?? []);
+  const progress = loaded ? { isAdmin, domains, destinations, aliases: rows } : null;
+  const setupDone = progress ? firstRunSteps(progress).every(s => s.done) : null;
+  // Someone who was already set up when the page opened never sees the checklist.
+  const wasIncomplete = useRef(false);
+  if (setupDone === false) wasIncomplete.current = true;
+  const showChecklist = progress !== null && wasIncomplete.current && !dismissed;
 
-  async function create(e: React.FormEvent) {
-    e.preventDefault();
-    try {
-      await createMutation.mutateAsync({
-        domain_id: Number(form.domain_id),
-        local_part: isAutoGenerated ? "" : form.local_part,
-        destination: form.destination || undefined,
-        label: form.label || undefined,
-      });
-      setForm(f => ({ ...f, local_part: "", destination: "", label: "" }));
-      toast("Alias created", "success");
-    } catch (err: any) {
-      toast(err.message || "Failed to create alias", "error");
-    }
+  // Once there is an alias, watch for its first message so step four ticks itself.
+  usePolling(showChecklist && !setupDone && rows !== null && rows.length > 0, () => { void aliasesQuery.refetch(); }, 8000);
+
+  function hideChecklist() {
+    if (accountId !== null) dismissChecklist(accountId);
+    setHidden(true);
+  }
+
+  function aliasCreated(alias: Alias) {
+    const first = rows?.length === 0;
+    setQuery("");
+    // The checklist's next step already puts a first alias front and centre.
+    if (!(first && showChecklist)) setCreated(alias);
   }
 
   async function toggleActive(alias: Alias, value: boolean) {
     setTogglingId(alias.id);
     try {
       await patchMutation.mutateAsync({ id: alias.id, data: { active: value ? 1 : 0 } });
-      toast(`${alias.local_part} ${value ? "activated" : "deactivated"}`, "success");
-    } catch {
-      toast("Failed to update alias", "error");
+      toast(value ? `${alias.full_address} is on again` : `${alias.full_address} is off. Mail to it won't reach you.`, "success");
+    } catch (err) {
+      toast(friendlyError(err, "Couldn't change that alias. Try again in a moment."), "error");
     } finally {
       setTogglingId(null);
     }
@@ -82,345 +112,304 @@ export function Aliases() {
     setDeleteTarget(null);
     try {
       await deleteMutation.mutateAsync(target.id);
+      setCreated(prev => prev?.id === target.id ? null : prev);
       toast(`${target.full_address} deleted`, "success");
-    } catch (err: any) {
-      console.error("Failed to delete alias:", err);
-      toast("Failed to delete alias", "error");
+    } catch (err) {
+      toast(friendlyError(err, "Couldn't delete that alias. Try again in a moment."), "error");
     }
   }
 
   function startEdit(alias: Alias) {
     setEditingId(alias.id);
-    setEditLabelValue(alias.label || "");
-    setEditDestValue(alias.destination || "");
-  }
-
-  function cancelEdit() {
-    setEditingId(null);
+    setEditLabel(alias.label ?? "");
+    setEditInbox(alias.destination ?? "");
   }
 
   async function saveEdit(alias: Alias) {
-    const trimmedLabel = editLabelValue.trim();
-    const newLabel = trimmedLabel === "" ? null : trimmedLabel;
-    const newDest = editDestValue === "" ? null : editDestValue;
-    if (newLabel === alias.label && newDest === alias.destination) {
-      cancelEdit();
-      return;
-    }
+    const label = editLabel.trim() || null;
+    const destination = editInbox || null;
+    const patch: Record<string, unknown> = {};
+    if (label !== alias.label) patch.label = label;
+    if (destination !== alias.destination) patch.destination = destination;
+    if (Object.keys(patch).length === 0) { setEditingId(null); return; }
 
     setSavingId(alias.id);
     try {
-      const patch: Record<string, unknown> = {};
-      if (newLabel !== alias.label) patch.label = newLabel;
-      if (newDest !== alias.destination) patch.destination = newDest;
       await patchMutation.mutateAsync({ id: alias.id, data: patch });
+      setEditingId(null);
       toast("Alias updated", "success");
-    } catch (err: any) {
-      toast(err.message || "Failed to update alias", "error");
+    } catch (err) {
+      toast(friendlyError(err, "Couldn't save that change. Try again in a moment."), "error");
     } finally {
       setSavingId(null);
-      cancelEdit();
     }
   }
 
-  const isOverQuota = maxTotalAliases >= 0 && aliasCount > maxTotalAliases;
-  const hardLimit = maxTotalAliases >= 0 ? maxTotalAliases + (aliasQuotaBufferEnabled ? 1 : 0) : -1;
-  const isAtHardLimit = hardLimit >= 0 && aliasCount >= hardLimit;
+  const header = (
+    <div className="page-header">
+      <div className="page-title-row"><h1 className="page-title">Aliases</h1></div>
+      <p className="page-subtitle">Addresses you can give out instead of your real one. Mail to them is forwarded to your inbox.</p>
+    </div>
+  );
+
+  if (!loaded) {
+    return (
+      <div>
+        {header}
+        {aliasesQuery.isError || resourcesQuery.isError || inboxesFailed ? (
+          <Notice
+            tone="danger"
+            title="Couldn't load your aliases"
+            action={<button type="button" className="btn btn-primary" onClick={() => { void aliasesQuery.refetch(); void resourcesQuery.refetch(); void refreshInboxes(); }}>Try again</button>}
+          >
+            Check your connection, then try again.
+          </Notice>
+        ) : (
+          <div className="table-wrap" role="status" aria-label="Loading aliases">
+            <table className="dossier"><TableSkeleton cols={4} rows={5} /></table>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const { domains: allDomains, config } = resources;
+  const limit = config.max_total_aliases;
+  const buffer = config.alias_quota_buffer_enabled;
+  const confirmed = destinations.filter(d => d.verified_at !== null);
+  const domainOf = (alias: Alias) => allDomains.find(d => d.id === alias.domain_id);
+  const atLimit = limit >= 0 && rows.length >= limit;
+  const overLimit = limit >= 0 && rows.length > limit;
+  const catchAllBlocked = limit >= 0 && rows.length >= limit + (buffer ? 1 : 0);
+  // The checklist holds its own creator until the first alias exists.
+  const creatorInChecklist = showChecklist && rows.length === 0;
 
   return (
     <div>
-      {/* Page header */}
-      <div className="page-header">
-        <div className="page-title-row">
-          <h1 className="page-title">Aliases</h1>
-        </div>
-        <p className="page-subtitle">
-          Email aliases — forward, reply, and block senders without exposing your real inbox.
-        </p>
-      </div>
+      {header}
 
-      {(aliasesQuery.isError || allAliasesQuery.isError || resourcesQuery.isError) && <div className="banner danger" role="alert">
-        <p>Could not load aliases or creation options. Check your connection and try again.</p>
-        <button className="btn btn-outline" type="button" onClick={() => {
-          void aliasesQuery.refetch();
-          if (q) void allAliasesQuery.refetch();
-          void resourcesQuery.refetch();
-        }}>Retry loading</button>
-      </div>}
-
-      {isOverQuota && (
-        <div className="stagger-1" style={{ marginBottom: "24px" }}>
-          <div className="banner danger" style={{ borderRadius: "8px", padding: "16px", backgroundColor: "rgba(255, 60, 60, 0.1)", border: "1px solid rgba(255, 60, 60, 0.2)", color: "#ff8b8b" }}>
-            <strong style={{ fontSize: "16px", fontWeight: "600", display: "block", marginBottom: "4px" }}>Quota Exceeded ({aliasCount} / {maxTotalAliases})</strong>
-            <p style={{ margin: "0", fontSize: "14px", lineHeight: "1.5" }}>
-              {isAtHardLimit 
-                ? `You have reached your absolute hard limit of ${hardLimit} aliases. No new catch-all emails can be received until you delete some aliases.` 
-                : `You are over your alias limit. New catch-all aliases have a 1-hour grace period before inbound emails are blocked. Delete old aliases to continue.`}
-            </p>
-          </div>
+      {showChecklist && progress && (
+        <div className="stagger-1 card-form-gap">
+          <FirstRunChecklist
+            {...progress}
+            mainGlobalDomain={config.main_global_domain}
+            undeliverable={undeliverable}
+            onAddInbox={add}
+            onRemoveInbox={remove}
+            onAliasCreated={aliasCreated}
+            onOpenAdmin={() => onNavigate("admin")}
+            onDismiss={hideChecklist}
+          />
         </div>
       )}
 
-      {/* Reply hint callout */}
-      <details className="callout help-callout stagger-1 card-form-gap">
-        <summary>How replies work</summary>
-        <div>
-        When mail is forwarded, the{" "}
-        <code>Reply-To</code>{" "}
-        header is set to a unique reverse-alias:{" "}
-        <code>
-          alias+sender=domain@yourdomain
-        </code>
-        . Replying from your real inbox routes through the configured mail provider and arrives as the alias. The sender
-        never sees your real address.
+      {overLimit && (
+        <div className="card-form-gap">
+          <Notice tone="danger" title={`You have ${rows.length} aliases, and your limit is ${limit}`}>
+            {catchAllBlocked
+              ? "Mail to addresses you haven't used before is being dropped. Delete aliases you no longer need to fix this."
+              : "Aliases created automatically by incoming mail stop working after one hour. Delete ones you no longer need to fix this."}
+          </Notice>
         </div>
-      </details>
+      )}
 
-      {/* Create alias form */}
-      <div className="card stagger-2 card-form-gap">
-        <div className="card-header">
-          <span className="card-title">New Alias {maxTotalAliases >= 0 ? `(${aliasCount} / ${maxTotalAliases} used)` : `(${aliasCount} used)`}</span>
-        </div>
-        <form onSubmit={create}>
-          <div className="form-strip">
-            <div className="field form-field-sm">
-              <label className="field-label" htmlFor="al-domain">Domain</label>
-              <select
-                id="al-domain"
-                className="input input-mono"
-                value={form.domain_id}
-                onChange={e => setForm(f => ({ ...f, domain_id: Number(e.target.value) }))}
-                disabled={submitting}
-              >
-                {domains.map(d => <option key={d.id} value={d.id}>@{d.domain}</option>)}
-              </select>
-            </div>
-            <div className="field form-field-md">
-              <label className="field-label" htmlFor="al-local">Local part</label>
-              <input
-                id="al-local"
-                className="input input-mono"
-                type="text"
-                placeholder={isAutoGenerated ? "<auto-generated>" : "shopping"}
-                value={isAutoGenerated ? "" : form.local_part}
-                onChange={e => setForm(f => ({ ...f, local_part: e.target.value }))}
-                required={!isAutoGenerated}
-                disabled={submitting || isAutoGenerated}
-                title={isAutoGenerated ? "Global domains automatically generate random alias names" : ""}
-              />
-            </div>
-            <div className="field grow">
-              <label className="field-label" htmlFor="al-dest">Destination (optional)</label>
-              <select
-                id="al-dest"
-                className="input input-mono"
-                value={form.destination}
-                onChange={e => setForm(f => ({ ...f, destination: e.target.value }))}
-                disabled={submitting || destinations.length === 0}
-              >
-                <option value="">{isGlobal ? "-- Global Default --" : "-- Domain Default --"}</option>
-                {destinations.map(d => <option key={d.id} value={d.email}>{d.email}</option>)}
-              </select>
-            </div>
-            <div className="field form-field-sm">
-              <label className="field-label" htmlFor="al-label">Label</label>
-              <input
-                id="al-label"
-                className="input"
-                type="text"
-                placeholder="e.g. Amazon"
-                value={form.label}
-                onChange={e => setForm(f => ({ ...f, label: e.target.value }))}
-                disabled={submitting}
-              />
-            </div>
-            <button className="btn btn-primary form-submit" type="submit" disabled={submitting || !resourcesQuery.isSuccess || !selectedDomain || (!isAutoGenerated && !form.local_part)}>
-              {submitting ? "Creating…" : "Create"}
-            </button>
+      {created && (
+        <div className="card-form-gap"><NewAlias alias={created} onDismiss={() => setCreated(null)} /></div>
+      )}
+
+      {!creatorInChecklist && (
+        <div className="card stagger-2 card-form-gap">
+          <div className="card-header">
+            <h2 className="card-title">New alias</h2>
+            {limit >= 0 && <span className="muted-copy-sm">{listIsPartial ? `${LIST_LIMIT}+` : rows.length} of {limit} used</span>}
           </div>
-          {resourcesQuery.isSuccess && destinations.length === 0 && (
-            <div className="form-help">
-              You must verify a destination email on the Destinations tab before creating custom aliases.
-            </div>
-          )}
-        </form>
-      </div>
-
-      {/* Search */}
-      <div className="stagger-3 table-toolbar">
-        <input
-          aria-label="Search aliases"
-          className="input table-search"
-          type="search"
-          placeholder="Search aliases, labels, destinations…"
-          value={q}
-          onChange={e => setQ(e.target.value)}
-        />
-      </div>
-
-      {/* Aliases table */}
-      <div className="stagger-4">
-        <div className="table-wrap table-wrap-stack">
-          <table className="dossier dossier-stack">
-            <thead>
-              <tr>
-                <th>Alias</th>
-                <th>Destination</th>
-                <th>Fwd</th>
-                <th>Reply</th>
-                <th>Blocked</th>
-                <th>Source</th>
-                <th>Active</th>
-                <th></th>
-              </tr>
-            </thead>
-            {loading ? (
-              <TableSkeleton cols={8} rows={6} />
+          {domains.length === 0 ? (
+            isAdmin ? (
+              <Notice
+                title="Add a domain first"
+                action={<button type="button" className="btn btn-primary" onClick={() => onNavigate("admin")}>Open Admin</button>}
+              >
+                Aliases need a domain you own. Add one in Admin under Domains, then follow the DNS steps shown there.
+              </Notice>
             ) : (
+              <Notice title="No domain available yet">
+                This server doesn't have a domain for aliases, so you can't create one right now. Whoever runs it needs to add one first.
+              </Notice>
+            )
+          ) : confirmed.length === 0 ? (
+            <Notice
+              title="Confirm an inbox first"
+              action={<button type="button" className="btn btn-primary" onClick={() => onNavigate("destinations")}>Go to Destinations</button>}
+            >
+              Aliases need somewhere to deliver mail. Add your email address and click the link we send you.
+            </Notice>
+          ) : atLimit ? (
+            <Notice title={`You've used all ${limit} of your aliases`}>
+              Delete one you no longer need to make room for a new one.
+            </Notice>
+          ) : (
+            <AliasCreator domains={domains} destinations={confirmed} mainGlobalDomain={config.main_global_domain} onCreated={aliasCreated} />
+          )}
+        </div>
+      )}
+
+      {rows.length > 0 && (
+        <>
+          <div className="stagger-3 table-toolbar">
+            <input
+              aria-label="Search aliases"
+              className="input table-search"
+              type="search"
+              placeholder="Search by name, label or inbox"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+            />
+          </div>
+
+          <div className="stagger-4 table-wrap table-wrap-stack card-form-gap">
+            <table className="dossier dossier-stack alias-table">
+              <thead>
+                <tr>
+                  <th scope="col">Alias</th>
+                  <th scope="col">Forwards to</th>
+                  <th scope="col">Forwarded</th>
+                  <th scope="col">Replies</th>
+                  <th scope="col">Blocked</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">On</th>
+                  <th scope="col"><span className="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
               <tbody>
-                {rows.map(a => (
-                  <tr key={a.id} style={a.source === "auto_over_quota" ? { backgroundColor: "rgba(255, 60, 60, 0.06)", boxShadow: "inset 0 0 0 1px rgba(255, 60, 60, 0.15)" } : {}}>
-                    <td data-label="Alias">
-                      <div className="addr-cell addr-stack">
-                        {editingId === a.id ? (
-                          <div className="addr-cell" style={{ width: "100%" }}>
+                {visible.map(a => {
+                  const editing = editingId === a.id;
+                  const saving = savingId === a.id;
+                  const fallback = domainFallbackInbox(domainOf(a), destinations);
+                  const inbox = a.destination ?? fallback;
+                  return (
+                    <tr key={a.id} className={a.active ? undefined : "row-off"}>
+                      <td data-label="Alias">
+                        <div className="addr-cell addr-stack">
+                          {editing ? (
                             <input
                               type="text"
                               className="input"
-                              value={editLabelValue}
-                              onChange={e => setEditLabelValue(e.target.value)}
+                              aria-label={`Label for ${a.full_address}`}
+                              value={editLabel}
+                              onChange={e => setEditLabel(e.target.value)}
                               onKeyDown={e => {
-                                if (e.key === "Enter") saveEdit(a);
-                                else if (e.key === "Escape") cancelEdit();
+                                if (e.key === "Enter") void saveEdit(a);
+                                else if (e.key === "Escape") setEditingId(null);
                               }}
                               placeholder="Label"
-                              disabled={savingId === a.id}
+                              disabled={saving}
+                              maxLength={100}
                               autoFocus
                             />
-                          </div>
-                        ) : (
+                          ) : a.label && (
+                            <span className="alias-label">{a.label}</span>
+                          )}
                           <div className="addr-cell">
-                            <span style={{ fontWeight: 500, color: "var(--text-primary)" }}>{a.label || a.local_part}</span>
+                            <span className="addr-mono" title={a.full_address}>{a.full_address}</span>
+                            <CopyButton text={a.full_address} />
                           </div>
-                        )}
-                        <div className="addr-cell" style={editingId === a.id ? { marginTop: "4px" } : {}}>
-                          <span className="addr-mono row-note" style={{ margin: 0 }}>{a.full_address}</span>
-                          <CopyButton text={a.full_address} />
                         </div>
-                      </div>
-                    </td>
-                    <td data-label="Destination">
-                      {editingId === a.id ? (
-                        <select
-                          className="input"
-                          value={editDestValue}
-                          onChange={e => setEditDestValue(e.target.value)}
-                          disabled={savingId === a.id}
-                        >
-                          <option value="">{domains.find(d => d.id === a.domain_id)?.is_global === 1 ? "-- Global Default --" : "-- Domain Default --"}</option>
-                          {destinations.map(d => (
-                            <option key={d.id} value={d.email}>{d.email}</option>
-                          ))}
-                        </select>
-                      ) : a.destination ? (
-                        <div className="addr-cell">
-                          <span
-                            className="addr-mono redact redacted-token redacted-token-sm"
-                            title={a.destination}
-                          >
-                            {a.destination}
-                          </span>
-                          <CopyButton text={a.destination} />
-                        </div>
-                      ) : (
-                        <span className="row-note muted-italic">
-                          {domains.find(d => d.id === a.domain_id)?.is_global === 1 ? "global default" : "domain default"}
-                        </span>
-                      )}
-                    </td>
-                    <td data-label="Fwd"><span className="badge-count">{a.fwd_count}</span></td>
-                    <td data-label="Reply"><span className="badge-count">{a.reply_count}</span></td>
-                    <td data-label="Blocked">
-                      <span className="badge-count" style={a.blocked_count > 0 ? { color: "var(--red)", background: "var(--red-dim)" } : {}}>
-                        {a.blocked_count}
-                      </span>
-                    </td>
-                    <td data-label="Source">
-                      {a.source === "auto_over_quota" ? (
-                        <span className="badge" style={{ backgroundColor: "rgba(255, 60, 60, 0.15)", color: "#ff8b8b", border: "1px solid rgba(255, 60, 60, 0.3)" }}>
-                          {Date.now() - a.created_at > 3600000 ? "Blocked (Grace Expired)" : "Over Quota (1hr Grace)"}
-                        </span>
-                      ) : a.muted_until && a.muted_until > Date.now() ? (
-                        <span className="badge badge-amber" title={`Muted until ${new Date(a.muted_until).toLocaleString()}`}>
-                          Muted
-                        </span>
-                      ) : (
-                        <span className={`badge badge-${a.source === "manual" ? "amber" : "muted"}`}>
-                          {a.source}
-                        </span>
-                      )}
-                    </td>
-                    <td data-label="Active">
-                      <Switch
-                        checked={!!a.active}
-                        onChange={v => toggleActive(a, v)}
-                        disabled={togglingId === a.id}
-                        label={a.active ? "Active" : "Inactive"}
-                      />
-                    </td>
-                    <td>
-                      <div className="addr-cell">
-                        {editingId === a.id ? (
-                          <>
-                            <button className="btn-icon" onClick={() => saveEdit(a)} disabled={savingId === a.id} title="Save changes">
-                              <Check size={16} />
-                            </button>
-                            <button className="btn-icon" onClick={cancelEdit} disabled={savingId === a.id} title="Cancel">
-                              <X size={16} />
-                            </button>
-                          </>
+                      </td>
+                      <td data-label="Forwards to">
+                        {editing ? (
+                          <select className="input" aria-label={`Inbox for ${a.full_address}`} value={editInbox} onChange={e => setEditInbox(e.target.value)} disabled={saving}>
+                            {(fallback || !a.destination) && <option value="">{fallback ? `Default (${fallback})` : "No inbox (mail is discarded)"}</option>}
+                            {confirmed.map(d => <option key={d.id} value={d.email}>{d.email}</option>)}
+                          </select>
+                        ) : inbox ? (
+                          <MaskedEmail email={inbox} />
                         ) : (
-                          <>
-                            <button className="btn-icon" onClick={() => startEdit(a)} title="Edit alias">
-                              <Pencil size={16} />
-                            </button>
-                            <button
-                              className="btn-icon danger"
-                              type="button"
-                              onClick={() => setDeleteTarget({ id: a.id, full_address: a.full_address })}
-                              title="Delete alias"
-                            >
-                              <Trash2 size={16} />
-                            </button>
-                          </>
+                          <span className="badge badge-red" title="Edit this alias to choose an inbox">No inbox, mail is discarded</span>
                         )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td data-label="Forwarded"><span className="badge-count">{a.fwd_count}</span></td>
+                      <td data-label="Replies"><span className="badge-count">{a.reply_count}</span></td>
+                      <td data-label="Blocked"><span className={`badge-count${a.blocked_count > 0 ? " metric-block" : ""}`}>{a.blocked_count}</span></td>
+                      <td data-label="Status"><AliasStatus alias={a} /></td>
+                      <td data-label="On">
+                        <Switch
+                          checked={!!a.active}
+                          onChange={v => void toggleActive(a, v)}
+                          disabled={togglingId === a.id}
+                          label={`Forward mail for ${a.full_address}`}
+                        />
+                      </td>
+                      <td>
+                        <div className="addr-cell">
+                          {editing ? (
+                            <>
+                              <button type="button" className="btn-icon" onClick={() => void saveEdit(a)} disabled={saving} title="Save" aria-label="Save changes"><Check size={16} /></button>
+                              <button type="button" className="btn-icon" onClick={() => setEditingId(null)} disabled={saving} title="Cancel" aria-label="Cancel editing"><X size={16} /></button>
+                            </>
+                          ) : (
+                            <>
+                              <button type="button" className="btn-icon" onClick={() => startEdit(a)} title="Edit" aria-label={`Edit ${a.full_address}`}><Pencil size={16} /></button>
+                              <button type="button" className="btn-icon danger" onClick={() => setDeleteTarget(a)} title="Delete" aria-label={`Delete ${a.full_address}`}><Trash2 size={16} /></button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
+            </table>
+            {visible.length === 0 && (
+              <EmptyState
+                icon={<Mail size={40} />}
+                title="Nothing matches that search"
+                action={<button type="button" className="btn btn-soft" onClick={() => setQuery("")}>Clear search</button>}
+              />
             )}
-          </table>
-          {!loading && !aliasesQuery.isError && rows.length === 0 && (
-            <EmptyState
-              icon={<Mail size={40} />}
-              title={q ? "No aliases match your search" : "No aliases yet"}
-              body={q ? "Try a different search term." : "Create an alias above, or send mail to any address at your domain — it auto-creates."}
-            />
-          )}
-        </div>
-      </div>
+          </div>
 
-      {/* Confirm delete dialog */}
+          <details className="callout help-callout">
+            <summary>How do replies work?</summary>
+            <div>
+              Press Reply in your normal inbox, as usual. Your answer is sent from the alias, and your real address is taken out of its headers. Check your signature and any quoted text, because the message itself isn't changed. Use Reply, not Reply All.
+              Forwarded mail carries a special reply address that makes this work, so leave the “To” field as it is.
+            </div>
+          </details>
+        </>
+      )}
+
+      {rows.length === 0 && !creatorInChecklist && domains.length > 0 && confirmed.length > 0 && (
+        <EmptyState
+          icon={<Mail size={40} />}
+          title="No aliases yet"
+          body="Create one above and use it the next time a site asks for your email."
+        />
+      )}
+
       {deleteTarget && (
         <ConfirmDialog
-          title="Delete alias"
-          body={`Permanently delete ${deleteTarget.full_address}? Forwarding to this address will stop immediately.`}
+          title="Delete this alias?"
+          body={`Mail to ${deleteTarget.full_address} will stop reaching you, and its history is removed. To pause it instead, switch it off.`}
           confirmLabel="Delete alias"
-          onConfirm={confirmDelete}
+          onConfirm={() => void confirmDelete()}
           onCancel={() => setDeleteTarget(null)}
         />
       )}
     </div>
   );
+}
+
+function AliasStatus({ alias }: { alias: Alias }) {
+  if (alias.source === "auto_over_quota") {
+    return Date.now() - alias.created_at > GRACE_MS
+      ? <span className="badge badge-red" title="Created while you were over your alias limit">Over limit, not forwarding</span>
+      : <span className="badge badge-red" title="Created while you were over your alias limit">Over limit, stops within 1 hour</span>;
+  }
+  if (!alias.active) return <span className="badge badge-muted">Off</span>;
+  if (alias.muted_until && alias.muted_until > Date.now()) {
+    return <span className="badge badge-amber">Muted until {new Date(alias.muted_until).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</span>;
+  }
+  return alias.source === "auto"
+    ? <span className="badge badge-muted" title="Created automatically when mail arrived for it">Created by mail</span>
+    : <span className="badge badge-green">Active</span>;
 }

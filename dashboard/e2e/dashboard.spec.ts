@@ -43,12 +43,14 @@ async function mockApi(context: BrowserContext) {
       "/api/blocks": [],
       "/api/aliases": [{ id: 1, domain_id: 1, full_address: `account${account}@example.com`, local_part: `account${account}`, active: 1, label: "Shopping", destination: null, source: "dashboard", fwd_count: 3, reply_count: 1, blocked_count: 0, created_at: 1700000000000, last_seen_at: null, muted_until: null }],
       "/api/admin/users": { users: [
-        { id: 1, name: "Operator", created_at: 1700000000000, alias_count: 4, active: 1, forwarding: 1 },
-        { id: 12, name: "Camille", created_at: 1700000000000, alias_count: 2, active: 0, forwarding: 1 },
+        { id: 1, name: "Operator", created_at: 1700000000000, alias_count: 4, active: 1, forwarding: 1, forwards_24h: 3, replies_24h: 1, bounces_7d: 0, complaints_7d: 0 },
+        { id: 12, name: "Camille", created_at: 1700000000000, alias_count: 2, active: 0, forwarding: 1, forwards_24h: 3, replies_24h: 1, bounces_7d: 0, complaints_7d: 0 },
       ] }, "/api/admin/stats": { totals: { users: 2, aliases: 6, active: 5 } },
       "/api/admin/env": { vars: { SES_REGION: { value: "us-east-1", secret: false } }, secrets: {} },
       "/api/admin/settings": { settings },
       "/api/admin/mail-runtime": { available: true, receiving: "gateway", outbound: "smtp", hostname: "mail.example.com", queue: { inbound: 0, outbound: 0, failed: 0, oldestPendingAt: null }, scanners: { spam: false, virus: false }, dkim: [] },
+      "/api/admin/doctor": { checked_at: 1700000000000, checks: [{ id: "app-origin", title: "Dashboard address", group: "core", status: "ok", detail: "Set." }] },
+      "/api/admin/invites": { invites: [] },
       "/api/admin/suppressions": { suppressions: [], totals: {}, health: "healthy" },
       "/api/settings/mfa": { enabled: false, backupCodesRemaining: 0 },
       "/api/settings/passkeys": [], "/api/settings/api-keys": [],
@@ -63,9 +65,9 @@ async function mockApi(context: BrowserContext) {
 test("alias dialog stays centered, traps focus, and restores it", async ({ page, context }, info) => {
   await mockApi(context);
   await page.goto("/#aliases");
-  const trigger = page.getByTitle("Delete alias", { exact: true });
+  const trigger = page.getByRole("button", { name: "Delete account7@example.com" });
   await trigger.click();
-  const dialog = page.getByRole("alertdialog", { name: "Delete alias" });
+  const dialog = page.getByRole("alertdialog", { name: "Delete this alias?" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
   await page.keyboard.press("Tab");
@@ -88,9 +90,9 @@ test("a shared-cookie account change cannot retarget a stale tab mutation", asyn
   const other = await context.newPage();
   await other.goto("/#aliases");
   await expect(other.getByText("account8@example.com", { exact: true })).toBeVisible();
-  await page.getByTitle("Delete alias", { exact: true }).click();
+  await page.getByRole("button", { name: "Delete account7@example.com" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete alias" }).click();
-  await expect(page.getByText("Failed to delete alias", { exact: true })).toBeVisible();
+  await expect(page.getByText(/signed-in account changed|Couldn't delete that alias/)).toBeVisible();
   expect(state.deletes()).toBe(0);
 });
 
@@ -168,14 +170,13 @@ test("alias resource failure can be retried without creating against missing opt
   await page.setViewportSize({ width: 390, height: 900 });
   await page.route("**/api/domains", route => route.fulfill({ status: 503, json: { error: "Unavailable" } }));
   await page.goto("/#aliases");
-  await expect(page.getByRole("button", { name: "Retry loading" })).toBeVisible();
-  await page.getByLabel("Local part").fill("new-alias");
-  await expect(page.getByRole("button", { name: "Create", exact: true })).toBeDisabled();
+  await expect(page.getByText("Couldn't load your aliases", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create alias" })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("alias-options-error.png"), animations: "disabled" });
   await page.unroute("**/api/domains");
-  await page.getByRole("button", { name: "Retry loading" }).click();
-  await expect(page.getByRole("button", { name: "Retry loading" })).toBeHidden();
-  await expect(page.getByRole("button", { name: "Create", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Couldn't load your aliases", { exact: true })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Create alias" })).toBeEnabled();
 });
 
 for (const width of [390, 768, 1280]) {

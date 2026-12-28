@@ -9,8 +9,8 @@ export function useAliasResources(accountId: number | null) {
   return useQuery({
     queryKey: aliasResourceKeys.account(accountId ?? 0),
     queryFn: async () => {
-      const [domains, destinations, config] = await Promise.all([api.domains(), api.destinations(), api.config()]);
-      return { domains, destinations, config };
+      const [domains, config] = await Promise.all([api.domains(), api.config()]);
+      return { domains, config };
     },
     enabled: accountId !== null,
   });

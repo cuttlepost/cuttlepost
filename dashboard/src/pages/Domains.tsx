@@ -1,79 +1,79 @@
 import { useEffect, useState } from "react";
-import { api, type Domain, type Destination } from "../api";
-import { useToast, CopyButton, ConfirmDialog, TableSkeleton, EmptyState } from "../ui";
-import { Globe, Trash2, Pencil, Check, X } from "lucide-react";
+import { Check, Globe, Pencil, Trash2, X } from "lucide-react";
+import { api, type Destination, type Domain } from "../api";
+import { formatDate, verifiedDefault } from "../lib/aliases";
+import { friendlyError } from "../lib/errors";
+import { ConfirmDialog, CopyButton, EmptyState, MaskedEmail, Notice, TableSkeleton, useToast } from "../ui";
 
-export function Domains({ onNavigateDestinations }: { onNavigateDestinations: () => void }) {
+interface Props {
+  isAdmin: boolean;
+  onNavigate: (tab: "admin" | "aliases" | "destinations") => void;
+}
+
+export function Domains({ isAdmin, onNavigate }: Props) {
   const { toast } = useToast();
   const [rows, setRows] = useState<Domain[]>([]);
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({ prefix: "", default_destination: "", base_domain_id: 0 });
+  const [failed, setFailed] = useState(false);
+  const [form, setForm] = useState({ prefix: "", default_destination: "global", base_domain_id: 0 });
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
   const [maxSubdomains, setMaxSubdomains] = useState(-1);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editDest, setEditDest] = useState("global");
   const [savingId, setSavingId] = useState<number | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<{ id: number; domain: string } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Domain | null>(null);
   const [inheritedCatchAll, setInheritedCatchAll] = useState(false);
   const [inheritedInlineActions, setInheritedInlineActions] = useState(false);
 
   async function load() {
     setLoading(true);
+    setFailed(false);
     try {
-      const [doms, dests, conf] = await Promise.all([
+      const [doms, dests, conf, prefs] = await Promise.all([
         api.domains(),
         api.destinations(),
         api.config(),
+        api.preferences().catch(() => null),
       ]);
       setRows(doms);
-      const allowedBaseDomains = doms.filter(d => d.is_global === 1 && d.active === 1 && d.verified_at !== null && d.allow_subdomain_aliases === 1);
-      const validDests = dests.filter(d => d.verified_at !== null);
-      setDestinations(validDests);
-      
-      setForm(f => ({
-        ...f,
-        default_destination: f.default_destination || "global",
-        base_domain_id: allowedBaseDomains.some(d => d.id === f.base_domain_id) ? f.base_domain_id : (allowedBaseDomains[0]?.id ?? 0),
-      }));
-      
+      setDestinations(dests.filter(d => d.verified_at !== null));
       setMaxSubdomains(conf.max_subdomains);
       setInheritedCatchAll(conf.catch_all_auto_create);
-      setInheritedInlineActions(conf.inline_actions_default_enabled);
+      // The account preference sits between the subdomain and the server default.
+      setInheritedInlineActions(prefs?.inline_actions_pref ? prefs.inline_actions_pref === "on" : conf.inline_actions_default_enabled);
     } catch {
-      toast("Failed to load domains", "error");
+      setFailed(true);
     } finally {
       setLoading(false);
     }
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void load(); }, []);
 
-  const myDomainsCount = rows.filter(d => d.is_global === 0).length;
-  const allowedBaseDomains = rows.filter(d => d.is_global === 1 && d.active === 1 && d.verified_at !== null && d.allow_subdomain_aliases === 1);
+  const mine = rows.filter(d => d.is_global === 0);
+  const baseDomains = rows.filter(d => d.is_global === 1 && d.active === 1 && d.verified_at !== null && d.allow_subdomain_aliases === 1);
+  const base = baseDomains.find(d => d.id === form.base_domain_id) ?? baseDomains[0];
+  const defaultInbox = verifiedDefault(destinations)?.email;
+  const defaultLabel = defaultInbox ? `Default inbox (${defaultInbox})` : "Default inbox (none set)";
+  const atLimit = maxSubdomains >= 0 && mine.length >= maxSubdomains;
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
+    if (!base) return;
     setSubmitting(true);
+    setFormError("");
     try {
-      await api.createDomain(form.prefix, form.default_destination, form.base_domain_id || undefined);
+      const { domain } = await api.createDomain(form.prefix, form.default_destination, base.id);
       setForm(f => ({ ...f, prefix: "", default_destination: "global" }));
       await load();
-      toast(`Subdomain created`, "success");
-    } catch (err: any) {
-      toast(err.message || "Failed to add domain", "error");
+      toast(`${domain} is ready`, "success");
+    } catch (err) {
+      setFormError(friendlyError(err, "Couldn't add that subdomain. Try again in a moment."));
     } finally {
       setSubmitting(false);
     }
-  }
-
-  function startEdit(d: Domain) {
-    setEditingId(d.id);
-    setEditDest(d.default_destination || "global");
-  }
-
-  function cancelEdit() {
-    setEditingId(null);
   }
 
   async function saveEdit(id: number) {
@@ -82,9 +82,9 @@ export function Domains({ onNavigateDestinations }: { onNavigateDestinations: ()
       await api.updateDomainDestination(id, editDest);
       setEditingId(null);
       await load();
-      toast("Default destination updated", "success");
-    } catch (err: any) {
-      toast(err.message || "Failed to update destination", "error");
+      toast("Inbox updated", "success");
+    } catch (err) {
+      toast(friendlyError(err, "Couldn't change the inbox. Try again in a moment."), "error");
     } finally {
       setSavingId(null);
     }
@@ -97,9 +97,9 @@ export function Domains({ onNavigateDestinations }: { onNavigateDestinations: ()
     try {
       await api.deleteDomain(target.id);
       await load();
-      toast("Domain removed", "success");
-    } catch (err: any) {
-      toast(err.message || "Failed to remove domain", "error");
+      toast(`${target.domain} deleted`, "success");
+    } catch (err) {
+      toast(friendlyError(err, "Couldn't delete that subdomain. Try again in a moment."), "error");
     }
   }
 
@@ -109,242 +109,243 @@ export function Domains({ onNavigateDestinations }: { onNavigateDestinations: ()
     try {
       await api.patchDomain(id, data);
       toast("Subdomain updated", "success");
-    } catch (err: any) {
+    } catch (err) {
       setRows(prev);
-      toast(err.message || "Failed to update subdomain", "error");
+      toast(friendlyError(err, "Couldn't change that setting. Try again in a moment."), "error");
     }
+  }
+
+  function renderAddSection() {
+    if (baseDomains.length === 0) {
+      return isAdmin ? (
+        <Notice
+          title="No domain allows subdomains yet"
+          action={<button type="button" className="btn btn-primary" onClick={() => onNavigate("admin")}>Open Admin</button>}
+        >
+          In Admin under Domains, add and verify a domain, then turn on subdomain aliases for it.
+        </Notice>
+      ) : (
+        <Notice
+          title="Subdomains aren't available on this server"
+          action={<button type="button" className="btn btn-primary" onClick={() => onNavigate("aliases")}>Go to Aliases</button>}
+        >
+          Whoever runs it hasn't turned them on. You don't need one: aliases work without a subdomain.
+        </Notice>
+      );
+    }
+    if (destinations.length === 0) {
+      return (
+        <Notice
+          title="Confirm an inbox first"
+          action={<button type="button" className="btn btn-primary" onClick={() => onNavigate("destinations")}>Go to Destinations</button>}
+        >
+          A subdomain needs somewhere to deliver its mail. Add your email address and click the link we send you.
+        </Notice>
+      );
+    }
+    return (
+      <div className="card">
+        <div className="card-header">
+          <h2 className="card-title">Add a subdomain</h2>
+          {maxSubdomains >= 0 && <span className="muted-copy-sm">{mine.length} of {maxSubdomains} used</span>}
+        </div>
+        {atLimit ? (
+          <Notice title={`You've used all ${maxSubdomains} of your subdomains`}>Delete one you no longer need to make room for a new one.</Notice>
+        ) : (
+          <form onSubmit={create}>
+            <div className="form-strip">
+              <div className="field domain-builder-field">
+                <label className="field-label" htmlFor="dom-prefix">Your subdomain</label>
+                <div className="input-group domain-builder">
+                  <input
+                    id="dom-prefix"
+                    className="input input-mono domain-prefix-input"
+                    type="text"
+                    placeholder="yourname"
+                    value={form.prefix}
+                    onChange={e => setForm(f => ({ ...f, prefix: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") }))}
+                    required
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    maxLength={63}
+                    disabled={submitting}
+                  />
+                  <div className="domain-dot font-mono" aria-hidden="true">.</div>
+                  <select
+                    aria-label="Domain"
+                    className="input input-mono domain-base-select"
+                    value={base?.id}
+                    onChange={e => setForm(f => ({ ...f, base_domain_id: Number(e.target.value) }))}
+                    disabled={submitting}
+                  >
+                    {baseDomains.map(d => <option key={d.id} value={d.id}>{d.domain}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="field grow">
+                <label className="field-label" htmlFor="dom-dest">Forward to</label>
+                <select
+                  id="dom-dest"
+                  className="input"
+                  value={form.default_destination}
+                  onChange={e => setForm(f => ({ ...f, default_destination: e.target.value }))}
+                  disabled={submitting}
+                >
+                  <option value="global">{defaultLabel}</option>
+                  {destinations.map(d => <option key={d.id} value={d.email}>{d.email}</option>)}
+                </select>
+              </div>
+              <button className="btn btn-primary form-submit" type="submit" disabled={submitting || !form.prefix}>
+                {submitting ? "Adding…" : "Add subdomain"}
+              </button>
+            </div>
+            {formError && <div className="auth-error form-error" role="alert">{formError}</div>}
+          </form>
+        )}
+      </div>
+    );
   }
 
   return (
     <div>
       <div className="page-header">
-        <div className="page-title-row">
-          <h1 className="page-title">Domains</h1>
-        </div>
+        <div className="page-title-row"><h1 className="page-title">Domains</h1></div>
         <p className="page-subtitle">
-          Managed domains — all inbound mail routes through these.
+          Optional. Claim your own subdomain and make up addresses on the spot, like <span className="nowrap">shop@yourname.{base?.domain ?? "example.com"}</span>.
         </p>
       </div>
 
-      {!loading && destinations.length === 0 && (
-        <div className="callout stagger-1 card-form-gap">
-          <strong>Add a verified destination first</strong>
-          <div>Domains need a verified email address for forwarded mail.</div>
-          <button
-            className="btn btn-primary btn-sm"
-            type="button"
-            style={{ marginTop: "var(--space-3)" }}
-            onClick={onNavigateDestinations}
-          >
-            Go to Destinations →
-          </button>
-        </div>
-      )}
+      {failed ? (
+        <Notice tone="danger" title="Couldn't load your domains" action={<button type="button" className="btn btn-primary" onClick={() => void load()}>Try again</button>}>
+          Check your connection, then try again.
+        </Notice>
+      ) : loading && rows.length === 0 ? (
+        <div className="table-wrap" role="status" aria-label="Loading domains"><table className="dossier"><TableSkeleton cols={4} rows={3} /></table></div>
+      ) : (
+        <>
+          <div className="stagger-1 card-form-gap">{renderAddSection()}</div>
 
-      <details className="callout help-callout stagger-1 card-form-gap">
-        <summary>How subdomains work</summary>
-        <div>Each subdomain inherits DNS from its parent global domain. Catch-all auto-creates aliases for unrecognized addresses. Each subdomain can override the default destination, or fall back to the global default.</div>
-      </details>
-
-      <div className="card stagger-2 card-form-gap">
-        <div className="card-header">
-          <span className="card-title">Add Subdomain {maxSubdomains >= 0 ? `(${myDomainsCount} / ${maxSubdomains} used)` : `(${myDomainsCount} used)`}</span>
-        </div>
-        <form onSubmit={create}>
-          <div className="form-strip">
-            <div className="field domain-builder-field">
-              <label className="field-label" htmlFor="dom-prefix">Subdomain</label>
-              <div className="input-group domain-builder">
-                <input
-                  id="dom-prefix"
-                  className="input input-mono domain-prefix-input"
-                  type="text"
-                  placeholder="name"
-                  value={form.prefix}
-                  onChange={e => setForm(f => ({ ...f, prefix: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") }))}
-                  required
-                  disabled={submitting || allowedBaseDomains.length === 0}
-                />
-                <div className="domain-dot font-mono">.</div>
-                <select
-                  id="dom-base"
-                  aria-label="Base domain"
-                  className="input input-mono domain-base-select"
-                  value={form.base_domain_id}
-                  onChange={e => setForm(f => ({ ...f, base_domain_id: Number(e.target.value) }))}
-                  disabled={submitting || allowedBaseDomains.length === 0}
-                >
-                  {allowedBaseDomains.map(d => (
-                    <option key={d.id} value={d.id}>{d.domain}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div className="field grow">
-              <label className="field-label" htmlFor="dom-dest">Default destination (optional)</label>
-              <select
-                id="dom-dest"
-                className="input"
-                value={form.default_destination}
-                onChange={e => setForm(f => ({ ...f, default_destination: e.target.value }))}
-                disabled={submitting || destinations.length === 0}
-              >
-                <option value="global">-- Global Default --</option>
-                {destinations.map(d => (
-                  <option key={d.id} value={d.email}>{d.email}</option>
-                ))}
-              </select>
-            </div>
-            <button className="btn btn-primary form-submit" type="submit" disabled={submitting || destinations.length === 0 || allowedBaseDomains.length === 0}>
-              {submitting ? "Adding…" : "Add"}
-            </button>
-          </div>
-          {allowedBaseDomains.length === 0 && (
-            <div className="form-help">
-              No global domains currently allow subdomain aliases.
-            </div>
-          )}
-        </form>
-      </div>
-
-      <div className="stagger-3">
-        <div className="table-wrap table-wrap-stack">
-          <table className="dossier dossier-stack">
-            <thead>
-              <tr>
-                <th>Domain</th>
-                <th>Default destination</th>
-                <th>Catch-all</th>
-                <th>Inline actions</th>
-                <th>Added</th>
-                <th className="th-actions"></th>
-              </tr>
-            </thead>
-            {loading ? (
-              <TableSkeleton cols={6} rows={3} />
-            ) : (
-              <tbody>
-                {rows.filter(d => !d.is_global).map(d => (
-                  <tr key={d.id}>
-                    <td data-label="Domain">
-                      <div className="addr-cell">
-                        <span className="addr-mono">{d.domain}</span>
-                        <CopyButton text={d.domain} />
-                      </div>
-                    </td>
-                    <td data-label="Default destination">
-                      {editingId === d.id ? (
+          {mine.length > 0 ? (
+            <div className="stagger-2 table-wrap table-wrap-stack card-form-gap">
+              <table className="dossier dossier-stack">
+                <thead>
+                  <tr>
+                    <th scope="col">Subdomain</th>
+                    <th scope="col">Forwards to</th>
+                    <th scope="col">Catch-all</th>
+                    <th scope="col">Inline actions</th>
+                    <th scope="col">Added</th>
+                    <th scope="col" className="th-actions"><span className="visually-hidden">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {mine.map(d => (
+                    <tr key={d.id}>
+                      <td data-label="Subdomain">
+                        <div className="addr-cell">
+                          <span className="addr-mono" title={d.domain}>{d.domain}</span>
+                          <CopyButton text={d.domain} />
+                        </div>
+                      </td>
+                      <td data-label="Forwards to">
+                        {editingId === d.id ? (
+                          <select className="input" aria-label={`Inbox for ${d.domain}`} value={editDest} onChange={e => setEditDest(e.target.value)} disabled={savingId === d.id} autoFocus>
+                            <option value="global">{defaultLabel}</option>
+                            {destinations.map(dest => <option key={dest.id} value={dest.email}>{dest.email}</option>)}
+                          </select>
+                        ) : d.default_destination === "global" ? (
+                          <span className="text-secondary">Your default inbox</span>
+                        ) : d.default_destination ? (
+                          <MaskedEmail email={d.default_destination} />
+                        ) : (
+                          <span className="badge badge-red" title="Edit this subdomain to choose an inbox">No inbox, mail is discarded</span>
+                        )}
+                      </td>
+                      <td data-label="Catch-all">
                         <select
                           className="input"
-                          value={editDest}
-                          onChange={e => setEditDest(e.target.value)}
-                          disabled={savingId === d.id}
-                          autoFocus
+                          aria-label={`Catch-all for ${d.domain}`}
+                          value={d.catch_all === null ? "inherit" : d.catch_all === 1 ? "on" : "off"}
+                          onChange={e => {
+                            const v = e.target.value;
+                            const catch_all = v === "inherit" ? null : v === "on" ? 1 : 0;
+                            void patchDomain(d.id, { catch_all }, { catch_all });
+                          }}
                         >
-                          <option value="global">-- Global Default --</option>
-                          {destinations.map(dest => (
-                            <option key={dest.id} value={dest.email}>{dest.email}</option>
-                          ))}
+                          <option value="inherit">Default ({inheritedCatchAll ? "on" : "off"})</option>
+                          <option value="on">On</option>
+                          <option value="off">Off</option>
                         </select>
-                      ) : d.default_destination === "global" ? (
-                        <span className="muted-italic">Global Default</span>
-                      ) : d.default_destination ? (
-                        <div className="addr-cell">
-                          <span
-                            title={d.default_destination}
-                            className="addr-mono redact redacted-token"
-                          >
-                            {d.default_destination}
-                          </span>
-                          <CopyButton text={d.default_destination} />
-                        </div>
-                      ) : (
-                        <span className="muted-italic">None (Drop email)</span>
-                      )}
-                    </td>
-                    <td data-label="Catch-all">
-                      <select
-                        className="input input-mono"
-                        value={d.catch_all === null ? "inherit" : d.catch_all === 1 ? "on" : "off"}
-                        onChange={e => {
-                          const v = e.target.value;
-                          const catch_all = v === "inherit" ? null : v === "on" ? 1 : 0;
-                          patchDomain(d.id, { catch_all }, { catch_all });
-                        }}
-                        title="Auto-create an alias for any address on this subdomain"
-                      >
-                        <option value="inherit">Inherit ({inheritedCatchAll ? "On" : "Off"})</option>
-                        <option value="on">On</option>
-                        <option value="off">Off</option>
-                      </select>
-                    </td>
-                    <td data-label="Inline actions">
-                      <select
-                        className="input input-mono"
-                        value={d.inline_actions_pref ?? "inherit"}
-                        onChange={e => {
-                          const v = e.target.value;
-                          const inline_actions_pref = v === "inherit" ? null : (v as "on" | "off");
-                          patchDomain(d.id, { inline_actions_pref }, { inline_actions_pref });
-                        }}
-                        title="Show the unsubscribe/mute toolbar on mail forwarded from this subdomain"
-                      >
-                        <option value="inherit">Inherit ({inheritedInlineActions ? "On" : "Off"})</option>
-                        <option value="on">On</option>
-                        <option value="off">Off</option>
-                      </select>
-                    </td>
-                    <td data-label="Added">
-                      <span className="font-mono text-muted">
-                        {new Date(d.created_at > 1e11 ? d.created_at : d.created_at * 1000).toLocaleDateString()}
-                      </span>
-                    </td>
-                    <td>
-                      {!d.is_global && (
+                      </td>
+                      <td data-label="Inline actions">
+                        <select
+                          className="input"
+                          aria-label={`Inline actions for ${d.domain}`}
+                          value={d.inline_actions_pref ?? "inherit"}
+                          onChange={e => {
+                            const v = e.target.value;
+                            const inline_actions_pref = v === "inherit" ? null : (v as "on" | "off");
+                            void patchDomain(d.id, { inline_actions_pref }, { inline_actions_pref });
+                          }}
+                        >
+                          <option value="inherit">Default ({inheritedInlineActions ? "on" : "off"})</option>
+                          <option value="on">On</option>
+                          <option value="off">Off</option>
+                        </select>
+                      </td>
+                      <td data-label="Added"><span className="font-mono text-muted">{formatDate(d.created_at)}</span></td>
+                      <td>
                         <div className="addr-cell">
                           {editingId === d.id ? (
                             <>
-                              <button className="btn-icon" onClick={() => saveEdit(d.id)} disabled={savingId === d.id} title="Save destination">
-                                <Check size={16} />
-                              </button>
-                              <button className="btn-icon" onClick={cancelEdit} disabled={savingId === d.id} title="Cancel">
-                                <X size={16} />
-                              </button>
+                              <button type="button" className="btn-icon" onClick={() => void saveEdit(d.id)} disabled={savingId === d.id} title="Save" aria-label="Save inbox"><Check size={16} /></button>
+                              <button type="button" className="btn-icon" onClick={() => setEditingId(null)} disabled={savingId === d.id} title="Cancel" aria-label="Cancel editing"><X size={16} /></button>
                             </>
                           ) : (
                             <>
-                              <button className="btn-icon" onClick={() => startEdit(d)} disabled={destinations.length === 0} title="Edit default destination">
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                onClick={() => { setEditingId(d.id); setEditDest(d.default_destination || "global"); }}
+                                disabled={destinations.length === 0}
+                                title="Change inbox"
+                                aria-label={`Change inbox for ${d.domain}`}
+                              >
                                 <Pencil size={16} />
                               </button>
-                              <button className="btn-icon danger" onClick={() => setDeleteTarget({ id: d.id, domain: d.domain })} title="Delete domain">
-                                <Trash2 size={16} />
-                              </button>
+                              <button type="button" className="btn-icon danger" onClick={() => setDeleteTarget(d)} title="Delete" aria-label={`Delete ${d.domain}`}><Trash2 size={16} /></button>
                             </>
                           )}
                         </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            )}
-          </table>
-          {!loading && myDomainsCount === 0 && (
-            <EmptyState
-              icon={<Globe size={40} />}
-              title="No domains yet"
-              body="Add a subdomain above to start receiving email."
-            />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : baseDomains.length > 0 && destinations.length > 0 && (
+            <EmptyState icon={<Globe size={40} />} title="No subdomains yet" body="You only need one if you want to make up addresses without opening this page." />
           )}
-        </div>
-      </div>
+
+          {mine.length > 0 && (
+            <details className="callout help-callout">
+              <summary>What do these settings do?</summary>
+              <div>
+                <p><strong>Catch-all</strong> creates an alias the first time mail arrives for an address you made up. With it off, only aliases you created yourself receive mail.</p>
+                <p><strong>Inline actions</strong> adds quick links to forwarded emails, so you can mute or switch off an alias right from the message.</p>
+              </div>
+            </details>
+          )}
+        </>
+      )}
 
       {deleteTarget && (
         <ConfirmDialog
-          title="Delete subdomain"
-          body={`Permanently delete ${deleteTarget.domain} and ALL its aliases? Forwarding to addresses at this subdomain will stop immediately.`}
+          title="Delete this subdomain?"
+          body={`${deleteTarget.domain} and every alias on it will be deleted. Mail to those addresses stops reaching you right away.`}
           confirmLabel="Delete subdomain"
-          onConfirm={confirmDelete}
+          onConfirm={() => void confirmDelete()}
           onCancel={() => setDeleteTarget(null)}
         />
       )}
