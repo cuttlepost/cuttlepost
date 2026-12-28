@@ -261,6 +261,11 @@
 - Action: Filter headers in `lib/cloudflare-mail.ts`; a handler that gives up reports through `delivery.failure`.
 - Confidence: medium
 
+**2026-12-28 — Dependency batches**
+- Observation: `@cloudflare/vitest-pool-workers` pins the vitest major for the Worker, and Miniflare 5 needs a new `docker/server.mjs` config. postal-mime 4.1.4+ treats everything after a broken header line as body.
+- Action: Keep both majors ignored in `.github/dependabot.yml` until their blockers go, resolve lockfiles with npm 11, and pass `serializeMime(mime)` to PostalMime, never the raw bytes.
+- Confidence: high
+
 **2026-12-28 — Running worker tests in shards**
 - Observation: `validate-release.test.mjs` fails under the workerd pool because it needs Node.
 - Action: Run it with `vitest.validator.config.mjs`, and exclude it when calling `vitest run` directly.

@@ -25,7 +25,7 @@ export function nativeSecurityRoutes() {
   r.post("/reauth", async c => {
     const channel = reauthChannel(c);
     if (!channel) return c.json({ error: "Invalid authentication channel" }, 400);
-    const body: { passphrase?: unknown; code?: unknown } = await c.req.json().catch(() => ({}));
+    const body = await c.req.json<{ passphrase?: unknown; code?: unknown }>().catch(() => ({} as { passphrase?: unknown; code?: unknown }));
     if (typeof body.passphrase !== "string" || body.passphrase.length < 1 ||
         (body.code !== undefined && (typeof body.code !== "string" || body.code.length > 64))) {
       return c.json({ error: "Invalid request" }, 400);
