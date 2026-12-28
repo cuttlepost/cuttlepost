@@ -4,6 +4,7 @@ import type { AppEnv } from "../app";
 import { derivePassphraseHash, timingSafeEqual } from "../../lib/auth";
 import { freshAuthRequired, hasFreshAuth } from "../auth-helpers";
 import { decryptDestination } from "../../lib/crypto";
+import { openPgpKey } from "../../lib/pgp";
 import { validateUsername } from "../../lib/username";
 import { generateRecoveryCodes } from "../../lib/recovery";
 
@@ -71,8 +72,8 @@ export function accountRoutes() {
 
     // Destinations — decrypt email for plaintext export
     const destinationsResult = await db.prepare(
-      "SELECT id, email, email_hash, token, verified_at, created_at, is_default, suppressed_at, suppression_reason, suppression_class FROM destinations WHERE user_id = ?"
-    ).bind(userId).all<{ id: number; email: string; email_hash: string | null; token: string; verified_at: number | null; created_at: number; is_default: number; suppressed_at: number | null; suppression_reason: string | null; suppression_class: string | null }>();
+      "SELECT id, email, email_hash, token, verified_at, created_at, is_default, suppressed_at, suppression_reason, suppression_class, pgp_key FROM destinations WHERE user_id = ?"
+    ).bind(userId).all<{ id: number; email: string; email_hash: string | null; token: string; verified_at: number | null; created_at: number; is_default: number; suppressed_at: number | null; suppression_reason: string | null; suppression_class: string | null; pgp_key: string | null }>();
 
     const destinations = await Promise.all(
       (destinationsResult.results ?? []).map(async (d) => ({
@@ -81,6 +82,7 @@ export function accountRoutes() {
         // Exporting it would let a user verify an address they do not control.
         token: d.verified_at === null ? null : d.token,
         email: await decryptDestination(d.email, key),
+        pgp_key: d.pgp_key && (await openPgpKey(d.pgp_key, key)).armored,
       }))
     );
     const destinationIds = (destinationsResult.results ?? []).map(d => d.id);

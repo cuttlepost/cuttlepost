@@ -48,4 +48,6 @@ export interface DestinationDto {
   suppressed_at: number | null;
   suppression_reason: string | null;
   suppression_class: string | null;
+  /** Fingerprint of the key that mail to this inbox is encrypted with, or null. */
+  pgp_fingerprint: string | null;
 }
