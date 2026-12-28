@@ -201,6 +201,8 @@ export const api = {
   resendDestinationVerification: (id: number) => req<{ ok: true }>(`/api/destinations/${id}/resend`, { method: "POST" }),
   deleteDestination: (id: number) => req<{ ok: true }>(`/api/destinations/${id}`, { method: "DELETE" }),
   setDefaultDestination: (id: number) => req<{ ok: true }>(`/api/destinations/${id}/default`, { method: "PATCH" }),
+  setPgpKey: (id: number, public_key: string) => req<{ ok: true; pgp_fingerprint: string }>(`/api/destinations/${id}/pgp`, { method: "PUT", body: JSON.stringify({ public_key }) }),
+  removePgpKey: (id: number) => req<{ ok: true }>(`/api/destinations/${id}/pgp`, { method: "DELETE" }),
   unsuppressDestination: (id: number) => req<{ ok: true }>(`/api/destinations/${id}/unsuppress`, { method: "POST" }),
 
   domains: () => req<Domain[]>("/api/domains"),
