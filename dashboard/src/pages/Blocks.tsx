@@ -1,6 +1,10 @@
-import { useEffect, useState } from "react";
-import { api, type Alias, type Block, type Domain } from "../api";
-import { useToast, CopyButton, ConfirmDialog, TableSkeleton, EmptyState } from "../ui";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { api, type Block } from "../api";
+import { useAuth } from "../auth";
+import { useAliases } from "../queries/aliases";
+import { resourceKey, useResource } from "../queries/resources";
+import { useToast, CopyButton, ConfirmDialog, TableSkeleton, EmptyState, Notice } from "../ui";
 import { ShieldAlert, Trash2 } from "lucide-react";
 
 interface DeleteTarget {
@@ -18,10 +22,15 @@ function formatDate(ts: number): string {
 
 export function Blocks() {
   const { toast } = useToast();
-  const [rows, setRows] = useState<Block[]>([]);
-  const [aliases, setAliases] = useState<Alias[]>([]);
-  const [subdomains, setSubdomains] = useState<Domain[]>([]);
-  const [loading, setLoading] = useState(true);
+  const client = useQueryClient();
+  const { accountId } = useAuth();
+  const queries = { blocks: useResource("blocks"), aliases: useAliases(accountId, ""), domains: useResource("domains") };
+  const all = Object.values(queries);
+  const rows = queries.blocks.data ?? [];
+  const aliases = queries.aliases.data ?? [];
+  const subdomains = (queries.domains.data ?? []).filter(d => d.is_global === 0);
+  const loading = all.some(q => !q.data);
+  const failed = all.some(q => !q.data && q.isError && !q.isFetching);
   const [pattern, setPattern] = useState("");
   const [kind, setKind] = useState<"block" | "allow">("block");
   const [scope, setScope] = useState<"global" | "alias" | "subdomain">("global");
@@ -42,26 +51,6 @@ export function Blocks() {
     return subdomains.find(d => d.id === id)?.domain ?? `domain #${id}`;
   }
 
-  async function load() {
-    setLoading(true);
-    try {
-      const [blockRows, aliasRows, domainRows] = await Promise.all([api.blocks(), api.aliases(), api.domains()]);
-      setRows(blockRows);
-      setAliases(aliasRows);
-      setSubdomains(domainRows.filter(d => d.is_global === 0));
-      setAliasId(current => current ?? aliasRows[0]?.id ?? null);
-      setDomainId(current => current ?? domainRows.find(d => d.is_global === 0)?.id ?? null);
-    } catch {
-      toast("Failed to load rules", "error");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    load();
-  }, []);
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!pattern.trim()) return;
@@ -81,7 +70,7 @@ export function Blocks() {
         kind,
       });
       setPattern("");
-      await load();
+      await queries.blocks.refetch();
       toast(kind === "allow" ? "Allow rule created" : "Rule created", "success");
     } catch {
       toast("Failed to create rule", "error");
@@ -96,7 +85,8 @@ export function Blocks() {
     setDeleteTarget(null);
     try {
       await api.deleteBlock(target.id);
-      setRows(prev => prev.filter(b => b.id !== target.id));
+      client.setQueryData<Block[]>(resourceKey(accountId, "blocks"), prev => prev?.filter(b => b.id !== target.id));
+      void queries.blocks.refetch();
       toast(`Rule removed`, "success");
     } catch {
       toast("Failed to remove rule", "error");
@@ -236,7 +226,11 @@ export function Blocks() {
 
       {/* Blocks table */}
       <div className="stagger-3">
-        <div className="table-wrap table-wrap-stack">
+        {failed ? (
+          <Notice tone="danger" title="Couldn't load your rules" action={<button type="button" className="btn btn-primary" onClick={() => all.forEach(q => void q.refetch())}>Try again</button>}>
+            Check your connection, then try again.
+          </Notice>
+        ) : <div className="table-wrap table-wrap-stack">
           <table className="dossier dossier-stack">
             <thead>
               <tr>
@@ -300,7 +294,7 @@ export function Blocks() {
               body="Add a sender pattern above to block unwanted mail globally or per-alias."
             />
           )}
-        </div>
+        </div>}
       </div>
 
       {/* Confirm delete dialog */}

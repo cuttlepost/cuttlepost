@@ -1,43 +1,16 @@
-import { useEffect, useState } from "react";
-import { api } from "../api";
+import { useResource } from "../queries/resources";
 import { Skeleton, EmptyState, CopyButton } from "../ui";
 import { Activity } from "lucide-react";
-
-interface StatsData {
-  totals: { aliases: number; active: number };
-  last24h: { forward: number; reply: number; block: number; reject: number; error: number };
-  topAliases: {
-    full_address: string;
-    fwd_count: number;
-    reply_count: number;
-    blocked_count: number;
-  }[];
-}
-
-type LoadState = "loading" | "error" | "ok";
 
 function pad2(n: number): string {
   return n.toString().padStart(2, "0");
 }
 
 export function Stats() {
-  const [data, setData] = useState<StatsData | null>(null);
-  const [loadState, setLoadState] = useState<LoadState>("loading");
-
-  useEffect(() => {
-    api
-      .stats()
-      .then((raw: StatsData) => {
-        setData(raw);
-        setLoadState("ok");
-      })
-      .catch(() => {
-        setLoadState("error");
-      });
-  }, []);
+  const { data, isError } = useResource("stats");
 
   /* ── Error ── */
-  if (loadState === "error") {
+  if (isError && !data) {
     return (
       <div>
         <div className="page-header">
@@ -56,7 +29,7 @@ export function Stats() {
   }
 
   /* ── Loading ── */
-  if (loadState === "loading" || !data) {
+  if (!data) {
     return (
       <div>
         <div className="page-header">

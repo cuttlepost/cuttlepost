@@ -10,8 +10,8 @@ import { dismissChecklist, isChecklistDismissed } from "../lib/browser-state";
 import { friendlyError } from "../lib/errors";
 import { useDestinations } from "../lib/useDestinations";
 import { usePolling } from "../lib/usePolling";
-import { useAliasResources } from "../queries/aliasResources";
 import { useAliases, useDeleteAlias, usePatchAlias } from "../queries/aliases";
+import { useResource } from "../queries/resources";
 import { ConfirmDialog, CopyButton, EmptyState, MaskedEmail, Notice, Switch, TableSkeleton, useToast } from "../ui";
 
 /** The list endpoint returns at most this many, newest first. */
@@ -33,11 +33,12 @@ export function Aliases({ isAdmin, onNavigate }: Props) {
   const { accountId } = useAuth();
   const { destinations, failed: inboxesFailed, undeliverable, refresh: refreshInboxes, add, remove } = useDestinations();
   const aliasesQuery = useAliases(accountId, "");
-  const resourcesQuery = useAliasResources(accountId);
+  const domainsQuery = useResource("domains");
+  const configQuery = useResource("config");
   const patchMutation = usePatchAlias(accountId);
   const deleteMutation = useDeleteAlias(accountId);
   const rows = aliasesQuery.data ?? null;
-  const resources = resourcesQuery.data ?? null;
+  const resources = domainsQuery.data && configQuery.data ? { domains: domainsQuery.data, config: configQuery.data } : null;
   const [query, setQuery] = useState("");
   const [serverQuery, setServerQuery] = useState("");
   const [created, setCreated] = useState<Alias | null>(null);
@@ -156,11 +157,11 @@ export function Aliases({ isAdmin, onNavigate }: Props) {
     return (
       <div>
         {header}
-        {aliasesQuery.isError || resourcesQuery.isError || inboxesFailed ? (
+        {aliasesQuery.isError || domainsQuery.isError || configQuery.isError || inboxesFailed ? (
           <Notice
             tone="danger"
             title="Couldn't load your aliases"
-            action={<button type="button" className="btn btn-primary" onClick={() => { void aliasesQuery.refetch(); void resourcesQuery.refetch(); void refreshInboxes(); }}>Try again</button>}
+            action={<button type="button" className="btn btn-primary" onClick={() => { void aliasesQuery.refetch(); void domainsQuery.refetch(); void configQuery.refetch(); void refreshInboxes(); }}>Try again</button>}
           >
             Check your connection, then try again.
           </Notice>

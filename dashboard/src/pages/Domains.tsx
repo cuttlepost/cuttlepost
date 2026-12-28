@@ -1,8 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Check, Globe, Pencil, Trash2, X } from "lucide-react";
-import { api, type Destination, type Domain } from "../api";
+import { api, type Domain } from "../api";
+import { useAuth } from "../auth";
 import { formatDate, verifiedDefault } from "../lib/aliases";
 import { friendlyError } from "../lib/errors";
+import { resourceKey, useResource } from "../queries/resources";
 import { ConfirmDialog, CopyButton, EmptyState, MaskedEmail, Notice, TableSkeleton, useToast } from "../ui";
 
 interface Props {
@@ -12,45 +15,32 @@ interface Props {
 
 export function Domains({ isAdmin, onNavigate }: Props) {
   const { toast } = useToast();
-  const [rows, setRows] = useState<Domain[]>([]);
-  const [destinations, setDestinations] = useState<Destination[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
+  const client = useQueryClient();
+  const { accountId } = useAuth();
+  const domainsQuery = useResource("domains");
+  const inboxesQuery = useResource("destinations");
+  const configQuery = useResource("config");
+  const preferencesQuery = useResource("preferences");
+  const rows = domainsQuery.data ?? [];
+  const destinations = (inboxesQuery.data ?? []).filter(d => d.verified_at !== null);
+  const config = configQuery.data;
+  const required = [domainsQuery, inboxesQuery, configQuery];
+  const failed = required.some(q => !q.data && q.isError && !q.isFetching);
+  const loading = required.some(q => !q.data) || preferencesQuery.isPending;
+  const maxSubdomains = config?.max_subdomains ?? -1;
+  const inheritedCatchAll = config?.catch_all_auto_create ?? false;
+  // The account preference sits between the subdomain and the server default.
+  const preference = preferencesQuery.data?.inline_actions_pref;
+  const inheritedInlineActions = preference ? preference === "on" : config?.inline_actions_default_enabled ?? false;
   const [form, setForm] = useState({ prefix: "", default_destination: "global", base_domain_id: 0 });
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
-  const [maxSubdomains, setMaxSubdomains] = useState(-1);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editDest, setEditDest] = useState("global");
   const [savingId, setSavingId] = useState<number | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Domain | null>(null);
-  const [inheritedCatchAll, setInheritedCatchAll] = useState(false);
-  const [inheritedInlineActions, setInheritedInlineActions] = useState(false);
 
-  async function load() {
-    setLoading(true);
-    setFailed(false);
-    try {
-      const [doms, dests, conf, prefs] = await Promise.all([
-        api.domains(),
-        api.destinations(),
-        api.config(),
-        api.preferences().catch(() => null),
-      ]);
-      setRows(doms);
-      setDestinations(dests.filter(d => d.verified_at !== null));
-      setMaxSubdomains(conf.max_subdomains);
-      setInheritedCatchAll(conf.catch_all_auto_create);
-      // The account preference sits between the subdomain and the server default.
-      setInheritedInlineActions(prefs?.inline_actions_pref ? prefs.inline_actions_pref === "on" : conf.inline_actions_default_enabled);
-    } catch {
-      setFailed(true);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => { void load(); }, []);
+  const reload = () => Promise.all([...required, preferencesQuery].map(q => q.refetch()));
 
   const mine = rows.filter(d => d.is_global === 0);
   const baseDomains = rows.filter(d => d.is_global === 1 && d.active === 1 && d.verified_at !== null && d.allow_subdomain_aliases === 1);
@@ -67,7 +57,7 @@ export function Domains({ isAdmin, onNavigate }: Props) {
     try {
       const { domain } = await api.createDomain(form.prefix, form.default_destination, base.id);
       setForm(f => ({ ...f, prefix: "", default_destination: "global" }));
-      await load();
+      await domainsQuery.refetch();
       toast(`${domain} is ready`, "success");
     } catch (err) {
       setFormError(friendlyError(err, "Couldn't add that subdomain. Try again in a moment."));
@@ -81,7 +71,7 @@ export function Domains({ isAdmin, onNavigate }: Props) {
     try {
       await api.updateDomainDestination(id, editDest);
       setEditingId(null);
-      await load();
+      await domainsQuery.refetch();
       toast("Inbox updated", "success");
     } catch (err) {
       toast(friendlyError(err, "Couldn't change the inbox. Try again in a moment."), "error");
@@ -96,7 +86,7 @@ export function Domains({ isAdmin, onNavigate }: Props) {
     setDeleteTarget(null);
     try {
       await api.deleteDomain(target.id);
-      await load();
+      await domainsQuery.refetch();
       toast(`${target.domain} deleted`, "success");
     } catch (err) {
       toast(friendlyError(err, "Couldn't delete that subdomain. Try again in a moment."), "error");
@@ -104,13 +94,15 @@ export function Domains({ isAdmin, onNavigate }: Props) {
   }
 
   async function patchDomain(id: number, data: Parameters<typeof api.patchDomain>[1], optimistic: Partial<Domain>) {
-    const prev = rows;
-    setRows(rs => rs.map(d => (d.id === id ? { ...d, ...optimistic } : d)));
+    const key = resourceKey(accountId, "domains");
+    // A refresh already on its way would bring the old value back.
+    await client.cancelQueries({ queryKey: key });
+    client.setQueryData<Domain[]>(key, rs => rs?.map(d => (d.id === id ? { ...d, ...optimistic } : d)));
     try {
       await api.patchDomain(id, data);
       toast("Subdomain updated", "success");
     } catch (err) {
-      setRows(prev);
+      client.setQueryData(key, rows);
       toast(friendlyError(err, "Couldn't change that setting. Try again in a moment."), "error");
     }
   }
@@ -217,10 +209,10 @@ export function Domains({ isAdmin, onNavigate }: Props) {
       </div>
 
       {failed ? (
-        <Notice tone="danger" title="Couldn't load your domains" action={<button type="button" className="btn btn-primary" onClick={() => void load()}>Try again</button>}>
+        <Notice tone="danger" title="Couldn't load your domains" action={<button type="button" className="btn btn-primary" onClick={() => void reload()}>Try again</button>}>
           Check your connection, then try again.
         </Notice>
-      ) : loading && rows.length === 0 ? (
+      ) : loading ? (
         <div className="table-wrap" role="status" aria-label="Loading domains"><table className="dossier"><TableSkeleton cols={4} rows={3} /></table></div>
       ) : (
         <>

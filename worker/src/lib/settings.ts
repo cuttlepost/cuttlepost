@@ -15,18 +15,30 @@ export async function getSetting(db: D1Database, key: string, env?: any): Promis
   return val;
 }
 
+/** Read several settings that need no decryption, in one query. */
+export async function getSettings<K extends SettingKey>(db: D1Database, keys: readonly K[]): Promise<Record<K, string>> {
+  const rows = await db.prepare(`SELECT key, value FROM settings WHERE key IN (${keys.map(() => "?").join(", ")})`)
+    .bind(...keys).all<{ key: K; value: string }>();
+  const saved = new Map(rows.results.map(row => [row.key, row.value]));
+  return Object.fromEntries(keys.map(key => [key, saved.get(key) ?? SETTING_DEFAULTS[key] ?? ""])) as Record<K, string>;
+}
+
 /** Read a numeric setting with fallback. */
 export async function getNumericSetting(db: D1Database, key: string): Promise<number> {
-  const val = await getSetting(db, key);
-  const num = parseInt(val, 10);
+  return toNumber(key, await getSetting(db, key));
+}
+
+export function toNumber(key: string, value: string): number {
+  const num = parseInt(value, 10);
   return isNaN(num) ? parseInt(SETTING_DEFAULTS[key] ?? "0", 10) : num;
 }
 
 /** Read a boolean setting with fallback. */
 export async function getBoolSetting(db: D1Database, key: string): Promise<boolean> {
-  const val = await getSetting(db, key);
-  return val === "true" || val === "1";
+  return toBool(await getSetting(db, key));
 }
+
+export const toBool = (value: string) => value === "true" || value === "1";
 
 /** 
  * Resolve a sensitive value, preferring DB override, then falling back to environment variable.
@@ -47,14 +59,6 @@ export async function getEnvWithOverride(db: D1Database, env: any, key: string):
   const definition = SETTING_DEFINITIONS[normalized as SettingKey] as SettingDefinition | undefined;
   const envName = definition?.env ?? key.toUpperCase();
   return (env[envName] as string) || SETTING_DEFAULTS[normalized as SettingKey] || "";
-}
-
-/** Operator links and contact shown to visitors; "" when unset. */
-export async function getPublicContact(db: D1Database): Promise<{ terms_url: string; privacy_url: string; support_email: string }> {
-  const [terms_url, privacy_url, support_email] = await Promise.all([
-    getSetting(db, "terms_url"), getSetting(db, "privacy_url"), getSetting(db, "support_email"),
-  ]);
-  return { terms_url, privacy_url, support_email };
 }
 
 /** Read all settings as a key-value map. */

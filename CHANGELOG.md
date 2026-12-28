@@ -14,8 +14,26 @@ All notable changes to this project are documented here. The format follows
 - If mail cannot be encrypted it is not sent, and the log shows `pgp_failed`.
 - Inline action buttons no longer break mail that the sender encrypted with PGP.
 
+- Outlook and Apple Mail on phones cannot open PGP mail, and the dashboard now
+  says so before you turn it on.
+
+### A Faster Dashboard
+
+- The sign-in page appears straight away. It used to wait for two answers from
+  the server first.
+- Pages you have already opened, and most you have not, show their data at once
+  and refresh it behind the scenes.
+- The dashboard opens on "Sign in" instead of "Create account". Invite links
+  still go to sign-up.
+- The API makes far fewer trips to the database, which matters most when you are
+  a long way from it.
+- After you confirm a passkey, the button says "Signing in" instead of "Waiting
+  for your device".
+
 ### Upgrade Notes
 
+- On Cloudflare, you can also run the API next to your database. See "If the
+  dashboard feels slow" in the troubleshooting guide.
 - Migration `0038_destination_pgp.sql` adds one empty column. There are no new
   settings, and nothing changes for inboxes without a key.
 

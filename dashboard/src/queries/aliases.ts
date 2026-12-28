@@ -11,6 +11,7 @@ export function useAliases(accountId: number | null, search: string) {
     queryKey: aliasKeys.list(accountId ?? 0, search),
     queryFn: () => api.aliases(search),
     enabled: accountId !== null,
+    refetchOnMount: "always",
   });
 }
 
