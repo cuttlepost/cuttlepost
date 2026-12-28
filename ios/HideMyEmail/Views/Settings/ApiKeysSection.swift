@@ -25,7 +25,7 @@ struct ApiKeysSection: View {
                     Text(newToken)
                         .font(.system(.footnote, design: .monospaced))
                         .textSelection(.enabled)
-                    Text("This key will not be shown again — store it in your password manager now.")
+                    Text("This key will not be shown again. Store it in your password manager now.")
                         .font(.caption)
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -69,7 +69,7 @@ struct ApiKeysSection: View {
             if let error {
                 Text(error).foregroundStyle(Theme.red)
             } else {
-                Text("Generate aliases from other apps via the addy.io-compatible API — in Bitwarden pick “addy.io” as the forwarder, use this server's URL, and paste a key as the API token. Requires a recent sign-in.")
+                Text("Generate aliases from other apps via the addy.io-compatible API. In Bitwarden, pick “addy.io” as the forwarder, use this server's URL, and paste a key as the API token. Requires a recent sign-in.")
             }
         }
         .task { await load() }

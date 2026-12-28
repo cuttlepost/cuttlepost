@@ -1,4 +1,4 @@
-# HideMyEmail — Android app
+# HideMyEmail for Android
 
 A native Jetpack Compose client for the HideMyEmail alias service. It talks to
 the same Cloudflare Worker API as the web dashboard and the
@@ -9,7 +9,7 @@ Sign in (passphrase + TOTP MFA, or **passkey** via the web handoff), manage
 aliases and personal subdomains, manage destination inboxes, configure
 block/allow rules, set up TOTP MFA and passkeys, view stats, and receive **push
 notifications** (FCM) for blocked mail and paused destinations. The remaining
-native integrations (share target, Autofill) are tracked as follow-ups — see
+native integrations (share target, Autofill) are tracked as follow-ups, see
 [the roadmap](../docs/ROADMAP.md), kept at parity with iOS.
 
 ## Requirements
@@ -85,8 +85,8 @@ native credential API:
 2. A top-level form authorization returns a short-lived, one-time code over the
    fixed `hidemyemail://auth` deep link (declared in `AndroidManifest.xml`). The
    code is not exposed to dashboard JavaScript.
-3. The app exchanges that code — with the PKCE verifier that never left the
-   device — for a bearer token.
+3. The app exchanges that code, with the PKCE verifier that never left the
+   device, for a bearer token.
 
 This mirrors the iOS `WebSessionAuthenticator`, and works against any server,
 self-hosted included, with no per-app association setup.
@@ -109,15 +109,15 @@ the URL or browser JavaScript.
 
 ### Push notifications (FCM)
 
-Push uses Firebase Cloud Messaging. The app **builds and runs without Firebase** —
+Push uses Firebase Cloud Messaging. The app **builds and runs without Firebase**:
 push is simply reported as unavailable in Settings until it's configured:
 
-1. **Firebase project** — create one for the `dev.hidemyemail.app` package and
+1. **Firebase project:** create one for the `dev.hidemyemail.app` package and
    download its `google-services.json` into `android/app/`. Its presence is what
    switches on the Google Services Gradle plugin (the build skips it otherwise),
    so the dependency-injected `FirebaseApp` initialises and the
    Settings ▸ Notifications toggle becomes enabled.
-2. **Worker** — set the `FCM_SERVICE_ACCOUNT` secret (the Firebase
+2. **Worker:** set the `FCM_SERVICE_ACCOUNT` secret (the Firebase
    service-account JSON) so the Worker can send via the FCM HTTP v1 API. See
    [`docs/CONFIGURATION.md`](../docs/CONFIGURATION.md).
 

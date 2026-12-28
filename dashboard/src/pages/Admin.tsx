@@ -747,7 +747,7 @@ export function Admin() {
                             <span className="badge badge-yellow">Soft</span>
                           )}
                         </td>
-                        <td data-label="Reason"><span className="text-muted">{s.suppression_reason?.replace(/_/g, " ") ?? "—"}</span></td>
+                        <td data-label="Reason"><span className="text-muted">{s.suppression_reason?.replace(/_/g, " ") ?? "n/a"}</span></td>
                         <td data-label="Suppressed At">
                           <span className="font-mono text-muted">
                             {new Date(s.suppressed_at > 1e11 ? s.suppressed_at : s.suppressed_at * 1000).toLocaleDateString()}

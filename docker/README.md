@@ -342,7 +342,7 @@ the bundle, and the runtime stay in sync.
 | Browser shows "unauthorized" on login | Wrong `AUTH_PASSWORD_HASH` / `_SALT`. Re-run `hash-password.mjs` and copy both lines. |
 | `Failed to fetch S3 object` | IAM key lacks `s3:GetObject` on `S3_INBOUND_BUCKET`. |
 | `SignatureDoesNotMatch` from SES | Container clock drift, or wrong `SES_REGION`. Restart Docker engine. |
-| 502 on `/api/ses/inbound` | SNS subscription not confirmed. Check `docker compose logs app` — worker auto-confirms but prints the URL if it fails. |
+| 502 on `/api/ses/inbound` | SNS subscription not confirmed. Check `docker compose logs app`. The Worker auto-confirms but prints the URL if it fails. |
 | SMTP listener does not start | Restart after saving mail settings, then check required gateway credentials, TLS PEM mounts, or `MAIL_HOSTNAME`. See [mail troubleshooting](../docs/TROUBLESHOOTING.md#docker-smtp-or-mail-queue-fails). |
 | Built-in mail stays queued | Check Rspamd and ClamAV health and free space in `/data`; ClamAV can take several minutes to download its first signatures. |
 | SPA loads but API returns 404 | Asset router stole the request. Confirm `routerConfig.static_routing.user_worker` in `server.mjs` lists `/api/*`. |
@@ -353,9 +353,9 @@ the bundle, and the runtime stay in sync.
 
 ## What's not (yet) supported here
 
-- **Multi-region** — single container, single SQLite file. Run one region or
+- **Multi-region:** single container, single SQLite file. Run one region or
   replicate at the storage layer (Litestream, etc.).
-- **Cloudflare-style analytics** — Miniflare writes to stdout. Pipe to your
+- **Cloudflare-style analytics:** Miniflare writes to stdout. Pipe to your
   log stack.
 
 ---

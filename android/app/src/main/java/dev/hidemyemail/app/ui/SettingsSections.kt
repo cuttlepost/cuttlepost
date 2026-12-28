@@ -116,7 +116,7 @@ fun NotificationsSection(@Suppress("UNUSED_PARAMETER") app: AppViewModel) {
         if (!available) {
             "Push isn't configured for this build. A Firebase project (google-services.json) is required to enable notifications."
         } else {
-            "Get alerted about things your inbox never shows you — mail that was blocked and destinations paused after bounces or complaints. Forwards and reply receipts are off by default."
+            "Get alerted about things your inbox never shows you: mail that was blocked and destinations paused after bounces or complaints. Forwards and reply receipts are off by default."
         }
     )
 }
@@ -344,7 +344,7 @@ internal fun RecoveryCodesSection(app: AppViewModel, freshAuth: FreshAuthCoordin
         ) {
             Text("Recovery codes", style = Theme.bodyStyle(15.sp), modifier = Modifier.weight(1f))
             Text(
-                remaining?.let { "$it remaining" } ?: "—",
+                remaining?.let { "$it remaining" } ?: "Unknown",
                 style = Theme.bodyStyle(13.sp).copy(color = Theme.textSecondary),
             )
         }
@@ -491,7 +491,7 @@ internal fun ApiKeysSection(app: AppViewModel, freshAuth: FreshAuthCoordinator) 
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text(token, style = Theme.monoStyle(13.sp))
                 Text(
-                    "This key will not be shown again — store it in your password manager now.",
+                    "This key will not be shown again. Store it in your password manager now.",
                     style = Theme.bodyStyle(12.sp).copy(color = Theme.textSecondary),
                     modifier = Modifier.padding(top = 4.dp),
                 )
@@ -541,7 +541,7 @@ internal fun ApiKeysSection(app: AppViewModel, freshAuth: FreshAuthCoordinator) 
     }
     SectionFooter(
         error
-            ?: "Generate aliases from other apps via the addy.io-compatible API — in Bitwarden pick \"addy.io\" as the forwarder, use this server's URL, and paste a key as the API token. Requires a recent sign-in.",
+            ?: "Generate aliases from other apps via the addy.io-compatible API. In Bitwarden, pick \"addy.io\" as the forwarder, use this server's URL, and paste a key as the API token. Requires a recent sign-in.",
     )
 
     if (naming) {
