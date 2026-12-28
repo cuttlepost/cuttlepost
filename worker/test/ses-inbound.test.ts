@@ -405,3 +405,44 @@ test("non-Received notificationType → 200 ignored", async () => {
   expect(res.status).toBe(200);
   expect(e._sesSent.length).toBe(0);
 });
+
+async function multiRecipient(recipients: string[], messageId: string) {
+  const message = JSON.parse(snsMessage(recipients[0], messageId));
+  message.mail.destination = recipients;
+  message.receipt.recipients = recipients;
+  const signed = await makeSignedSnsBody({ topicArn: INBOUND_ARN, message: JSON.stringify(message) });
+  return (e: any) => createApp().request("/api/ses/inbound", {
+    method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(signed.body),
+  }, { ...e, __snsCertFetch: async () => new Response(signed.certPem) });
+}
+
+test("a message addressed to several aliases is forwarded once per alias", async () => {
+  const e = testEnv();
+  let fetches = 0;
+  e.__s3Fetch = async () => { fetches++; return new TextEncoder().encode(RAW_EMAIL); };
+  const send = await multiRecipient(["shop@test.hidemyemail.dev", "Bank@test.hidemyemail.dev", "SHOP@test.hidemyemail.dev"], "multi-ok");
+  expect((await send(e)).status).toBe(200);
+  expect(e._sesSent.map((m: any) => m.from.match(/<(.+)>/)[1])).toEqual(["shop@test.hidemyemail.dev", "bank@test.hidemyemail.dev"]);
+  expect(fetches).toBe(1);
+  expect((await send(e)).status).toBe(200);
+  expect(e._sesSent).toHaveLength(2);
+});
+
+test("a retry after one recipient failed does not repeat the others", async () => {
+  const e = testEnv();
+  const attempts: string[] = [];
+  let failing = true;
+  e.__sesSend = async (_c: any, m: any) => {
+    attempts.push(m.from.match(/<(.+)>/)[1]);
+    if (failing && m.from.includes("<shop@")) throw new Error("Delivery lease lost");
+    return "mid";
+  };
+  const send = await multiRecipient(["shop@test.hidemyemail.dev", "bank@test.hidemyemail.dev"], "multi-retry");
+  expect((await send(e)).status).toBe(500);
+  expect(attempts).toEqual(["shop@test.hidemyemail.dev", "bank@test.hidemyemail.dev"]);
+
+  failing = false;
+  await (env.DB as D1Database).prepare("UPDATE mail_quota_reservations SET expires_at=0, send_deadline=0").run();
+  expect((await send(e)).status).toBe(200);
+  expect(attempts).toEqual(["shop@test.hidemyemail.dev", "bank@test.hidemyemail.dev", "shop@test.hidemyemail.dev"]);
+});

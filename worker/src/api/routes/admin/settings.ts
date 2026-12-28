@@ -139,7 +139,7 @@ export function registerAdminSettingsRoutes(r: Hono<AppEnv>) {
 
       // Ignore masked secrets that weren't changed by the user
       const settingKey = key as SettingKey;
-      if (MASKED_SETTING_KEYS.has(settingKey) && value.includes("••••••")) {
+      if (MASKED_SETTING_KEYS.has(settingKey) && value.includes("•••")) {
         continue;
       }
       const validationError = definitionFor(settingKey).validate?.(value);
@@ -171,7 +171,7 @@ export function registerAdminSettingsRoutes(r: Hono<AppEnv>) {
     for (const key of MAIL_SETTING_KEYS) {
       const supplied = body[key];
       if (supplied === null) proposed[key] = envValue(c.env, key);
-      else if (typeof supplied === "string" && !supplied.includes("••••••")) proposed[key] = supplied;
+      else if (typeof supplied === "string" && !supplied.includes("•••")) proposed[key] = supplied;
       else proposed[key] = await getEnvWithOverride(db, c.env, key);
     }
     const mailConfigurationChanged = Object.keys(body).some((key) => mailSettings.has(key));
