@@ -16,15 +16,25 @@ const registered = { ok: true, userId: 7, recovery_codes: ["AAAA-BBBB", "CCCC-DD
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
 afterEach(cleanup);
 
-test("a first visit opens on account creation, a returning browser on sign-in", async () => {
-  mockApi({ "GET /api/config": CONFIG });
+const signUpTab = async () => userEvent.click(await screen.findByRole("tab", { name: "Create account" }));
+
+test("sign-in opens first and does not wait for the server's settings", async () => {
+  vi.stubGlobal("fetch", () => new Promise(() => {}));
   await openLogin();
-  await screen.findByRole("heading", { name: "Create your account" });
+  expect(screen.getByRole("heading", { name: "Welcome back" })).toBeTruthy();
+  await signUpTab();
+  expect(screen.getByRole("heading", { name: "Create your account" })).toBeTruthy();
+});
+
+test("a server known to be invite-only does not flash up account creation", async () => {
+  mockApi({ "GET /api/config": { ...CONFIG, registration_enabled: false } });
+  await openLogin();
+  await screen.findByText(/only accepts invited people/);
   cleanup();
-  localStorage.setItem("hme:returning", "1");
+  vi.stubGlobal("fetch", () => new Promise(() => {}));
   await openLogin();
-  await screen.findByRole("heading", { name: "Welcome back" });
-  expect(screen.getByRole("tab", { name: "Create account" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Welcome back" })).toBeTruthy();
+  expect(screen.queryByRole("tab")).toBeNull();
 });
 
 test("closed registration explains how to join instead of offering a dead button", async () => {
@@ -73,6 +83,7 @@ test("a username the server rejects never hides the passphrase", async () => {
     "PATCH /api/account/username": () => ({ status: 409, body: { error: "That username is already taken" } }),
   });
   const { container } = await openLogin();
+  await signUpTab();
   await userEvent.type(await screen.findByLabelText(/Username/), "taken");
   await userEvent.click(screen.getByRole("button", { name: "Create account" }));
   await screen.findByRole("heading", { name: /Save these/ });
@@ -83,6 +94,7 @@ test("a username the server rejects never hides the passphrase", async () => {
 test("credentials must be confirmed as saved, and leaving before that warns", async () => {
   mockApi({ "GET /api/config": CONFIG, "POST /api/register": registered });
   await openLogin();
+  await signUpTab();
   await userEvent.click(await screen.findByRole("button", { name: "Create account" }));
   const next = await screen.findByRole<HTMLButtonElement>("button", { name: "Continue" });
   expect(next.disabled).toBe(true);
@@ -100,7 +112,6 @@ test("credentials must be confirmed as saved, and leaving before that warns", as
 });
 
 test("a wrong passphrase keeps what was typed so it can be corrected", async () => {
-  localStorage.setItem("hme:returning", "1");
   mockApi({ "GET /api/config": CONFIG });
   await openLogin();
   const field = await screen.findByLabelText<HTMLInputElement>("Passphrase");

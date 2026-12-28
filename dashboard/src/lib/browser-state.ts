@@ -14,9 +14,13 @@ function write(storage: () => Storage, key: string, value: string | null): void 
 const local = () => window.localStorage;
 const session = () => window.sessionStorage;
 
-/** Has anyone signed in from this browser? Decides which login tab opens first. */
+/** Has anyone signed in from this browser? If so, wait for the session check instead of showing sign-in first. */
 export const hasSignedInBefore = () => read(local, "hme:returning") === "1";
 export const markSignedIn = () => write(local, "hme:returning", "1");
+
+/** Remembers that this server is invite-only, so the "Create account" tab does not flash up while loading. */
+export const wasSignUpClosed = () => read(local, "hme:signup-closed") === "1";
+export const rememberSignUpClosed = (closed: boolean) => write(local, "hme:signup-closed", closed ? "1" : null);
 
 /**
  * Marks an account whose passphrase was never confirmed as saved, because mobile browsers

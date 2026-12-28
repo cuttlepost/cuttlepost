@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useMemo, type ReactNode, useCallback, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
+import { markSignedIn } from "./lib/browser-state";
 
 interface AuthContextValue {
   authed: boolean; 
@@ -62,11 +63,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (accountRef.current !== null && accountRef.current !== profile.id) clearAccount();
       accountRef.current = profile.id;
       setAccountId(profile.id);
-      const data = await api.stats();
-      if (requestGeneration !== generation.current) return;
       setAuthed(true);
-      setIsAdmin(!!data.isAdmin);
-      setUserName(data.userName || "");
+      setIsAdmin(profile.isAdmin);
+      setUserName(profile.username || profile.name || (profile.isAdmin ? "Admin" : `User #${profile.id}`));
+      markSignedIn();
     } catch {
       if (requestGeneration === generation.current) updateAuthed(false);
     } finally {
