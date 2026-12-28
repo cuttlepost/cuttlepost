@@ -133,7 +133,7 @@ something is wrong or out of date.
 | | HideMyEmail | [SimpleLogin](https://github.com/simple-login/app) | [addy.io](https://github.com/anonaddy/anonaddy) |
 |---|---|---|---|
 | Self-hosting needs | Cloudflare Worker plus AWS SES, or a server with Docker | Linux server with Postfix and Docker | Linux server with Postfix |
-| Works without a cloud mail provider | Yes, with Docker (new) | Yes, when self-hosted | Yes, when self-hosted |
+| Works without a cloud mail provider | Yes, with Docker | Yes, when self-hosted | Yes, when self-hosted |
 | Reply from your inbox as the alias | Yes | Yes | Yes |
 | Catch-all aliases | Yes | Yes (paid plans when hosted) | Yes |
 | Encrypt forwards with your PGP key | No | Yes (paid plans when hosted) | Yes |
@@ -141,7 +141,6 @@ something is wrong or out of date.
 | Several users on one instance | Yes | Yes | Yes |
 | Mobile apps | iOS (TestFlight beta), Android (APK) | iOS, Android | iOS, Android |
 | Browser extension | Chromium, installed by hand | Chrome, Firefox | Chrome, Firefox |
-| Track record | New in 2026, one developer | Established, part of Proton | Established |
 | Licence | MIT | AGPL-3.0 | AGPL-3.0 |
 
 If you only need mail for your domain forwarded, look at **Cloudflare Email
