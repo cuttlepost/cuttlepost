@@ -16,16 +16,19 @@ export function settingsRoutes() {
 
   r.get("/preferences", async (c) => {
     const userId = c.get("userId");
-    const row = await c.env.DB.prepare(
-      "SELECT inline_actions_pref, inline_actions_position FROM users WHERE id = ?"
-    ).bind(userId).first<{ inline_actions_pref: string | null; inline_actions_position: string | null }>();
-    const { getBoolSetting, getSetting } = await import("../../lib/settings");
-    const defaultEnabled = await getBoolSetting(c.env.DB, "inline_actions_default_enabled");
-    const defaultPosition = (await getSetting(c.env.DB, "inline_actions_default_position")) || "footer";
+    const { getSettings, toBool } = await import("../../lib/settings");
+    const [row, defaults] = await Promise.all([
+      c.env.DB.prepare("SELECT inline_actions_pref, inline_actions_position FROM users WHERE id = ?")
+        .bind(userId).first<{ inline_actions_pref: string | null; inline_actions_position: string | null }>(),
+      getSettings(c.env.DB, ["inline_actions_default_enabled", "inline_actions_default_position"]),
+    ]);
     return c.json({
       inline_actions_pref: row?.inline_actions_pref ?? null, // 'on' | 'off' | null
       inline_actions_position: row?.inline_actions_position ?? null, // null = inherit
-      defaults: { inline_actions_enabled: defaultEnabled, inline_actions_position: defaultPosition },
+      defaults: {
+        inline_actions_enabled: toBool(defaults.inline_actions_default_enabled),
+        inline_actions_position: defaults.inline_actions_default_position || "footer",
+      },
     });
   });
 

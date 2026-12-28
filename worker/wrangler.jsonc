@@ -6,6 +6,9 @@
   "compatibility_flags": ["nodejs_compat"],
   "keep_vars": true,
   "observability": { "enabled": true },
+  // Runs the API near the database (Oceania) and SES (Sydney). A request makes several queries, and
+  // each one crosses the world if the Worker runs near the visitor. Assets are still served nearby.
+  "placement": { "region": "aws:ap-southeast-2" },
   "assets": {
     "directory": "../dashboard/dist",
     "not_found_handling": "single-page-application",

@@ -25,24 +25,24 @@ export function authRoutes() {
     r.use(path, rateLimitFailures());
   }
 
+  // The sign-in page waits for this, so it reads everything in one query.
   r.get("/config", async (c) => {
-    const main_global_domain = await getMainGlobalDomain(c.env.DB, c.env);
-    const { getBoolSetting, getNumericSetting, getPublicContact } = await import("../../lib/settings");
-    const max_subdomains = await getNumericSetting(c.env.DB, "max_subdomains");
-    const max_total_aliases = await getNumericSetting(c.env.DB, "max_total_aliases");
-    const registration_enabled = await getBoolSetting(c.env.DB, "registration_enabled");
-    const alias_quota_buffer_enabled = await getBoolSetting(c.env.DB, "alias_quota_buffer_enabled");
-    const catch_all_auto_create = await getBoolSetting(c.env.DB, "catch_all_auto_create");
-    const inline_actions_default_enabled = await getBoolSetting(c.env.DB, "inline_actions_default_enabled");
+    const { getSettings, toBool, toNumber } = await import("../../lib/settings");
+    const s = await getSettings(c.env.DB, [
+      "main_global_domain", "max_subdomains", "max_total_aliases", "registration_enabled", "alias_quota_buffer_enabled",
+      "catch_all_auto_create", "inline_actions_default_enabled", "terms_url", "privacy_url", "support_email",
+    ]);
     return c.json({
-      main_global_domain,
-      max_subdomains,
-      max_total_aliases,
-      registration_enabled,
-      alias_quota_buffer_enabled,
-      catch_all_auto_create,
-      inline_actions_default_enabled,
-      ...await getPublicContact(c.env.DB),
+      main_global_domain: s.main_global_domain || c.env.MAIN_GLOBAL_DOMAIN || "",
+      max_subdomains: toNumber("max_subdomains", s.max_subdomains),
+      max_total_aliases: toNumber("max_total_aliases", s.max_total_aliases),
+      registration_enabled: toBool(s.registration_enabled),
+      alias_quota_buffer_enabled: toBool(s.alias_quota_buffer_enabled),
+      catch_all_auto_create: toBool(s.catch_all_auto_create),
+      inline_actions_default_enabled: toBool(s.inline_actions_default_enabled),
+      terms_url: s.terms_url,
+      privacy_url: s.privacy_url,
+      support_email: s.support_email,
     });
   });
 
