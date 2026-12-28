@@ -8,9 +8,9 @@
     "test": "node --test *.test.mjs"
   },
   "dependencies": {
-    "mailauth": "7.1.0",
+    "mailauth": "8.2.5",
     "miniflare": "4.20260730.0",
-    "nodemailer": "10.0.14",
+    "nodemailer": "10.1.4",
     "smtp-server": "3.19.16"
   },
   "//overrides": "Miniflare stays on v4, whose final release pins vulnerable sharp, undici and ws exactly. sharp must match worker/package.json.",
