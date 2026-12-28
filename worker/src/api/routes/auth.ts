@@ -487,7 +487,7 @@ export function authRoutes() {
       return c.json({ error: "Recovery code cannot be sent" }, 429);
     }
 
-    const dest = await db.prepare("SELECT email FROM destinations WHERE user_id = ? AND is_default = 1").bind(user.id).first<{ email: string }>();
+    const dest = await db.prepare("SELECT email FROM destinations WHERE user_id = ? AND is_default = 1 AND verified_at IS NOT NULL").bind(user.id).first<{ email: string }>();
     if (!dest) return c.json({ error: "User has no default destination email" }, 400);
 
     const { decryptDestination } = await import("../../lib/crypto");

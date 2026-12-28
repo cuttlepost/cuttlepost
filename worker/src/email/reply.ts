@@ -4,8 +4,10 @@ import { extractEmailAddress } from "../lib/address";
 import { streamToBytes } from "../lib/bytes";
 import { getMailOutbound } from "../lib/mail";
 import { MailTransientError } from "../lib/mail-errors";
-import { parseMime, setHeader, removeHeaders, getHeader, serializeMime } from "../lib/mime";
+import { parseMime, setHeader, getHeader, serializeMime } from "../lib/mime";
+import { privateReplyHeaders } from "../lib/reply-headers";
 import { getNumericSetting } from "../lib/settings";
+import { errorDetail } from "../lib/error-detail";
 import { pushReply } from "../lib/push";
 import type { DeliveryContext } from "./router";
 
@@ -107,23 +109,9 @@ export async function handleReply(
   }
   if (reservation === "sending") throw new Error("Mail send in flight");
 
-  // Strip both legacy (X-Reinjected, X-Forwarded-*, X-Original-From) and the
-  // current X-HideMyEmail-* forwarding metadata so an outbound reply never
-  // re-exposes the sender's destination or the forwarder hop chain.
-  mime = removeHeaders(mime, [
-    "From", "Sender", "Reply-To", "Return-Path", "DKIM-Signature", "Message-ID", "Received",
-    "X-Reinjected", "X-Forwarded-For", "X-Forwarded-To", "X-Original-From",
-    "X-HideMyEmail-Forwarded-For", "X-HideMyEmail-Forwarded-To", "X-HideMyEmail-Original-From",
-    "List-Unsubscribe", "List-Unsubscribe-Post",
-    // Written by the receiving MTA: they spell out the owner's envelope address.
-    "Authentication-Results", "Received-SPF", "ARC-Seal", "ARC-Message-Signature", "ARC-Authentication-Results",
-    "Delivered-To", "X-Original-To",
-  ]);
-  // Mail clients add their own copies (X-Google-Original-From, X-Sender, …).
-  // Anything the owner did not address or write must not name their mailbox.
-  const authored = new Set(["to", "cc", "subject", "in-reply-to", "references", "comments", "keywords"]);
-  mime.headers = mime.headers.filter((h) => authored.has(h.name.toLowerCase()) ||
-    ![envelopeFrom, headerFrom].some((address) => address && h.value.toLowerCase().includes(address)));
+  // Rebuild the header block from an allowlist so nothing the owner's mail
+  // client or a receiving hop added travels on to the external sender.
+  mime = privateReplyHeaders(mime, owners, parsed.externalSender);
   mime = setHeader(mime, "From", alias.full_address);
   mime = setHeader(mime, "To", parsed.externalSender || message.to);
   mime = setHeader(mime, "Message-ID", `<${crypto.randomUUID()}@${domainName}>`);
@@ -140,7 +128,7 @@ export async function handleReply(
       if (!(await q.markMailQuotaAccepted(db, reservationId, reservationToken))) throw new Error("Reservation ownership lost");
     }
   } catch (err) {
-    await q.insertEvent(db, { alias_id: alias.id, type: "error", detail: String(err), ts: now });
+    await q.insertEvent(db, { alias_id: alias.id, type: "error", detail: errorDetail(err), ts: now });
     if (err instanceof Error && (err.message === "Delivery lease lost" || err.message === "Reservation ownership lost")) throw err;
     if (err instanceof MailTransientError) throw err;
     if (!sesAccepted) {

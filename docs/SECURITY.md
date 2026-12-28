@@ -25,6 +25,28 @@ Reply-from-alias is gated by multiple checks:
    reply is refused. See [Cloudflare Email setup](CLOUDFLARE_EMAIL.md#how-it-behaves).
 4. Failures are rejected instead of relayed.
 
+## What a reply hides, and what it cannot
+
+A reply sent through a reverse address carries only the headers needed to show
+and thread it: `Subject`, `Date`, `In-Reply-To`, `References`, `MIME-Version`,
+`Content-*`, and `Auto-Submitted`. `From`, `To`, and `Message-ID` are set by the
+Worker. Everything else your mail client or provider added is dropped.
+
+- `Cc` and `Bcc` are dropped. A reply goes to the one correspondent behind the
+  reverse address, and nobody else receives a copy from the alias.
+- Message ids created under your own mail domain are removed from the threading
+  headers.
+
+The message **body is not rewritten**. The Worker cannot remove your name or
+address from a signature, quoted text, an attachment or its metadata, or a
+forwarded message. Check these before you reply. Two habits also bypass the
+alias completely, because your mail client then sends directly from your real
+mailbox: choosing Reply All when other people are on `To` or `Cc`, and accepting
+a calendar invitation.
+
+On the way in, headers that ask for read receipts or redirect replies are
+removed, so a mail client does not answer them from your real address.
+
 ## SNS webhook validation
 
 SNS endpoints validate AWS SNS signatures and exact topic ARNs:

@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { Env } from "../../types";
 import { authenticateApiKey } from "../../lib/api-keys";
 import { getMainGlobalDomain } from "../../lib/settings";
-import { isValidLocalPart, randomLocalPart, escapeLike } from "../../lib/alias-format";
+import { isOperatorLocalPart, isValidLocalPart, randomLocalPart, escapeLike } from "../../lib/alias-format";
 import { decryptDestination } from "../../lib/crypto";
 import { aliasQuotaExceeded, resolveDefaultDestination } from "../../db/aliases";
 import { canUseIdentifier, isIdentifierReservationError, reserveIdentifierAndRun } from "../../db/reservations";
@@ -206,6 +206,9 @@ export function v1Routes() {
       }
       if (localPart.startsWith("r.") || !isValidLocalPart(localPart)) {
         return c.json({ message: "The local part is invalid — use only letters, numbers, dots, hyphens." }, 422);
+      }
+      if (dom.is_global === 1 && userId !== 1 && isOperatorLocalPart(localPart)) {
+        return c.json({ message: "This name is reserved on shared domains." }, 422);
       }
     }
 

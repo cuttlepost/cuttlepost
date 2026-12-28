@@ -90,6 +90,8 @@ Notes:
   when exceeded).
 - `custom` local parts on a global domain require the admin to enable
   *custom aliases* for that domain; on your own subdomains they always work.
+  Names such as `postmaster`, `admin`, and `security` are reserved for the
+  operator on global domains (`422`).
 - `destination_id`, when provided, must identify one of the authenticated
   user's verified destinations. Without it, global aliases use the user's
   default verified destination as before.

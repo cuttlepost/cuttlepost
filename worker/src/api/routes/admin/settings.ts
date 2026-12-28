@@ -90,7 +90,7 @@ export function registerAdminSettingsRoutes(r: Hono<AppEnv>) {
       }
 
       // Ignore masked secrets that weren't changed by the user
-      if (key === "ses_secret_access_key" && value.includes("••••••")) {
+      if (key === "ses_secret_access_key" && value.includes("•••")) {
         continue;
       }
 

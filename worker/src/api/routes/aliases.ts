@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../app";
 import { hashDestination, encryptDestination, decryptDestination } from "../../lib/crypto";
-import { isValidLocalPart, randomLocalPart, escapeLike } from "../../lib/alias-format";
+import { isOperatorLocalPart, isValidLocalPart, randomLocalPart, escapeLike } from "../../lib/alias-format";
 import { aliasQuotaExceeded, resolveDefaultDestination } from "../../db/aliases";
 import { canUseIdentifier, isIdentifierReservationError, reserveIdentifierAndRun } from "../../db/reservations";
 
@@ -69,6 +69,9 @@ export function aliasRoutes() {
       if (!isValidLocalPart(localPart)) {
         return c.json({ error: "Invalid local part — use only letters, numbers, dots, hyphens" }, 400);
       }
+      if (dom.is_global === 1 && userId !== 1 && isOperatorLocalPart(localPart)) {
+        return c.json({ error: "This name is reserved on shared domains" }, 400);
+      }
     }
     
     const full = `${localPart}@${dom.domain}`;
@@ -118,7 +121,7 @@ export function aliasRoutes() {
       if (!destinationToUse) {
         const aliasInfo = await c.env.DB.prepare("SELECT d.is_global FROM aliases a JOIN domains d ON a.domain_id = d.id WHERE a.id = ? AND a.user_id = ?").bind(id, userId).first<{ is_global: number }>();
         if (aliasInfo?.is_global === 1) {
-          const defaultDest = await c.env.DB.prepare("SELECT email FROM destinations WHERE user_id = ? AND is_default = 1").bind(userId).first<{ email: string }>();
+          const defaultDest = await c.env.DB.prepare("SELECT email FROM destinations WHERE user_id = ? AND is_default = 1 AND verified_at IS NOT NULL").bind(userId).first<{ email: string }>();
           if (!defaultDest) {
             return c.json({ error: "You must select a destination or set a default destination" }, 400);
           }

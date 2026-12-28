@@ -64,20 +64,11 @@ export function sesInboundRoutes() {
     // Only process inbound email receipts; ignore bounce/complaint/etc
     if (msg.notificationType !== "Received") return c.json({ ok: true });
 
-    const to: string | undefined = msg.receipt?.recipients?.[0];
+    const recipients = uniqueRecipients(msg.receipt?.recipients);
     const from: string | undefined = msg.mail?.source;
     const messageId: string | undefined = msg.mail?.messageId;
-    if (!to || !from || !messageId) {
+    if (!recipients.length || !from || !messageId) {
       return c.json({ error: "Missing required fields" }, 400);
-    }
-
-    // The SES message identity survives SNS republishing under a new MessageId.
-    // Use it for the delivery and quota reservation so accepted sends can resume
-    // bookkeeping without rekeying related durable rows.
-    const deliveryId = `ses:${messageId}`;
-    const claim = await q.claimDelivery(c.env.DB, deliveryId, "inbound", Date.now(), deliveryId);
-    if (claim.status !== "claimed") {
-      return claim.status === "completed" ? c.json({ ok: true }) : c.json({ error: "Already processing" }, 503);
     }
 
     // SES receipt verdicts — spf/dmarc gate reverse-alias replies (anti-spoof);
@@ -100,51 +91,82 @@ export function sesInboundRoutes() {
       region: sesRegion,
     };
     const s3Fetch = (c.env as any).__s3Fetch ?? fetchS3Object;
-    let raw: Uint8Array;
-    try {
-      const maxInboundBytes = await getNumericSetting(c.env.DB, "max_inbound_bytes");
-      raw = await s3Fetch(creds, s3InboundBucket, messageId, undefined, maxInboundBytes);
-    } catch (err) {
-      if (err instanceof BodyTooLargeError) {
-        return (await q.completeDelivery(c.env.DB, deliveryId, claim.token, Date.now()))
-          ? c.json({ ok: true })
-          : c.json({ error: "Delivery lease lost" }, 503);
+    let raw: Uint8Array | "too_large" | undefined;
+
+    // SES sends one notification per message, listing every recipient it
+    // accepted. Each one has its own delivery claim and quota reservation, so a
+    // failure is retried without repeating the recipients that already worked.
+    let failure: { error: string; status: 500 | 503 } | null = null;
+    for (const [index, to] of recipients.entries()) {
+      // The SES message identity survives SNS republishing under a new MessageId.
+      // Use it for the delivery and quota reservation so accepted sends can resume
+      // bookkeeping without rekeying related durable rows.
+      const deliveryId = index === 0 ? `ses:${messageId}` : `ses:${messageId}:${index}`;
+      const claim = await q.claimDelivery(c.env.DB, deliveryId, "inbound", Date.now(), deliveryId);
+      if (claim.status !== "claimed") {
+        if (claim.status !== "completed") failure ??= { error: "Already processing", status: 503 };
+        continue;
       }
-      await q.releaseDelivery(c.env.DB, deliveryId, claim.token);
-      console.error("S3 fetch failed for", messageId, String(err));
-      return c.json({ error: "S3 unavailable" }, 500); // 5xx → SNS retries for up to 23 days
+
+      if (raw === undefined) {
+        try {
+          const maxInboundBytes = await getNumericSetting(c.env.DB, "max_inbound_bytes");
+          raw = (await s3Fetch(creds, s3InboundBucket, messageId, undefined, maxInboundBytes)) as Uint8Array;
+        } catch (err) {
+          if (!(err instanceof BodyTooLargeError)) {
+            await q.releaseDelivery(c.env.DB, deliveryId, claim.token);
+            console.error("S3 fetch failed for", messageId, String(err));
+            return c.json({ error: "S3 unavailable" }, 500); // 5xx → SNS retries for up to 23 days
+          }
+          raw = "too_large";
+        }
+      }
+
+      if (raw === "too_large") {
+        if (!(await q.completeDelivery(c.env.DB, deliveryId, claim.token, Date.now()))) failure ??= { error: "Delivery lease lost", status: 503 };
+        continue;
+      }
+      try {
+        const outcome = await processClaimedDelivery(toMessage(from, to, raw), c.env, auth, { id: deliveryId, token: claim.token });
+        if (outcome === "lease_lost") failure ??= { error: "Delivery lease lost", status: 503 };
+      } catch (err) {
+        console.error("routeEmail failed for", messageId, String(err));
+        failure ??= { error: "Processing failed", status: 500 }; // 5xx → SNS retries
+      }
     }
 
-    // Wrap bytes in a minimal ForwardableEmailMessage for handleInbound()
-    // handleInbound() only uses: to, from, rawSize, raw — the rest are stubs
-    const rawStream = new ReadableStream<Uint8Array>({
+    return failure ? c.json({ error: failure.error }, failure.status) : c.json({ ok: true });
+  });
+
+  return r;
+}
+
+function uniqueRecipients(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  return value.filter((v): v is string => {
+    if (typeof v !== "string" || !v || seen.has(v.toLowerCase())) return false;
+    seen.add(v.toLowerCase());
+    return true;
+  });
+}
+
+// Wrap bytes in a minimal ForwardableEmailMessage for the mail handlers. They
+// only use to, from, rawSize and raw; the rest are stubs.
+function toMessage(from: string, to: string, raw: Uint8Array): ForwardableEmailMessage {
+  return {
+    to,
+    from,
+    rawSize: raw.length,
+    raw: new ReadableStream<Uint8Array>({
       start(controller) {
         controller.enqueue(raw);
         controller.close();
       },
-    });
-    const fakeMessage = {
-      to,
-      from,
-      rawSize: raw.length,
-      raw: rawStream,
-      headers: new Headers(),
-      setReject: (_code: number, _reason: string) => {},
-      forward: async (_addr: string) => {},
-      reply: async (_body: Uint8Array) => {},
-    } as unknown as ForwardableEmailMessage;
-
-    let outcome: Awaited<ReturnType<typeof processClaimedDelivery>>;
-    try {
-      outcome = await processClaimedDelivery(fakeMessage, c.env, auth, { id: deliveryId, token: claim.token });
-    } catch (err) {
-      console.error("routeEmail failed for", messageId, String(err));
-      return c.json({ error: "Processing failed" }, 500); // 5xx → SNS retries
-    }
-    if (outcome === "lease_lost") return c.json({ error: "Delivery lease lost" }, 503);
-
-    return c.json({ ok: true });
-  });
-
-  return r;
+    }),
+    headers: new Headers(),
+    setReject: (_code: number, _reason: string) => {},
+    forward: async (_addr: string) => {},
+    reply: async (_body: Uint8Array) => {},
+  } as unknown as ForwardableEmailMessage;
 }

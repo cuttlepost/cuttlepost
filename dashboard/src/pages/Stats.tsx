@@ -113,8 +113,8 @@ export function Stats() {
         <summary>How reverse-reply works</summary>
         <div>
         Reverse-reply addresses are generated per alias+sender pair. Your outbound reply appears
-        to originate from the alias — your real inbox address is never exposed to the original
-        sender.
+        to originate from the alias, and your real address is removed from its headers. The message
+        itself is not changed, so check your signature and quoted text first.
         </div>
       </details>
 

@@ -1,16 +1,19 @@
 import type { Env, ReplyAuth } from "../types";
 import * as q from "../db/queries";
-import PostalMime from "postal-mime";
+import PostalMime, { decodeWords, type Address } from "postal-mime";
 import { createMimeMessage, Mailbox } from "mimetext";
 import { evaluateSenderRules } from "../lib/blocks";
 import { streamToBytes, toBase64 } from "../lib/bytes";
 import { getMailOutbound } from "../lib/mail";
 import { MailTransientError } from "../lib/mail-errors";
-import { parseMime, setHeader, removeHeaders, getHeader, serializeMime } from "../lib/mime";
+import { HEADER_NAME, parseMime, setHeader, removeHeaders, getHeader, serializeMime } from "../lib/mime";
 import { reverseAddress } from "../lib/reverse";
 import { getNumericSetting, getBoolSetting, getSetting, getMainGlobalDomain } from "../lib/settings";
 import { decryptDestination, hashDestination } from "../lib/crypto";
-import { extractDisplayName, sanitizeDisplay as sanitize, buildForwardedFromDisplay } from "../lib/from-format";
+import { extractDisplayName, sanitizeDisplay as sanitize, buildForwardedFromDisplay, formatMailbox } from "../lib/from-format";
+import { isUnsafeForwardHeader } from "../lib/forward-headers";
+import { insertAfterBodyTag } from "../lib/html-insert";
+import { errorDetail } from "../lib/error-detail";
 import { pushBlocked, pushForward } from "../lib/push";
 import type { DeliveryContext } from "./router";
 
@@ -36,10 +39,9 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
     if (maxTotalAliases >= 0 && aliasCount) {
       const ceiling = quotaBufferEnabled ? maxTotalAliases + 1 : maxTotalAliases;
       if (aliasCount.c >= ceiling) {
-        const canNotify = await checkCooldown(db, `notify:hard_limit:${domain.user_id}`, 24);
-        if (canNotify && domain.default_destination) {
-          const dest = await decryptDestination(domain.default_destination, env.DESTINATION_ENCRYPTION_KEY);
-          await sendSystemNotification(db, env, dest, "Alias Limit Reached", "Absolute Hard Limit Reached", `An incoming email to ${message.to} was dropped because you have reached your absolute hard limit of ${maxTotalAliases} aliases. You must delete old aliases to receive catch-all emails again.`);
+        const notice = await resolveDestination(db, env, domain.user_id, domain.default_destination);
+        if (notice.address && await checkCooldown(db, `notify:hard_limit:${domain.user_id}`, 24)) {
+          await sendSystemNotification(db, env, notice.address, "Alias Limit Reached", "Absolute Hard Limit Reached", `An incoming email to ${message.to} was dropped because you have reached your absolute hard limit of ${maxTotalAliases} aliases. You must delete old aliases to receive catch-all emails again.`);
         }
         return;
       }
@@ -68,11 +70,9 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
     const ageHours = (now - alias.created_at) / 3600_000;
     if (ageHours >= 1) {
       await q.insertEvent(db, { alias_id: alias.id, type: "reject", external_sender: message.from, detail: "quota_grace_expired", ts: now });
-      const canNotify = await checkCooldown(db, `notify:grace_expired:${alias.id}`, 24);
-      const encDest = alias.destination ?? domain.default_destination;
-      if (canNotify && encDest) {
-         const dest = await decryptDestination(encDest, env.DESTINATION_ENCRYPTION_KEY);
-         await sendSystemNotification(db, env, dest, "Email Dropped - Grace Period Expired", "Grace Period Expired", `An incoming email to ${alias.full_address} was dropped because this alias was created while you were over your quota and its 1-hour grace period has expired.`);
+      const notice = await resolveDestination(db, env, alias.user_id, alias.destination ?? domain.default_destination);
+      if (notice.address && await checkCooldown(db, `notify:grace_expired:${alias.id}`, 24)) {
+         await sendSystemNotification(db, env, notice.address, "Email Dropped - Grace Period Expired", "Grace Period Expired", `An incoming email to ${alias.full_address} was dropped because this alias was created while you were over your quota and its 1-hour grace period has expired.`);
       }
       return;
     }
@@ -125,34 +125,12 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
     return;
   }
 
-  const encDest = alias.destination ?? domain.default_destination;
-  if (!encDest) {
-    await q.insertEvent(db, { alias_id: alias.id, type: "reject", external_sender: message.from, detail: "no_destination", ts: now });
+  const target = await resolveDestination(db, env, alias.user_id, alias.destination ?? domain.default_destination);
+  if (!target.address) {
+    await q.insertEvent(db, { alias_id: alias.id, type: "reject", external_sender: message.from, detail: target.reason, ts: now });
     return;
   }
-  let dest = await decryptDestination(encDest, env.DESTINATION_ENCRYPTION_KEY);
-  
-  if (dest === "global") {
-    const globalDestRow = await db.prepare("SELECT * FROM destinations WHERE user_id = ? AND is_default = 1").bind(domain.user_id).first<import("../types").DestinationRow>();
-    if (!globalDestRow) {
-      await q.insertEvent(db, { alias_id: alias.id, type: "reject", external_sender: message.from, detail: "no_destination", ts: now });
-      return;
-    }
-    // Suppression check for global (default) destination
-    if (globalDestRow.suppressed_at) {
-      await q.insertEvent(db, { alias_id: alias.id, type: "reject", external_sender: message.from, detail: "suppressed", ts: now });
-      return;
-    }
-    dest = await decryptDestination(globalDestRow.email, env.DESTINATION_ENCRYPTION_KEY);
-  } else {
-    // Suppression check for named destination: look up by encrypted email hash
-    const destHash = await hashDestination(dest.toLowerCase(), env.DESTINATION_ENCRYPTION_KEY);
-    const destRow = await db.prepare("SELECT suppressed_at FROM destinations WHERE email_hash = ? AND user_id = ?").bind(destHash, alias.user_id).first<{ suppressed_at: number | null }>();
-    if (destRow?.suppressed_at) {
-      await q.insertEvent(db, { alias_id: alias.id, type: "reject", external_sender: message.from, detail: "suppressed", ts: now });
-      return;
-    }
-  }
+  const dest = target.address;
 
   // Reserve before either send path. The atomic predicate includes completed
   // forward/reply events and every active forward/reply reservation.
@@ -196,20 +174,30 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
   }
 
   const rawBytes = await streamToBytes(message.raw, maxInboundBytes);
+  let mime = parseMime(rawBytes);
+  // Every alias a message has passed through is listed in our own header. Seeing
+  // this one again means its destination leads back here.
+  const hops = mime.headers.filter((h) => h.name.toLowerCase() === "x-hidemyemail-forwarded-to")
+    .flatMap((h) => h.value.split(",")).map((hop) => hop.trim().toLowerCase()).filter(Boolean);
+  const discard = async (detail: string) => {
+    await q.releaseMailQuota(db, reservationId, reservationToken);
+    await q.insertEvent(db, { alias_id: alias.id, type: "reject", external_sender: message.from, detail, ts: now });
+  };
+  if (hops.includes(alias.full_address)) return discard("loop");
+  const forwardedTo = [...hops, message.to].join(", ");
   if (alias.source !== "auto_over_quota" && !inlineActionsEnabled) {
-    let mime = parseMime(rawBytes);
     const origFrom = getHeader(mime, "From") ?? message.from;
-    const senderName = extractDisplayName(origFrom);
+    const senderName = decodeWords(extractDisplayName(origFrom).slice(0, 1000));
     const format = await getSetting(db, "forwarded_from_format");
     const display = buildForwardedFromDisplay(senderName, message.from, format);
-    const fromHeader = `"${sanitize(display)}" <${alias.full_address}>`;
+    const fromHeader = formatMailbox(display, alias.full_address);
 
     mime = setHeader(mime, "From", fromHeader);
     mime = setHeader(mime, "Reply-To", reverseAddr);
     // Keep the receiving hop's auth results readable for debugging, but under
     // our own name — recipients must never trust a foreign Authentication-Results.
     const origAuthResults = getHeader(mime, "Authentication-Results");
-    mime = removeHeaders(mime, ["DKIM-Signature", "ARC-Seal", "ARC-Message-Signature", "ARC-Authentication-Results", "Authentication-Results", "Return-Path", "Sender"]);
+    mime = removeHeaders(mime, ["DKIM-Signature", "ARC-Seal", "ARC-Message-Signature", "ARC-Authentication-Results", "Authentication-Results", "Return-Path", "Sender", ...mime.headers.map((h) => h.name).filter(isUnsafeForwardHeader)]);
     if (origAuthResults) mime = setHeader(mime, "X-HideMyEmail-Authentication-Results", origAuthResults);
     if (flagSpam) mime = setHeader(mime, "X-Spam-Flag", "YES");
     if (flagVirus) mime = setHeader(mime, "X-HideMyEmail-Virus", "detected");
@@ -219,7 +207,7 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
     // that classifiers learn to penalise. X-Reinjected is dropped entirely:
     // nothing in the router uses it for loop detection.
     mime = setHeader(mime, "X-HideMyEmail-Forwarded-For", message.from);
-    mime = setHeader(mime, "X-HideMyEmail-Forwarded-To", message.to);
+    mime = setHeader(mime, "X-HideMyEmail-Forwarded-To", forwardedTo);
     mime = setHeader(mime, "X-HideMyEmail-Original-From", origFrom);
 
     // List-Unsubscribe on person-to-person mail makes it look like bulk mail
@@ -253,7 +241,7 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
         if (!(await q.markMailQuotaAccepted(db, reservationId, reservationToken))) throw new Error("Reservation ownership lost");
       }
     } catch (err) {
-      await q.insertEvent(db, { alias_id: alias.id, type: "error", external_sender: message.from, detail: String(err), ts: now });
+      await q.insertEvent(db, { alias_id: alias.id, type: "error", external_sender: message.from, detail: errorDetail(err), ts: now });
       if (err instanceof Error && (err.message === "Delivery lease lost" || err.message === "Reservation ownership lost")) throw err;
       if (err instanceof MailTransientError) throw err;
       if (!sesAccepted) {
@@ -269,11 +257,18 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
     return;
   }
 
-  const parsedEmail = await PostalMime.parse(rawBytes);
+  let parsedEmail: Awaited<ReturnType<typeof PostalMime.parse>>;
+  try {
+    parsedEmail = await PostalMime.parse(rawBytes);
+  } catch (err) {
+    // Parsing depends on these bytes only, so a retry would fail the same way.
+    console.warn("Inbound message cannot be parsed", errorDetail(err));
+    return discard("unparseable");
+  }
 
   const msg = createMimeMessage();
   const findHeader = (name: string) =>
-    parsedEmail.headers.find(h => h.key.toLowerCase() === name)?.value;
+    parsedEmail.headers.find(h => h.key.trim().toLowerCase() === name)?.value;
   const origListUnsubscribe = findHeader("list-unsubscribe");
   const origPrecedence = findHeader("precedence");
   // See parallel block in the no-toolbar path for rationale.
@@ -289,30 +284,31 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
     skipHeaders.push("list-unsubscribe", "list-unsubscribe-post");
   }
   for (const h of parsedEmail.headers) {
-    const key = h.key.toLowerCase();
+    const key = h.key.trim().toLowerCase();
     if (key === "authentication-results") {
       // Same rationale as the no-toolbar path: keep for debugging, never
       // re-emit a foreign Authentication-Results under its trusted name.
       msg.setHeader("X-HideMyEmail-Authentication-Results", h.value);
       continue;
     }
-    if (!skipHeaders.includes(key)) {
-      msg.setHeader(h.key, h.value);
+    // Content-* describes the original body, which is rebuilt below.
+    if (!skipHeaders.includes(key) && !key.startsWith("content-") && HEADER_NAME.test(key) && !isUnsafeForwardHeader(key)) {
+      msg.setHeader(h.key.trim(), h.value);
     }
   }
   if (flagSpam) msg.setHeader("X-Spam-Flag", "YES");
   if (flagVirus) msg.setHeader("X-HideMyEmail-Virus", "detected");
 
   if (parsedEmail.to?.length) {
-    const list = parsedEmail.to.map(t => t.name ? `${t.name} <${t.address}>` : t.address).filter((x): x is string => !!x);
+    const list = displayRecipients(parsedEmail.to);
     if (list.length) msg.setRecipients(list, { type: 'To' });
   }
   if (parsedEmail.cc?.length) {
-    const list = parsedEmail.cc.map(t => t.name ? `${t.name} <${t.address}>` : t.address).filter((x): x is string => !!x);
+    const list = displayRecipients(parsedEmail.cc);
     if (list.length) msg.setRecipients(list, { type: 'Cc' });
   }
   if (parsedEmail.bcc?.length) {
-    const list = parsedEmail.bcc.map(t => t.name ? `${t.name} <${t.address}>` : t.address).filter((x): x is string => !!x);
+    const list = displayRecipients(parsedEmail.bcc);
     if (list.length) msg.setRecipients(list, { type: 'Bcc' });
   }
   if (parsedEmail.messageId) msg.setHeader("Message-ID", parsedEmail.messageId);
@@ -327,11 +323,7 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
     const warningText = buildInlineWarningText();
 
     if (finalHtml) {
-      if (finalHtml.toLowerCase().includes("<body")) {
-        finalHtml = finalHtml.replace(/(<body[^>]*>)/i, `$1\n${warningHtml}\n`);
-      } else {
-        finalHtml = `${warningHtml}\n${finalHtml}`;
-      }
+      finalHtml = insertAfterBodyTag(finalHtml, warningHtml);
     }
 
     if (finalText) {
@@ -342,9 +334,8 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
     msg.setHeader("Subject", `[OVER QUOTA] ${subject}`);
     msg.setHeader("X-HideMyEmail-Warning", "Alias auto-created but you are over your quota.");
   } else {
-    if (parsedEmail.subject) {
-      msg.setHeader("Subject", parsedEmail.subject);
-    }
+    // mimetext refuses to build a message that has no Subject at all.
+    msg.setHeader("Subject", parsedEmail.subject || " ");
   }
 
   if (inlineActionsEnabled) {
@@ -356,11 +347,7 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
 
     if (finalHtml) {
       if (toolbarPosition === "header") {
-        if (finalHtml.toLowerCase().includes("<body")) {
-          finalHtml = finalHtml.replace(/(<body[^>]*>)/i, `$1\n${toolbarHtml}\n`);
-        } else {
-          finalHtml = `${toolbarHtml}\n${finalHtml}`;
-        }
+        finalHtml = insertAfterBodyTag(finalHtml, toolbarHtml);
       } else {
         if (finalHtml.includes("</body>")) {
           finalHtml = finalHtml.replace(/<\/body>/i, `${toolbarHtml}\n</body>`);
@@ -379,13 +366,13 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
   const senderName = parsedEmail.from?.name || extractDisplayName(origFrom);
   const format = await getSetting(db, "forwarded_from_format");
   const display = buildForwardedFromDisplay(senderName, message.from, format);
-  const fromHeader = `"${sanitize(display)}" <${alias.full_address}>`;
+  const fromHeader = formatMailbox(display, alias.full_address);
   
   msg.setSender({ name: sanitize(display), addr: alias.full_address });
   msg.setHeader("Reply-To", new Mailbox({ addr: reverseAddr }));
   // See parallel block above for rationale on these header names.
   msg.setHeader("X-HideMyEmail-Forwarded-For", message.from);
-  msg.setHeader("X-HideMyEmail-Forwarded-To", message.to);
+  msg.setHeader("X-HideMyEmail-Forwarded-To", forwardedTo);
   msg.setHeader("X-HideMyEmail-Original-From", origFrom);
 
   if (addOwnUnsubscribe) {
@@ -412,8 +399,8 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
     const isInline = att.disposition === "inline" || att.contentId;
     const attData = typeof att.content === "string" ? new TextEncoder().encode(att.content) : new Uint8Array(att.content);
     msg.addAttachment({
-      filename: att.filename || "attachment",
-      contentType: att.mimeType,
+      filename: (att.filename || "attachment").replace(/["\\\x00-\x1f\x7f]/g, "_"),
+      contentType: /^[\w.+-]+\/[\w.+-]+$/.test(att.mimeType) ? att.mimeType : "application/octet-stream",
       data: toBase64(attData),
       inline: !!isInline,
       headers: att.contentId ? { "Content-ID": att.contentId } : {}
@@ -433,7 +420,7 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
       if (!(await q.markMailQuotaAccepted(db, reservationId, reservationToken))) throw new Error("Reservation ownership lost");
     }
   } catch (err) {
-    await q.insertEvent(db, { alias_id: alias.id, type: "error", external_sender: message.from, detail: String(err), ts: now });
+    await q.insertEvent(db, { alias_id: alias.id, type: "error", external_sender: message.from, detail: errorDetail(err), ts: now });
     if (err instanceof Error && (err.message === "Delivery lease lost" || err.message === "Reservation ownership lost")) throw err;
     if (err instanceof MailTransientError) throw err; // tempfail → sender retries
     if (!sesAccepted) {
@@ -446,6 +433,34 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
   if (!(await q.finishMailBookkeeping(db, { id: reservationId, token: reservationToken, aliasId: alias.id, kind: "forward", sender: message.from, subject: parsedEmail.subject, bytes: message.rawSize, now, deliveryToken: delivery?.token }))) throw new Error("Reservation ownership lost");
   // Push is noncritical and internally catches provider failures.
   await pushForward(env, alias.user_id, alias.full_address, message.from, parsedEmail.subject);
+}
+
+// Turn a stored (encrypted) destination into the address to send to. The literal
+// "global" stands for the user's default destination.
+async function resolveDestination(
+  db: D1Database, env: Env, userId: number, encrypted: string | null,
+): Promise<{ address: string; reason?: undefined } | { address?: undefined; reason: "no_destination" | "suppressed" }> {
+  if (!encrypted) return { reason: "no_destination" };
+  const address = await decryptDestination(encrypted, env.DESTINATION_ENCRYPTION_KEY);
+  if (address === "global") {
+    const row = await db.prepare("SELECT email, suppressed_at FROM destinations WHERE user_id = ? AND is_default = 1 AND verified_at IS NOT NULL")
+      .bind(userId).first<{ email: string; suppressed_at: number | null }>();
+    if (!row) return { reason: "no_destination" };
+    if (row.suppressed_at) return { reason: "suppressed" };
+    return { address: await decryptDestination(row.email, env.DESTINATION_ENCRYPTION_KEY) };
+  }
+  const hash = await hashDestination(address.toLowerCase(), env.DESTINATION_ENCRYPTION_KEY);
+  const row = await db.prepare("SELECT suppressed_at FROM destinations WHERE email_hash = ? AND user_id = ?")
+    .bind(hash, userId).first<{ suppressed_at: number | null }>();
+  return row?.suppressed_at ? { reason: "suppressed" } : { address };
+}
+
+// Recipients shown in the rebuilt message. Groups are flattened, and entries
+// without an address (such as "undisclosed-recipients:;") are left out.
+function displayRecipients(list: Address[]): string[] {
+  return list.flatMap((entry) => entry.group ?? [entry])
+    .filter((t) => /^[^\s<>@]+@[^\s<>@]+$/.test(t.address ?? ""))
+    .map((t) => t.name ? `${t.name} <${t.address}>` : t.address!);
 }
 
 async function checkCooldown(db: D1Database, key: string, cooldownHours: number): Promise<boolean> {

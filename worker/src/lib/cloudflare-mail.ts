@@ -119,7 +119,7 @@ function serializeHeader({ name, value }: Header): string {
 }
 
 export function prepareRawMessage(raw: Uint8Array, senderDomain: string): { head: Uint8Array; body: Uint8Array } {
-  const mime = parseMime(raw, "utf-8");
+  const mime = parseMime(raw);
   const head = sanitizeHeaders(mime.headers, senderDomain).map(serializeHeader).join("\r\n") + "\r\n\r\n";
   return { head: utf8(head), body: mime.body };
 }

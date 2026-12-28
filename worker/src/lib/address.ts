@@ -17,6 +17,7 @@ function stripQuotedAndComments(value: string): string {
 // DMARC-aligned attacker domain. Strip quoted-strings and comments first, then
 // take the *last* <addr-spec> (RFC 5322 places it after the display-name).
 export function extractEmailAddress(value: string): string {
+  if (value.length > 4096) return ""; // not a real From header; the patterns below are not linear
   const stripped = stripQuotedAndComments(value);
   const matches = [...stripped.matchAll(/<\s*([^<>\s]+@[^<>\s]+)\s*>/g)];
   if (matches.length > 0) return matches[matches.length - 1]![1]!.trim();
@@ -27,6 +28,7 @@ export function extractEmailAddress(value: string): string {
 // Like extractEmailAddress, but "" unless the header holds exactly one address
 // with nothing left over that two parsers could read differently.
 export function extractUnambiguousAddress(value: string): string {
+  if (value.length > 4096) return "";
   const stripped = stripQuotedAndComments(value);
   if (/["()\\]/.test(stripped)) return "";
   if ((stripped.match(/@/g) ?? []).length !== 1) return "";

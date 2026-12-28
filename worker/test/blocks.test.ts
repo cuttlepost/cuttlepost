@@ -64,3 +64,13 @@ test("evaluateSenderRules: user-wide allow only governs aliases with no narrower
   expect(evaluateSenderRules(rules, "friend@a.com")).toBe("allow");
   expect(evaluateSenderRules(rules, "stranger@c.com")).toBe("block");
 });
+
+test("wildcard matching is exact and stays fast for hostile patterns", () => {
+  const start = Date.now();
+  expect(globMatch(`${"*a".repeat(60)}b`, `${"a".repeat(250)}@x.com`)).toBe(false);
+  expect(Date.now() - start).toBeLessThan(200);
+  for (const [pattern, value, match] of [["*@x.com", "A@X.com", true], ["*@x.com", "a@x.com.au", false], ["a*b*c", "a--b--b-c", true],
+    ["a.b", "axb", false], ["", "", true], ["*", "", true], ["**", "x", true], ["a*", "ba", false], ["*.x.com", "a@.x.com", true]] as const) {
+    expect(globMatch(pattern, value), `${pattern} ~ ${value}`).toBe(match);
+  }
+});

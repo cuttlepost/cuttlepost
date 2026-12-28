@@ -487,7 +487,7 @@ test.each([
   const userId = await makeUser();
   await (env.DB as D1Database).prepare("UPDATE users SET recovery_token_hash = 'existing' WHERE id = ?").bind(userId).run();
   await (env.DB as D1Database).prepare(
-    "INSERT INTO destinations (user_id, email, email_hash, token, is_default, created_at) VALUES (?, ?, ?, ?, 1, ?)"
+    "INSERT INTO destinations (user_id, email, email_hash, token, is_default, verified_at, created_at) VALUES (?, ?, ?, ?, 1, 1, ?)"
   ).bind(userId, await encryptDestination("recovery@example.com", testEnv.DESTINATION_ENCRYPTION_KEY), `recovery-${userId}`, `token-${userId}`, Date.now()).run();
   const cookie = `__Host-session=${await signSession("sek", 1, 3600)}; __Host-fresh-auth=${await signFreshAuth("sek", 1, 300)}`;
   const response = await app.request(`/api/admin/users/${userId}/recovery`, {
@@ -503,7 +503,7 @@ test("SES failure returns a non-cacheable manual recovery fallback matching stor
   const app = createApp();
   const userId = await makeUser();
   await (env.DB as D1Database).prepare(
-    "INSERT INTO destinations (user_id, email, email_hash, token, is_default, created_at) VALUES (?, ?, ?, ?, 1, ?)"
+    "INSERT INTO destinations (user_id, email, email_hash, token, is_default, verified_at, created_at) VALUES (?, ?, ?, ?, 1, 1, ?)"
   ).bind(userId, await encryptDestination("recovery@example.com", testEnv.DESTINATION_ENCRYPTION_KEY), `recovery-${userId}`, `token-${userId}`, Date.now()).run();
   const cookie = `__Host-session=${await signSession("sek", 1, 3600)}; __Host-fresh-auth=${await signFreshAuth("sek", 1, 300)}`;
   const response = await app.request(`/api/admin/users/${userId}/recovery`, {
@@ -527,7 +527,7 @@ test("emailed administrative recovery reports successful SES delivery without ex
   const app = createApp();
   const userId = await makeUser();
   await (env.DB as D1Database).prepare(
-    "INSERT INTO destinations (user_id, email, email_hash, token, is_default, created_at) VALUES (?, ?, ?, ?, 1, ?)"
+    "INSERT INTO destinations (user_id, email, email_hash, token, is_default, verified_at, created_at) VALUES (?, ?, ?, ?, 1, 1, ?)"
   ).bind(userId, await encryptDestination("recovery@example.com", testEnv.DESTINATION_ENCRYPTION_KEY), `recovery-${userId}`, `token-${userId}`, Date.now()).run();
   const sent: any[] = [];
   const cookie = `__Host-session=${await signSession("sek", 1, 3600)}; __Host-fresh-auth=${await signFreshAuth("sek", 1, 300)}`;

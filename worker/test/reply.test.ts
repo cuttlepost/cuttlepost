@@ -411,6 +411,6 @@ test("a relayed reply carries no header that names the owner's mailbox", async (
   expect(s.sent).toHaveLength(1);
   const out = atob(s.sent[0].rawBase64);
   expect(out).not.toMatch(/me\.com/i);
-  expect(out).toContain("X-Mailer: Kept");
+  expect(out).not.toContain("X-Mailer");
   expect(out).toContain("In-Reply-To: <orig@store.com>");
 });

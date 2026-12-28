@@ -8,6 +8,20 @@ export function isValidLocalPart(s: string): boolean {
   return /^[a-z0-9]([a-z0-9._-]*[a-z0-9])?$/.test(s) && !s.includes("..");
 }
 
+// Addresses that speak for a whole domain. Whoever reads them can obtain TLS
+// certificates for it, receives its abuse reports, or passes for its operator.
+// "action" is taken by the mailto links in forwarded mail (email/router.ts).
+const OPERATOR_LOCAL_PARTS = new Set([
+  "admin", "administrator", "hostmaster", "postmaster", "webmaster", "root",
+  "abuse", "security", "noc", "support", "help", "info", "billing", "privacy", "legal",
+  "noreply", "no-reply", "donotreply", "mailer-daemon", "hidemyemail", "action",
+]);
+
+/** True for a local part that only the operator may use on a shared (global) domain. */
+export function isOperatorLocalPart(s: string): boolean {
+  return OPERATOR_LOCAL_PARTS.has(s);
+}
+
 /** 8 random [a-z0-9] characters — the generated-alias local part. */
 export function randomLocalPart(): string {
   const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
