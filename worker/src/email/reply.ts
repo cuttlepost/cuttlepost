@@ -1,7 +1,8 @@
 import type { Env, ParsedReverse, ReplyAuth } from "../types";
 import * as q from "../db/queries";
 import { streamToBytes, toBase64 } from "../lib/bytes";
-import { parseMime, setHeader, removeHeaders, getHeader, serializeMime } from "../lib/mime";
+import { parseMime, setHeader, getHeader, serializeMime } from "../lib/mime";
+import { privateReplyHeaders } from "../lib/reply-headers";
 import { sendRaw, SesTransientError } from "../lib/ses";
 import { getEnvWithOverride, getNumericSetting } from "../lib/settings";
 import { pushReply } from "../lib/push";
@@ -125,15 +126,9 @@ export async function handleReply(
   }
   if (reservation === "sending") throw new Error("Mail send in flight");
 
-  // Strip both legacy (X-Reinjected, X-Forwarded-*, X-Original-From) and the
-  // current X-HideMyEmail-* forwarding metadata so an outbound reply never
-  // re-exposes the sender's destination or the forwarder hop chain.
-  mime = removeHeaders(mime, [
-    "From", "Sender", "Reply-To", "Return-Path", "DKIM-Signature", "Message-ID", "Received",
-    "X-Reinjected", "X-Forwarded-For", "X-Forwarded-To", "X-Original-From",
-    "X-HideMyEmail-Forwarded-For", "X-HideMyEmail-Forwarded-To", "X-HideMyEmail-Original-From",
-    "List-Unsubscribe", "List-Unsubscribe-Post",
-  ]);
+  // Rebuild the header block from an allowlist so nothing the owner's mail
+  // client or a receiving hop added travels on to the external sender.
+  mime = privateReplyHeaders(mime, owners, parsed.externalSender);
   mime = setHeader(mime, "From", alias.full_address);
   mime = setHeader(mime, "To", parsed.externalSender || message.to);
   mime = setHeader(mime, "Message-ID", `<${crypto.randomUUID()}@${domainName}>`);
