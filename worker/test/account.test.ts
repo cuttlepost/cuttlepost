@@ -8,7 +8,7 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { createApp } from "../src/api/app";
-import { signSession, signFreshAuth, derivePassphraseHash } from "../src/lib/auth";
+import { signSession, signFreshAuth, derivePassphraseHash } from "../src/lib/auth/auth";
 import { encryptDestination, hashDestination } from "../src/lib/crypto";
 import { purgeDeletedAccounts } from "../src/lib/purge";
 import { reserveIdentifierAndRun } from "../src/db/reservations";

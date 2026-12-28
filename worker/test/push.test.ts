@@ -1,8 +1,8 @@
 import { env } from "cloudflare:test";
 import { beforeEach, expect, test } from "vitest";
 import * as q from "../src/db/queries";
-import { pushToUser, sendTestPush } from "../src/lib/push";
-import { buildProviderToken, getProviderToken, __clearProviderTokenCache, type ApnsConfig } from "../src/lib/apns";
+import { pushToUser, sendTestPush } from "../src/lib/push/push";
+import { buildProviderToken, getProviderToken, __clearProviderTokenCache, type ApnsConfig } from "../src/lib/push/apns";
 import { resetDb } from "./helpers";
 
 const DB = () => env.DB as D1Database;

@@ -1,10 +1,10 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { createApp } from "../src/api/app";
-import { derivePassphraseHash, hashPassword, signFreshAuth, signSession, verifyFreshAuth } from "../src/lib/auth";
+import { derivePassphraseHash, hashPassword, signFreshAuth, signSession, verifyFreshAuth } from "../src/lib/auth/auth";
 import { encryptDestination } from "../src/lib/crypto";
-import { hashBackupCode } from "../src/lib/totp";
-import { revokeSession } from "../src/lib/session-revocation";
+import { hashBackupCode } from "../src/lib/auth/totp";
+import { revokeSession } from "../src/lib/auth/session-revocation";
 
 let testEnv: Record<string, unknown>;
 let bearer: string;

@@ -2,7 +2,7 @@ import type { Env, ParsedReverse, ReplyAuth } from "../types";
 import { handleInbound as defInbound } from "./inbound";
 import { handleReply as defReply } from "./reply";
 import { handleAction as defAction } from "./action";
-import { parseReverse } from "../lib/reverse";
+import { parseReverse } from "../lib/mail/reverse";
 
 interface Deps {
   handleInbound: (m: ForwardableEmailMessage, env: Env, auth?: ReplyAuth, delivery?: DeliveryContext) => Promise<void>;

@@ -1,6 +1,6 @@
 import { createMimeMessage } from "mimetext";
-import { toBase64 } from "./bytes";
-import { escapeHtml } from "./html";
+import { toBase64 } from "../bytes";
+import { escapeHtml } from "../html";
 
 function buildHtmlWrapper(title: string, heading: string, bodyText: string, actionHtml: string, fallbackUrl?: string, mainGlobalDomain: string = "example.com", footerText?: string): string {
   return `<!DOCTYPE html>

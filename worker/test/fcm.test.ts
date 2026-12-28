@@ -1,8 +1,8 @@
 import { env } from "cloudflare:test";
 import { beforeEach, expect, test } from "vitest";
 import * as q from "../src/db/queries";
-import { pushToUser, sendTestPush } from "../src/lib/push";
-import { fcmConfig, sendFcm, getAccessToken, __clearAccessTokenCache, type FcmConfig } from "../src/lib/fcm";
+import { pushToUser, sendTestPush } from "../src/lib/push/push";
+import { fcmConfig, sendFcm, getAccessToken, __clearAccessTokenCache, type FcmConfig } from "../src/lib/push/fcm";
 import { resetDb } from "./helpers";
 
 const DB = () => env.DB as D1Database;

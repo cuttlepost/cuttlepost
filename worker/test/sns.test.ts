@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { verifySnsMessage } from "../src/lib/sns";
+import { verifySnsMessage } from "../src/lib/aws/sns";
 import { makeSignedSnsBody } from "./sns-signature";
 
 const ARN = "arn:aws:sns:ap-southeast-2:123:ses-notifs";

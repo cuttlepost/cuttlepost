@@ -5,9 +5,9 @@ import type { ReplyAuth } from "../src/types";
 import * as q from "../src/db/queries";
 import { utf8 } from "../src/lib/bytes";
 import { encryptDestination } from "../src/lib/crypto";
-import { extractDisplayName, sanitizeDisplay } from "../src/lib/from-format";
-import { insertAfterBodyTag } from "../src/lib/html-insert";
-import { parseMime } from "../src/lib/mime";
+import { extractDisplayName, sanitizeDisplay } from "../src/lib/mail/from-format";
+import { insertAfterBodyTag } from "../src/lib/mail/html-insert";
+import { parseMime } from "../src/lib/mail/mime";
 import { decodeWords } from "postal-mime";
 import { resetDb } from "./helpers";
 

@@ -1,12 +1,12 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../app";
 import { getEnvWithOverride, getNumericSetting } from "../../lib/settings";
-import { readSnsJson, verifySnsMessage } from "../../lib/sns";
+import { readSnsJson, verifySnsMessage } from "../../lib/aws/sns";
 import { decryptDestination } from "../../lib/crypto";
-import { buildNotificationEmail } from "../../lib/emails";
-import { getMailOutbound } from "../../lib/mail";
-import { pushSuppression } from "../../lib/push";
-import { recipientHashes } from "../../lib/email-address";
+import { buildNotificationEmail } from "../../lib/mail/emails";
+import { getMailOutbound } from "../../lib/mail/mail";
+import { pushSuppression } from "../../lib/push/push";
+import { recipientHashes } from "../../lib/mail/email-address";
 import * as q from "../../db/queries";
 
 // SNS posts JSON (often Content-Type text/plain). We verify SNS signatures,

@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { createApp } from "../src/api/app";
-import { signSession } from "../src/lib/auth";
+import { signSession } from "../src/lib/auth/auth";
 import { encryptDestination } from "../src/lib/crypto";
 import { DOCTOR_CHECKS, runDoctor, selectChecks, type DoctorCheck, type DoctorResult } from "../src/lib/doctor";
 import { resetDb, useMailProvider } from "./helpers";

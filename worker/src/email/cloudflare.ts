@@ -1,9 +1,9 @@
 import type { Env } from "../types";
 import * as q from "../db/queries";
-import { extractEmailAddress } from "../lib/address";
+import { extractEmailAddress } from "../lib/mail/address";
 import { BodyTooLargeError, streamToBytes, toHex, utf8 } from "../lib/bytes";
-import { MailPermanentError } from "../lib/mail-errors";
-import { getHeader, parseMime, type Mime } from "../lib/mime";
+import { MailPermanentError } from "../lib/mail/mail-errors";
+import { getHeader, parseMime, type Mime } from "../lib/mail/mime";
 import { getNumericSetting } from "../lib/settings";
 import { cloudflareReplyAuth } from "./cloudflare-auth";
 import { processClaimedDelivery } from "./ingest";

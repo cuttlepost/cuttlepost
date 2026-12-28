@@ -6,7 +6,7 @@
  * the presented token and match on the unique token_hash column.
  */
 
-import { toHex } from "./bytes";
+import { toHex } from "../bytes";
 
 const TOKEN_PREFIX = "hme_";
 

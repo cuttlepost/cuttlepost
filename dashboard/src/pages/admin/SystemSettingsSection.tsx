@@ -3,7 +3,7 @@ import { Send, Settings } from "lucide-react";
 import { api, type Domain, type MailRuntimeDto } from "../../api";
 import { FreshAuthDialog, useFreshAuth } from "../../security/FreshAuth";
 import { useToast } from "../../ui";
-import { AbuseSettingRows } from "../AdminAbuseControls";
+import { AbuseSettingRows } from "./AbuseControls";
 
 export type SettingsData = Record<string, { value: string; updated_at: number; source?: "override" | "environment" | "default" }>;
 

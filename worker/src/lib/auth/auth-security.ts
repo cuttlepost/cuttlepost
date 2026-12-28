@@ -1,8 +1,8 @@
 import type { Context, MiddlewareHandler } from "hono";
-import type { AppEnv } from "../api/app";
+import type { AppEnv } from "../../api/app";
 import { sha256Base64url } from "./auth";
-import { claimCounters, releaseCounters } from "../db/abuse";
-import { getNumericSetting } from "./settings";
+import { claimCounters, releaseCounters } from "../../db/abuse";
+import { getNumericSetting } from "../settings";
 
 const MAX_ATTEMPTS = 10;
 const WINDOW_SECONDS = 3600;

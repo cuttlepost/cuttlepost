@@ -4,7 +4,7 @@ import { createApp } from "../src/api/app";
 import { resetDb } from "./helpers";
 import * as q from "../src/db/queries";
 import { makeSignedSnsBody } from "./sns-signature";
-import { fetchS3Object } from "../src/lib/s3";
+import { fetchS3Object } from "../src/lib/aws/s3";
 
 const INBOUND_ARN = "arn:aws:sns:ap-southeast-2:123456789012:hidemyemail-inbound-notifications";
 const RAW_EMAIL = [
@@ -306,7 +306,7 @@ test("transient SES timeout keeps the send fence and retry before deadline canno
   let sends = 0;
   e.__sesSend = async () => {
     sends++;
-    throw new (await import("../src/lib/ses")).SesTransientError("SES request timed out");
+    throw new (await import("../src/lib/aws/ses")).SesTransientError("SES request timed out");
   };
   const request = () => createApp().request("/api/ses/inbound", {
     method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(signed.body),

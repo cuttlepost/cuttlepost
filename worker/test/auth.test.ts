@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { createPassphraseVerifier, hashPassword, verifyPassphraseVerifier, verifyPassword, signFreshAuth, signMfaPasskeyChallenge, signSession, verifyFreshAuth, verifyMfaPasskeyChallenge, verifySession } from "../src/lib/auth";
+import { createPassphraseVerifier, hashPassword, verifyPassphraseVerifier, verifyPassword, signFreshAuth, signMfaPasskeyChallenge, signSession, verifyFreshAuth, verifyMfaPasskeyChallenge, verifySession } from "../src/lib/auth/auth";
 
 test("password hash + verify", async () => {
   const { saltHex, hashHex } = await hashPassword("hunter2");

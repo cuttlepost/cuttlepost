@@ -1,4 +1,4 @@
-import { toBase64, utf8 } from "./bytes";
+import { toBase64, utf8 } from "../bytes";
 
 export function extractDisplayName(from: string): string {
   // Plain string steps, not one regex: this runs on untrusted input of any length.

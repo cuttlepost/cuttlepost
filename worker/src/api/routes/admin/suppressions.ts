@@ -2,7 +2,7 @@ import type { Hono } from "hono";
 import type { AppEnv } from "../../app";
 import { clearRecipientSuppression, clearSuppression, countEventsForDestinationSince } from "../../../db/queries";
 import { decryptDestination } from "../../../lib/crypto";
-import { recipientHashes } from "../../../lib/email-address";
+import { recipientHashes } from "../../../lib/mail/email-address";
 
 export function registerAdminSuppressionRoutes(r: Hono<AppEnv>) {
   // ── Suppressions ──────────────────────────────────────────────────────────

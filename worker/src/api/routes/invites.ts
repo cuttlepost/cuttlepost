@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../app";
-import { isInviteRedeemable } from "../../lib/invites";
-import { markFailedAttempt, rateLimitFailures } from "../../lib/auth-security";
+import { isInviteRedeemable } from "../../lib/auth/invites";
+import { markFailedAttempt, rateLimitFailures } from "../../lib/auth/auth-security";
 
 /** Public invite endpoint. Redemption itself happens in POST /api/register. */
 export function inviteRoutes() {

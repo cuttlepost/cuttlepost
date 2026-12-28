@@ -1,5 +1,5 @@
-import { concat, utf8 } from "./bytes";
-import { decryptDestination, encryptText } from "./crypto";
+import { concat, utf8 } from "../bytes";
+import { decryptDestination, encryptText } from "../crypto";
 import { getHeader, serializeMime, type Header, type Mime } from "./mime";
 
 /** `addedAt` is the moment the key was checked. Later sends use it, so a key that expires keeps working. */
