@@ -29,16 +29,16 @@ describe("Aliases query pilot", () => {
   it("renders aliases loaded through the account-scoped query", async () => {
     mockedApi.aliases.mockResolvedValue([{ id: 1, full_address: "pilot@example.com", local_part: "pilot", active: 1, source: "manual", fwd_count: 0, reply_count: 0, blocked_count: 0 }] as never);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(<QueryClientProvider client={client}><ToastProvider><Aliases /></ToastProvider></QueryClientProvider>);
-    expect(await screen.findByText("pilot@example.com")).toBeVisible();
+    render(<QueryClientProvider client={client}><ToastProvider><Aliases isAdmin={false} onNavigate={() => {}} /></ToastProvider></QueryClientProvider>);
+    expect(await screen.findByRole("switch", { name: "Forward mail for pilot@example.com" })).toBeVisible();
     expect(client.getQueryData(["account", 12, "aliases", "list", ""])).toBeDefined();
   });
 
   it("surfaces a loading error without retrying", async () => {
     mockedApi.aliases.mockRejectedValue(new Error("unauthorized"));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(<QueryClientProvider client={client}><ToastProvider><Aliases /></ToastProvider></QueryClientProvider>);
-    expect(await screen.findByText("Failed to load aliases")).toBeVisible();
+    render(<QueryClientProvider client={client}><ToastProvider><Aliases isAdmin={false} onNavigate={() => {}} /></ToastProvider></QueryClientProvider>);
+    expect(await screen.findByText("Couldn't load your aliases")).toBeVisible();
     expect(mockedApi.aliases).toHaveBeenCalledOnce();
   });
 
@@ -48,19 +48,19 @@ describe("Aliases query pilot", () => {
     mockedApi.aliases.mockImplementation(async search => (search ? [aliases[0]] : aliases) as never);
     mockedApi.config.mockResolvedValue({ max_total_aliases: 2, alias_quota_buffer_enabled: true } as never);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(<QueryClientProvider client={client}><ToastProvider><Aliases /></ToastProvider></QueryClientProvider>);
-    expect(await screen.findByText("Quota Exceeded (3 / 2)")).toBeVisible();
-    await user.type(screen.getByPlaceholderText("Search aliases, labels, destinations…"), "alias1");
+    render(<QueryClientProvider client={client}><ToastProvider><Aliases isAdmin={false} onNavigate={() => {}} /></ToastProvider></QueryClientProvider>);
+    expect(await screen.findByText("You have 3 aliases, and your limit is 2")).toBeVisible();
+    await user.type(screen.getByLabelText("Search aliases"), "alias1");
     await waitFor(() => expect(screen.queryByText("alias2@example.com")).not.toBeInTheDocument());
-    expect(await screen.findByText("New Alias (3 / 2 used)")).toBeVisible();
-    expect(screen.getByText("Quota Exceeded (3 / 2)")).toBeVisible();
+    expect(await screen.findByText("3 of 2 used")).toBeVisible();
+    expect(screen.getByText("You have 3 aliases, and your limit is 2")).toBeVisible();
   });
 
   it("shows a retry action when alias creation resources fail", async () => {
     mockedApi.aliases.mockResolvedValue([]);
     mockedApi.domains.mockRejectedValue(new Error("network"));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(<QueryClientProvider client={client}><ToastProvider><Aliases /></ToastProvider></QueryClientProvider>);
-    expect(await screen.findByRole("button", { name: "Retry loading" })).toBeVisible();
+    render(<QueryClientProvider client={client}><ToastProvider><Aliases isAdmin={false} onNavigate={() => {}} /></ToastProvider></QueryClientProvider>);
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeVisible();
   });
 });

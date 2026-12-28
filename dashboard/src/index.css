@@ -1940,6 +1940,7 @@ table.dossier tbody td {
   .switch-track { inset: 12px 5px; }
   .form-strip { flex-direction: column; align-items: stretch; }
   .form-strip .field, .form-strip .field.grow, .domain-builder-field { width: 100%; min-width: 0; }
+  .domain-builder .domain-prefix-input, .domain-builder .domain-base-select { flex: 1 1 50%; min-width: 0; }
   .form-strip > .btn { align-self: stretch; justify-content: center; margin-bottom: 0; }
 
   /* Toasts sit above the bottom bar, full-width with margins */
@@ -2245,12 +2246,78 @@ table.dossier tbody td {
 .card .notice { background: none; border: 0; border-radius: 0; padding: 0; }
 .help-callout p + p { margin-top: var(--space-2); }
 
+/* Getting started */
+.card h2.card-title { font-size: 1rem; letter-spacing: -0.01em; text-transform: none; color: var(--text-primary); }
+.checklist { border-color: rgba(255,179,0,0.24); }
+.checklist-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
+.checklist-title { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+.checklist-progress { display: block; width: 100%; height: 4px; margin: var(--space-4) 0 var(--space-5); border: 0; border-radius: 99px; overflow: hidden; background: var(--surface-3); appearance: none; }
+.checklist-progress::-webkit-progress-bar { background: var(--surface-3); }
+.checklist-progress::-webkit-progress-value { background: var(--accent); transition: width var(--t-med); }
+.checklist-progress::-moz-progress-bar { background: var(--accent); }
+.checklist-steps { list-style: none; }
+.checklist-step { position: relative; display: flex; gap: var(--space-4); padding-bottom: var(--space-5); }
+.checklist-step:last-child { padding-bottom: 0; }
+.checklist-step:focus { outline: none; }
+.checklist-step:not(:last-child)::before { content: ''; position: absolute; left: 13px; top: 32px; bottom: 4px; width: 1px; background: var(--border-strong); }
+.checklist-mark {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 27px; width: 27px; height: 27px;
+  border: 1px solid var(--border-strong); border-radius: 50%; color: var(--text-secondary);
+  font-family: var(--font-display); font-size: 0.8rem; font-weight: 600; line-height: 1;
+}
+.checklist-step.is-current .checklist-mark { border-color: var(--accent); background: var(--accent); color: #0d0d0f; }
+.checklist-mark.is-done { border-color: transparent; background: var(--green-dim); color: var(--green); }
+.checklist-content { flex: 1; min-width: 0; }
+.checklist-step-title { font-family: var(--font-display); font-size: 0.95rem; font-weight: 600; line-height: 27px; color: var(--text-secondary); }
+.checklist-step.is-current .checklist-step-title { color: var(--text-primary); }
+.checklist-summary { color: var(--text-muted); font-family: var(--font-mono); font-size: 0.8rem; overflow-wrap: anywhere; }
+.checklist-body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); padding-top: var(--space-1); }
+.checklist-body > form { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; }
+.checklist-body p:not([class]) { max-width: 62ch; text-wrap: pretty; color: var(--text-secondary); font-size: 0.92rem; }
+.checklist-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.checklist-waiting { display: flex; align-items: center; gap: var(--space-3); color: var(--text-secondary); font-size: 0.87rem; }
+.checklist-alias { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.checklist-finished { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.checklist-finished > div { flex: 1 1 260px; }
+.pulse-dot { flex: 0 0 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.6s ease-in-out 3; }
+@keyframes pulse { 50% { opacity: 0.25; } }
+
+.page-main .empty-state { margin: 0; }
+.table-wrap .empty-state { margin: var(--space-3); }
+.form-strip > .btn { min-height: 36px; margin-bottom: 0; }
+
+/* Creating an alias */
+.alias-creator { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; }
+.alias-creator-main { display: flex; align-items: flex-end; gap: var(--space-3); width: 100%; max-width: 640px; }
+.alias-creator-main .field { flex: 1; min-width: 0; }
+.alias-creator-main .input { height: 42px; font-size: 0.95rem; }
+.alias-creator-preview { color: var(--text-secondary); font-size: 0.87rem; overflow-wrap: anywhere; }
+.alias-creator-preview strong { color: var(--text-primary); font-weight: 500; }
+.alias-options summary { width: fit-content; color: var(--text-secondary); cursor: pointer; font-size: 0.85rem; border-radius: 2px; }
+.alias-options summary:hover { color: var(--accent); }
+.alias-options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-3); margin-top: var(--space-3); }
+.alias-big { color: var(--accent); font-family: var(--font-mono); font-size: 1.15rem; line-height: 1.4; overflow-wrap: anywhere; }
+.new-alias {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); padding: var(--space-5) var(--space-6);
+  border: 1px solid rgba(255,179,0,0.4); border-radius: var(--radius-lg);
+  background: linear-gradient(100deg, rgba(255,179,0,0.13), rgba(255,179,0,0.03)), var(--surface-1);
+  animation: fade-up 260ms ease backwards;
+}
+.new-alias:focus { outline: none; }
+.new-alias-body { flex: 1 1 260px; min-width: 0; }
+.new-alias-title { font-family: var(--font-display); font-weight: 600; }
+
+/* Tables */
+.addr-cell.addr-stack { align-items: flex-start; }
+.alias-label { color: var(--text-primary); font-weight: 500; }
+.row-off .alias-label, .row-off .addr-mono { color: var(--text-muted); }
 .masked-email {
   max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 6px;
   border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-0);
   color: var(--text-secondary); cursor: pointer; font-family: var(--font-mono); font-size: 0.78rem;
 }
 .masked-email:hover, .masked-email.is-shown { border-color: rgba(255,179,0,0.3); background: var(--accent-dim); color: var(--accent); }
+.status-explainer { max-width: 44ch; color: var(--text-secondary); }
 
 @media (max-width: 960px) {
   .login-panel-left { flex-basis: 40%; padding: var(--space-8); }

@@ -19,3 +19,6 @@ graphify-out/
 .antigravitycli/
 .playwright-mcp/
 .codebase-memory/
+
+# Browser test output
+/.amp/
