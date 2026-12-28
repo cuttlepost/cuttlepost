@@ -6,6 +6,12 @@ removed when shipped; see CHANGELOG.md for what already landed.
 
 ## Recently shipped
 
+- [x] **Ready for more than one user.** Guided first run with a passkey offer,
+  one-use invites, limits for public sign-up, and per-user mail controls.
+- [x] **Shorter setup.** Setup doctor in the dashboard, a CloudFormation template
+  for the AWS side, and an experimental mode without AWS.
+- [x] **Mail without AWS on Docker.** Built-in receiving with scanning, external
+  gateways, SMTP relays and direct delivery, each chosen separately.
 - [x] **Passkey reauthentication for sensitive actions.** Web, iOS, and
   Android clients can refresh the ten-minute fresh-auth window with an
   account- and auth-version-bound passkey assertion. Challenges are tied to
@@ -45,15 +51,15 @@ removed when shipped; see CHANGELOG.md for what already landed.
 
 ## Mail backends & provider flexibility
 
-AWS SES remains the default. Docker also supports built-in or external-gateway
-reception and provider SMTP or direct-to-MX sending. Cloudflare-hosted
-alternatives still need Worker-native adapters. Remaining work is listed in
-priority order:
+Outbound mail goes through `worker/src/lib/mail.ts`. **AWS SES** is the default.
+Docker can also receive with its built-in stack or an external gateway, and send
+through any SMTP relay or straight to recipient MX servers. **Cloudflare Email**
+is an experimental option without AWS or Docker. Next, in order:
 
-- [x] **(P1) Independent mail transport boundaries.** SES remains the default;
-  Docker ships generic custom SMTP outbound plus protected receive-only SMTP
-  ingress for a trusted queueing/scanning MTA. Outbound and inbound selections
-  are independent and support env defaults plus encrypted admin overrides.
+- [ ] **(P1) Prove Cloudflare Email with real mail.** Run the smoke test in
+  `docs/CLOUDFLARE_EMAIL.md` on a real domain, and get Cloudflare's answer on
+  whether relaying other people's mail is allowed. Until then it stays
+  experimental.
 - [ ] **(P2) Dedicated gateway Docker image.** Publish
   `tilianb/hidemyemail-gateway` to Docker Hub and GHCR with matching app release
   tags and native amd64/arm64 builds. Include only the SMTP receiver, encrypted
@@ -64,53 +70,41 @@ priority order:
   the gateway image. Verify queue recovery, scanner failures, and authenticated,
   certificate-verified handoff before publication. The current reference stack
   still runs its gateway entrypoint from the app image.
-- [ ] **(P1–P2) Inbound via Cloudflare Email Routing (Email Workers)** — the
-  **recommended first alternative to document**. Receive mail directly in the
-  Worker — no SES receipt rules, no S3, no SNS. The biggest setup reduction for
-  Cloudflare-hosted domains and squarely on the "no mail stack" thesis. Note the
-  constraints (message-size cap; the domain must be on Cloudflare; reply-from
-  path still needs an outbound sender).
-- [ ] **(P2) Worker-native and HTTP outbound adapters.** Docker SMTP already
-  supports Resend, Mailchimp Transactional, SendGrid, Mailgun, and any standard
-  relay without provider-specific code. Cloudflare-native HTTP adapters remain
-  future work because Workers cannot use outbound port 25 and this branch does
-  not claim supplier webhook parity.
+- [ ] **(P2) HTTP sending providers for Cloudflare hosting.** Docker already
+  reaches Resend, Mailchimp Transactional, SendGrid, Mailgun and any other relay
+  over SMTP. A Worker cannot use port 25, so add HTTP providers as `MailOutbound`
+  implementations in `lib/mail.ts`, starting with Resend.
 - [ ] **(P3) Inbound via other providers' webhooks** (Resend inbound, Mailgun
   routes, Postmark inbound) for operators already standardised on them.
-- [x] **(P3, advanced) Full self-hosted mail path.** Docker can receive with its
-  built-in scanner stack or consume trusted verdicts from **Stalwart**, **Maddy**,
-  or another external gateway, then deliver directly to recipient MX servers.
-  This remains an advanced opt-in because operators own port 25, DNS, scanning,
-  queue health, IP reputation, and gateway verdict integration.
 
 ## P2 — Next
 
-- [ ] **In-dashboard "setup doctor"** _(self-hosting)_. An admin-panel health
-  check that reports which secrets, DNS records, and AWS resources are missing
-  or misconfigured, so onboarding is guided rather than doc-driven.
-- [ ] **Guided passkey setup after registration** _(authentication / onboarding)_
-  — after showing the one-time recovery codes, offer to create and name a
-  passkey while the new session is still fresh. Recommend it prominently but
-  allow skipping; retain the passphrase and existing recovery model. Do not add
-  passkey-only accounts until account identification, device loss, and recovery
-  have a complete design.
-- [ ] **Invite-only user onboarding** _(multi-user / self-hosting)_ — let an
-  admin create, revoke, and copy an expiring, one-use registration link or code
-  while public registration remains disabled. Invitations create ordinary users
-  only, reveal no account-existence information, and use atomic consumption so
-  concurrent requests cannot redeem one invitation twice. Require every
-  invitation to expire; start with a fixed 24-hour lifetime and add configurable
-  expiry or multi-use invitations only if there is demonstrated demand.
+- [ ] **Bring back `Cc` on replies** _(mail)_. Replies from an alias currently
+  drop `Cc`, because each one is delivered to a single correspondent. Support it
+  properly:
+  - Offer only people already on the thread, and address each through their own
+    reverse address, so that Reply All stays behind the alias.
+  - Deliver a copy to every person listed, each with its own quota reservation
+    and duplicate protection, and keep the first-contact and recipient limits.
+  - Never show the user's own destinations, and drop addresses that cannot be
+    mapped instead of passing them on.
+- [ ] **Try the CloudFormation template on a spare AWS account**, then lint it
+  in CI (`cfn-lint`) and add a dead-letter queue for inbound notifications.
+- [ ] **More account and mail controls before open sign-up** _(security)_:
+  scoped API keys, "sign out everywhere", fresh authentication for more admin
+  actions, and a setting for how to treat mail that fails DMARC.
+- [ ] **Allow deleting a disabled account without lifting its ban**
+  _(multi-user)_, so signing up again does not reset it.
+- [ ] **Move Docker to Miniflare v5** and drop the dependency overrides that v4
+  needs.
+- [ ] **Publish the extension in the Chrome Web Store.**
+
 - [ ] **Account security and recovery health** _(authentication / onboarding)_
   — a Security checklist showing whether the user has a passkey (ideally more
   than one), a recovery username, remaining recovery codes, MFA status, and a
   verified default destination. Recommend two independent ways back into the
   account and warn when codes are exhausted, but do not block normal use or
   imply that a destination inbox alone can recover every account.
-- [ ] **AWS infrastructure-as-code** _(self-hosting)_. A CloudFormation/Terraform
-  template (or scripted `aws` flow) for the SES receipt rule set, S3 inbound
-  bucket + policy, SNS topic + subscription, and the scoped IAM user — the
-  largest manual surface today. Pair with the existing `ses-check.mjs` verifier.
 - [ ] **Custom Domains (BYOD)** _(product / self-hosting)_. The schema already
   supports non-global, user-owned domains (`domains.user_id`, `is_global = 0`).
   Also moves SES identity creation into the dashboard, cutting manual AWS setup.
@@ -199,15 +193,13 @@ priority order:
 - [ ] **Fewer required variables / Docker easy-mode** _(self-hosting)_. Derive
   more values from fewer (extend the pattern where `APNS_TEAM_ID` /
   `APNS_BUNDLE_ID` fall back to `APPLE_APP_ID`), give every non-essential var a
-  sane default, and document the Docker path as the canonical "easy mode" (it
-  already reduces Cloudflare/D1 to a single container, leaving AWS as the only
-  external dependency).
+  sane default, and document the Docker path as the canonical "easy mode".
 - [ ] **ARC sealing of forwards** instead of header stripping, once an ARC
   library is practical inside Workers _(deliverability)_.
 - [ ] **Per-domain deliverability checklist** in the dashboard _(deliverability)_:
   custom MAIL FROM present, DMARC policy, Postmaster/SNDS enrolment status.
-- [ ] **Traction** _(growth)_: dashboard screenshots / GIF in the README;
-  submit to awesome-selfhosted, selfh.st, AlternativeTo; a "Email aliases
+- [ ] **Traction** _(growth)_: submit to selfh.st, AlternativeTo and
+  awesome-selfhosted; an "Email aliases
   without a mail server" blog post (SES + Workers) to r/selfhosted and Show HN,
   sequenced after the deliverability fixes; a hosted demo with a throwaway login.
 
