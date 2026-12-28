@@ -97,6 +97,18 @@ test("explicit settings override env, empty disables it, and reset restores env"
   expect(await getEnvWithOverride(db, runtime, "smtp_outbound_port")).toBe("587");
 });
 
+test("settings saved blank before the change keep using the environment", async () => {
+  const db = env.DB as D1Database;
+  const migration = (env.TEST_MIGRATIONS as { name: string; queries: string[] }[]).find((m) => m.name.startsWith("0037"))!;
+  const save = "INSERT INTO settings (key,value,updated_at) VALUES (?,?,1) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=1";
+  await db.batch([db.prepare(save).bind("s3_inbound_bucket", ""), db.prepare(save).bind("ses_region", "eu-west-1")]);
+  for (const query of migration.queries) await db.prepare(query).run();
+  const runtime = { S3_INBOUND_BUCKET: "bucket", SES_REGION: "us-east-1" };
+  expect(await getEnvWithOverride(db, runtime, "s3_inbound_bucket")).toBe("bucket");
+  expect(await getEnvWithOverride(db, runtime, "ses_region")).toBe("eu-west-1");
+  await db.prepare("DELETE FROM settings WHERE key IN ('s3_inbound_bucket','ses_region')").run();
+});
+
 test("decrypts stored SMTP passwords without exposing ciphertext", async () => {
   const db = env.DB as D1Database;
   const key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
