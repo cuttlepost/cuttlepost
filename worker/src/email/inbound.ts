@@ -6,7 +6,7 @@ import { evaluateSenderRules } from "../lib/blocks";
 import { streamToBytes, toBase64 } from "../lib/bytes";
 import { getMailOutbound } from "../lib/mail";
 import { MailTransientError } from "../lib/mail-errors";
-import { HEADER_NAME, parseMime, setHeader, removeHeaders, getHeader, serializeMime } from "../lib/mime";
+import { HEADER_NAME, parseMime, setHeader, removeHeaders, getHeader, serializeMime, type Mime } from "../lib/mime";
 import { reverseAddress } from "../lib/reverse";
 import { getNumericSetting, getBoolSetting, getSetting, getMainGlobalDomain } from "../lib/settings";
 import { extractUnambiguousAddress } from "../lib/address";
@@ -15,6 +15,7 @@ import { extractDisplayName, sanitizeDisplay as sanitize, buildForwardedFromDisp
 import { isUnsafeForwardHeader } from "../lib/forward-headers";
 import { insertAfterBodyTag } from "../lib/html-insert";
 import { errorDetail } from "../lib/error-detail";
+import { encryptMime, isPgpEncrypted, openPgpKey } from "../lib/pgp";
 import { pushBlocked, pushForward } from "../lib/push";
 import type { DeliveryContext } from "./router";
 
@@ -190,7 +191,19 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
   const senderVerified = auth?.spf === "PASS" || (auth?.dmarc === "PASS" &&
     extractUnambiguousAddress(getHeader(mime, "From") ?? "").toLowerCase() === message.from.toLowerCase());
   const forwardedTo = [...hops, message.to].join(", ");
-  if (alias.source !== "auto_over_quota" && !inlineActionsEnabled) {
+  // Returns null when a key is set but fails, so that mail is never sent readable instead. A sender's
+  // own encryption is left alone.
+  const seal = async (outgoing: Mime): Promise<Uint8Array | null> => {
+    if (!target.pgpKey || isPgpEncrypted(outgoing)) return serializeMime(outgoing);
+    try {
+      return serializeMime(await encryptMime(outgoing, await openPgpKey(target.pgpKey, env.DESTINATION_ENCRYPTION_KEY)));
+    } catch (err) {
+      console.error("PGP encryption failed", errorDetail(err));
+      return null;
+    }
+  };
+  // Buttons cannot be added to a message the sender encrypted, and rebuilding it would break it.
+  if (alias.source !== "auto_over_quota" && (!inlineActionsEnabled || isPgpEncrypted(mime))) {
     const origFrom = getHeader(mime, "From") ?? message.from;
     const senderName = decodeWords(extractDisplayName(origFrom).slice(0, 1000));
     const format = await getSetting(db, "forwarded_from_format");
@@ -234,7 +247,8 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
       mime = setHeader(mime, "List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
     }
 
-    const raw = serializeMime(mime);
+    const raw = await seal(mime);
+    if (!raw) return discard("pgp_failed");
     let sesAccepted = reservation === "accepted";
     try {
       const mail = await getMailOutbound(env);
@@ -417,7 +431,9 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
     });
   }
 
-  const raw = new TextEncoder().encode(msg.asRaw());
+  const built = new TextEncoder().encode(msg.asRaw());
+  const raw = target.pgpKey ? await seal(parseMime(built)) : built;
+  if (!raw) return discard("pgp_failed");
 
   let sesAccepted = reservation === "accepted";
   try {
@@ -452,20 +468,20 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
 // "global" stands for the user's default destination.
 async function resolveDestination(
   db: D1Database, env: Env, userId: number, encrypted: string | null,
-): Promise<{ address: string; reason?: undefined } | { address?: undefined; reason: "no_destination" | "suppressed" }> {
+): Promise<{ address: string; pgpKey: string | null; reason?: undefined } | { address?: undefined; reason: "no_destination" | "suppressed" }> {
   if (!encrypted) return { reason: "no_destination" };
   const address = await decryptDestination(encrypted, env.DESTINATION_ENCRYPTION_KEY);
   if (address === "global") {
-    const row = await db.prepare("SELECT email, suppressed_at FROM destinations WHERE user_id = ? AND is_default = 1 AND verified_at IS NOT NULL")
-      .bind(userId).first<{ email: string; suppressed_at: number | null }>();
+    const row = await db.prepare("SELECT email, suppressed_at, pgp_key FROM destinations WHERE user_id = ? AND is_default = 1 AND verified_at IS NOT NULL")
+      .bind(userId).first<{ email: string; suppressed_at: number | null; pgp_key: string | null }>();
     if (!row) return { reason: "no_destination" };
     if (row.suppressed_at) return { reason: "suppressed" };
-    return { address: await decryptDestination(row.email, env.DESTINATION_ENCRYPTION_KEY) };
+    return { address: await decryptDestination(row.email, env.DESTINATION_ENCRYPTION_KEY), pgpKey: row.pgp_key };
   }
   const hash = await hashDestination(address.toLowerCase(), env.DESTINATION_ENCRYPTION_KEY);
-  const row = await db.prepare("SELECT suppressed_at FROM destinations WHERE email_hash = ? AND user_id = ?")
-    .bind(hash, userId).first<{ suppressed_at: number | null }>();
-  return row?.suppressed_at ? { reason: "suppressed" } : { address };
+  const row = await db.prepare("SELECT suppressed_at, pgp_key FROM destinations WHERE email_hash = ? AND user_id = ?")
+    .bind(hash, userId).first<{ suppressed_at: number | null; pgp_key: string | null }>();
+  return row?.suppressed_at ? { reason: "suppressed" } : { address, pgpKey: row?.pgp_key ?? null };
 }
 
 // Where the dashboard and API answer. The mail domain is often a different host,

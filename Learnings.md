@@ -2,6 +2,11 @@
 
 ## What Has Worked
 
+**2026-12-28 — PGP forwarding**
+- Observation: OpenPGP.js picks keys by date, so passing the time a key was added lets it keep encrypting after it expires. It adds about 150 KB compressed to the Worker bundle.
+- Action: Keep the dynamic import in `lib/pgp.ts`, pass `addedAt` as the date, and check output with real `gpg --decrypt` when the MIME wrapping changes.
+- Confidence: high
+
 **2026-12-28 — Mail send failures**
 - Observation: A send that was refused before leaving can release its delivery claim and quota at once, but a lost connection may have been accepted, and releasing those sends the message twice.
 - Action: Throw `MailTransientError(message, true)` only when the provider certainly did not take the message, and leave every other failure fenced.

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { AlertTriangle, CheckCircle2, Clock, PlayCircle, Send, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, LockKeyhole, PlayCircle, Send, Trash2 } from "lucide-react";
 import { api, type Destination } from "../api";
+import { PgpKeyDialog } from "../components/PgpKeyDialog";
 import { ResendButton } from "../components/ResendButton";
 import { formatDate, verifiedDefault } from "../lib/aliases";
 import { friendlyError } from "../lib/errors";
@@ -18,6 +19,7 @@ export function Destinations() {
   const { destinations, failed, undeliverable, refresh, add, remove } = useDestinations();
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [pgpTarget, setPgpTarget] = useState<Destination | null>(null);
   const [pendingRemoval, setPendingRemoval] = useState<Destination | null>(null);
 
   async function create(e: React.FormEvent) {
@@ -140,6 +142,7 @@ export function Destinations() {
                           <span className="badge badge-amber"><Clock size={12} aria-hidden="true" /> Waiting for you to confirm</span>
                         )}
                         {d.is_default === 1 && <span className="badge badge-muted">Default</span>}
+                        {d.pgp_fingerprint && <span className="badge badge-muted"><LockKeyhole size={12} aria-hidden="true" /> PGP</span>}
                       </span>
                       {d.suppressed_at && <span className="muted-copy-sm status-explainer">{pausedReason(d)}</span>}
                     </div>
@@ -158,6 +161,9 @@ export function Destinations() {
                           Make default
                         </button>
                       )}
+                      <button type="button" className="btn-icon" onClick={() => setPgpTarget(d)} title="PGP encryption" aria-label={`PGP encryption for ${d.email}`}>
+                        <LockKeyhole size={16} />
+                      </button>
                       <button type="button" className="btn-icon danger" onClick={() => setPendingRemoval(d)} title="Remove" aria-label={`Remove ${d.email}`}>
                         <Trash2 size={16} />
                       </button>
@@ -171,6 +177,14 @@ export function Destinations() {
             <p className="muted-copy-sm table-note">No confirmation email? Look in the spam folder, then send the link again. If it never arrives, contact whoever runs this server.</p>
           )}
         </div>
+      )}
+
+      {pgpTarget && (
+        <PgpKeyDialog
+          destination={pgpTarget}
+          onDone={message => { setPgpTarget(null); toast(message, "success"); void refresh(); }}
+          onCancel={() => setPgpTarget(null)}
+        />
       )}
 
       {pendingRemoval && (

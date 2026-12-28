@@ -40,7 +40,7 @@ export function domain(extra: object = {}) {
 export function inbox(extra: object = {}) {
   return {
     id: 1, email: "me@inbox.test", is_default: 1, verified_at: 1, created_at: 1,
-    suppressed_at: null, suppression_reason: null, suppression_class: null, ...extra,
+    suppressed_at: null, suppression_reason: null, suppression_class: null, pgp_fingerprint: null, ...extra,
   };
 }
 

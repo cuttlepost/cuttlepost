@@ -124,6 +124,15 @@ issuance returns HTTP 200 with `{ "ok": false, "delivery": "manual", "token":
 email was sent. Without email delivery, the response remains `{ "token": "…" }`.
 Responses containing tokens use `Cache-Control: no-store`.
 
+### PGP keys
+
+| Method | Path | Access |
+| --- | --- | --- |
+| PUT | `/api/destinations/:id/pgp` | Session and fresh authentication. `{ "public_key": "…" }` with one ASCII-armoured public key. Returns `pgp_fingerprint` |
+| DELETE | `/api/destinations/:id/pgp` | Session and fresh authentication. Turns encryption off |
+
+`GET /api/destinations` returns `pgp_fingerprint` for each inbox, or `null`.
+
 ### Invites
 
 | Method | Path | Access |
