@@ -3,7 +3,7 @@ import { Cloud } from "lucide-react";
 import { CopyButton } from "../../ui";
 
 const TEMPLATE_URL = "https://github.com/tilianb/hidemyemail/blob/main/infra/aws/hidemyemail.yaml";
-const GUIDE_URL = "https://tilianb.github.io/hidemyemail/aws-ses-setup/";
+const GUIDE_URL = "https://www.hidemyemail.dev/aws-ses-setup/";
 
 function Command({ children }: { children: string }) {
   return (

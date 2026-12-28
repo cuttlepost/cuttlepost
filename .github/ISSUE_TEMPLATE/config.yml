@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/tilianb/hidemyemail/security/advisories/new
     about: Private report that only the maintainer can see. Please don't open a public issue.
   - name: Troubleshooting guide
-    url: https://tilianb.github.io/hidemyemail/troubleshooting/
+    url: https://www.hidemyemail.dev/troubleshooting/
     about: Common problems with mail flow, sign-in and AWS setup.
