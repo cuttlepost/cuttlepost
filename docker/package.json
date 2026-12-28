@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "mailauth": "8.2.5",
-    "miniflare": "5.20261217.1",
+    "miniflare": "4.20260730.0",
     "nodemailer": "11.1.0",
     "smtp-server": "3.23.1"
   },

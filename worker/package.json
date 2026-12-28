@@ -33,7 +33,7 @@
     "@cloudflare/workers-types": "^5.20261223.1",
     "@types/node": "^26.6.12",
     "typescript": "^7.1.2",
-    "vitest": "^5.1.2",
+    "vitest": "^4.1.12",
     "wrangler": "^4.177.0"
   },
   "//overrides": "sharp must match docker/package.json. ws, zod and the miniflare block exist only because @cloudflare/vitest-pool-workers pins vulnerable versions exactly; drop them once a release ships patched pins. Keep this shape: npm 10 rejects the lockfile when they are nested under vitest-pool-workers.",

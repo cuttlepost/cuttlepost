@@ -11,6 +11,14 @@ updates:
       interval: "weekly"
     target-branch: "main"
     open-pull-requests-limit: 1
+    # Remove a rule when its blocker is gone. Security updates are not affected.
+    ignore:
+      # @cloudflare/vitest-pool-workers does not support vitest 5 yet.
+      - dependency-name: "vitest"
+        update-types: ["version-update:semver-major"]
+      # Miniflare 5 has a new config format and stores the Docker databases.
+      - dependency-name: "miniflare"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-dependencies:
         patterns:
