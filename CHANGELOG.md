@@ -6,36 +6,50 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-28
+
+HideMyEmail 1.5.1 makes the dashboard much faster to open and use, most of all when
+the database is far from you. It also adds optional PGP encryption for the mail
+forwarded to you.
+
+### A Faster Dashboard
+
+- The sign-in page appears straight away. It used to wait for two answers from the
+  server first.
+- The dashboard opens on "Sign in" instead of "Create account". Invite links still
+  go to sign-up.
+- Pages show the data they already have and refresh it behind the scenes. The other
+  tabs are prepared after you sign in.
+- The API makes far fewer trips to the database. On the hosted app, which now also
+  runs next to its database, common requests went from 0.9 to 2.3 seconds down to
+  about 0.1.
+- After you confirm a passkey, the button says "Signing in" instead of "Waiting for
+  your device".
+
 ### PGP Encryption
 
 - Add your PGP public key to an inbox on the Destinations page, and everything
   forwarded there is encrypted with it, attachments included. The sender, subject
   and date stay readable, and replies you send are not encrypted.
+- You need a mail app that supports PGP. Outlook and Apple Mail on phones do not.
+- This is new and has only been tested with GnuPG, so send yourself a test message
+  before you rely on it.
 - If mail cannot be encrypted it is not sent, and the log shows `pgp_failed`.
 - Inline action buttons no longer break mail that the sender encrypted with PGP.
 
-- Outlook and Apple Mail on phones cannot open PGP mail, and the dashboard now
-  says so before you turn it on.
+### Website and Dependencies
 
-### A Faster Dashboard
-
-- The sign-in page appears straight away. It used to wait for two answers from
-  the server first.
-- Pages you have already opened, and most you have not, show their data at once
-  and refresh it behind the scenes.
-- The dashboard opens on "Sign in" instead of "Create account". Invite links
-  still go to sign-up.
-- The API makes far fewer trips to the database, which matters most when you are
-  a long way from it.
-- After you confirm a passkey, the button says "Signing in" instead of "Waiting
-  for your device".
+- The landing page is tidier and lists PGP encryption.
+- Hono, Nodemailer, the mail parser and the build tools are updated.
 
 ### Upgrade Notes
 
-- On Cloudflare, you can also run the API next to your database. See "If the
-  dashboard feels slow" in the troubleshooting guide.
-- Migration `0038_destination_pgp.sql` adds one empty column. There are no new
-  settings, and nothing changes for inboxes without a key.
+- Back up D1, or the Docker `/data` volume and `DESTINATION_ENCRYPTION_KEY`.
+  Migration `0038_destination_pgp.sql` adds one empty column. The deploy script and
+  Docker apply it for you.
+- There are no new settings, and nothing changes for inboxes without a key.
+- Optional, on Cloudflare: run the API next to your database too. See "If the
+  dashboard feels slow" in `docs/TROUBLESHOOTING.md`.
 
 ## [1.5.0] - 2026-12-28
 
@@ -723,7 +737,8 @@ encryption, deployment, and release safety for every installation.
 Pre-v1 baseline: core alias forwarding, reply-from-alias, MFA + passkeys,
 admin settings, Docker self-host, Cloudflare Workers deploy.
 
-[Unreleased]: https://github.com/tilianb/hidemyemail/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/tilianb/hidemyemail/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/tilianb/hidemyemail/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/tilianb/hidemyemail/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/tilianb/hidemyemail/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/tilianb/hidemyemail/compare/v1.4.0...v1.4.1
