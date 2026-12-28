@@ -2,7 +2,7 @@
 
 HideMyEmail exposes an [addy.io](https://addy.io/api-documentation/)-compatible
 API under `/api/v1` so tools that already speak the addy.io dialect work
-unmodified — most usefully **Bitwarden's username generator**.
+unmodified, most usefully **Bitwarden's username generator**.
 
 The separate dashboard/native `/api` surface uses session authentication.
 Its alias create/update, destination create, and admin settings endpoints
@@ -13,7 +13,7 @@ This does not change `/api/v1` authentication or its response format.
 
 ## Authentication
 
-Create an API key in **Settings → API Keys** (shown once — store it in your
+Create an API key in **Settings → API Keys** (shown once, store it in your
 password manager) and send it as a bearer token:
 
 ```
@@ -35,7 +35,7 @@ In Bitwarden's generator, choose **Username → Forwarded email alias**:
 | Domain | one of your instance's domains (e.g. `hidemyemail.dev`) |
 | Self-host server URL | your instance origin (e.g. `https://app.hidemyemail.dev`) |
 
-Generated aliases forward to your **default verified destination** — set one
+Generated aliases forward to your **default verified destination**. Set one
 in the dashboard first.
 
 ## Endpoints
@@ -63,11 +63,11 @@ part. Clients should only offer the `custom` format for those domains.
 
 ```json
 {
-  "domain": "hidemyemail.dev",        // optional — defaults to the main global domain
-  "description": "Website: example.com", // optional — stored as the alias label
-  "format": "random_characters",      // optional — random_characters (default) | uuid | custom
+  "domain": "hidemyemail.dev",        // optional: defaults to the main global domain
+  "description": "Website: example.com", // optional: stored as the alias label
+  "format": "random_characters",      // optional: random_characters (default) | uuid | custom
   "local_part": "shop",               // required when format is "custom"
-  "destination_id": "7"               // optional — verified destination from destination-options
+  "destination_id": "7"               // optional: verified destination from destination-options
 }
 ```
 

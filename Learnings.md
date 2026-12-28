@@ -24,7 +24,7 @@
 
 **2026-12-28 — Merging parallel branches into one stylesheet**
 - Observation: Git treats a closing brace shared by two appended CSS blocks as common text, so a kept-both merge can lose one.
-- Action: End appended blocks in `index.css` with a unique comment, and build the dashboard after merging.
+- Action: Start appended blocks in `index.css` with a unique comment, and build the dashboard after merging.
 - Confidence: high
 
 **2026-10-06 — Reference gateway handoff**
@@ -108,6 +108,11 @@
 - Confidence: high
 
 ## Patterns and Preferences
+
+**2026-12-28 — Wording and comments**
+- Observation: The owner wants visible text, docs and code comments checked against the antislop rules (github.com/miqdadbadjuber/anti-slop).
+- Action: Use no em dashes or banner comments, keep a comment to one or two lines, and leave API error strings alone because the native apps match them.
+- Confidence: high
 
 **2026-12-28 — Dashboard first run**
 - Observation: Recovery codes do nothing for an account without a username, and one-time URL fragments (invites) are gone after the first navigation.

@@ -83,7 +83,7 @@ ${url}
 
 This link expires in 24 hours.
 
-— HideMyEmail (https://${mainGlobalDomain})`;
+HideMyEmail (https://${mainGlobalDomain})`;
 
   const actionHtml = `
     <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 32px;width:100%;">
@@ -117,7 +117,7 @@ Your 6-digit authentication code is: ${code}
 
 Enter this code on the recovery page to complete the process. This code expires soon.
 
-— HideMyEmail (https://${mainGlobalDomain})`;
+HideMyEmail (https://${mainGlobalDomain})`;
 
   const actionHtml = `
     <div style="display:inline-block;background:#111114;border:1px dashed rgba(255,255,255,0.08);padding:12px 24px;border-radius:4px;font-family:'JetBrains Mono','Menlo',monospace;font-size:24px;font-weight:700;letter-spacing:0.2em;color:#e8e8ec;margin-bottom:32px;text-align:center;">
@@ -142,7 +142,7 @@ export function buildNotificationEmail(to: string, subject: string, heading: str
 
 ${bodyText}
 
-— HideMyEmail (https://${mainGlobalDomain})`;
+HideMyEmail (https://${mainGlobalDomain})`;
 
   const htmlBody = buildHtmlWrapper(
     subject,

@@ -11,7 +11,7 @@ export function buildInlineWarningHtml(): string {
     <span style="display:inline-block;background:#d63b3b;color:#fff;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;margin-left:8px;vertical-align:1px;">Quota exceeded</span>
   </div>
   <div style="font-size:12px;color:#5a1f1f;line-height:1.5;margin-top:4px;">
-    Auto-created so you wouldn't miss this — replies blocked until you free space.
+    Auto-created so you wouldn't miss this. Replies are blocked until you free space.
   </div>
 </div>
 `.trim();
@@ -20,7 +20,7 @@ export function buildInlineWarningHtml(): string {
 export function buildInlineWarningText(): string {
   return `--
 [hidemyemail] QUOTA EXCEEDED
-Auto-created so you wouldn't miss this — replies blocked until you free space.
+Auto-created so you wouldn't miss this. Replies are blocked until you free space.
 --
 
 `;

@@ -138,12 +138,12 @@ function ensureDatabase() {
   console.error("  Created.");
 }
 
-console.error("hidemyemail setup — NEW DEPLOYMENTS ONLY.\n");
+console.error("hidemyemail setup: NEW DEPLOYMENTS ONLY.\n");
 console.error("Never use this command to repair or upgrade an existing deployment.");
 console.error("It generates a new DESTINATION_ENCRYPTION_KEY; replacing the existing key makes stored encrypted data unreadable.\n");
 const newDeployment = (await ask("Confirm this is a new deployment with no stored data. Continue? [y/N] ")).trim().toLowerCase();
 if (newDeployment !== "y" && newDeployment !== "yes") {
-  console.error("Aborted — no secrets were generated or pushed.");
+  console.error("Aborted. No secrets were generated or pushed.");
   process.exit(1);
 }
 if (printOnly) {
@@ -174,7 +174,7 @@ for (;;) {
   }
   const confirmed = await ask("Confirm the passphrase:    ", { hidden: true });
   if (passphrase !== confirmed) {
-    console.error("Passphrases do not match — try again.\n");
+    console.error("Passphrases do not match. Try again.\n");
     continue;
   }
   break;
@@ -255,7 +255,7 @@ if (createKeyForUser) {
 }
 
 if (printOnly) {
-  console.log("\n# Generated secrets — keep these safe:");
+  console.log("\n# Generated secrets, keep these safe:");
   for (const name of names) console.log(`${name}=${secrets[name]}`);
   process.exit(0);
 }

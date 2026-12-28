@@ -673,7 +673,7 @@ function buildVerificationEmail(to: string, verifyUrl: string, mainGlobalDomain:
 </body>
 </html>`;
 
-  const textBody = `Verify your email address — HideMyEmail
+  const textBody = `Verify your email address for HideMyEmail
 ===========================================
 
 You added ${to} as a destination for email forwarding.
@@ -683,7 +683,7 @@ ${verifyUrl}
 
 This link expires in 24 hours. If you did not request this, you can safely ignore this email.
 
-— HideMyEmail (https://${mainGlobalDomain})`;
+HideMyEmail (https://${mainGlobalDomain})`;
 
   const msg = createMimeMessage();
   const sender = { name: "HideMyEmail", addr: `noreply@${mainGlobalDomain}` };

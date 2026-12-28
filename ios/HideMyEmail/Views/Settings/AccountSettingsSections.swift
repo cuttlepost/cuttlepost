@@ -166,7 +166,7 @@ struct RecoveryCodesSection: View {
             HStack {
                 Label("Recovery codes", systemImage: "key.horizontal")
                 Spacer()
-                Text(remaining.map { "\($0) remaining" } ?? "—")
+                Text(remaining.map { "\($0) remaining" } ?? "Unknown")
                     .foregroundStyle(Theme.textSecondary)
                     .font(.callout)
             }

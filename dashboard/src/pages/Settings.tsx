@@ -476,7 +476,7 @@ export function Settings() {
           <div className="page-title-row">
             <h1 className="page-title">Set Up Two-Factor Authentication</h1>
           </div>
-          <p className="page-subtitle">Step 1 of 2 — scan the QR code with your authenticator app.</p>
+          <p className="page-subtitle">Step 1 of 2: scan the QR code with your authenticator app.</p>
         </div>
         <div className="card stagger-1 card-constrained">
           <div className="card-header">
@@ -531,7 +531,7 @@ export function Settings() {
           <div className="page-title-row">
             <h1 className="page-title">Set Up Two-Factor Authentication</h1>
           </div>
-          <p className="page-subtitle">Step 2 of 2 — verify the code from your authenticator app.</p>
+          <p className="page-subtitle">Step 2 of 2: verify the code from your authenticator app.</p>
         </div>
         <div className="card stagger-1 card-constrained">
           <div className="card-header">
@@ -580,7 +580,7 @@ export function Settings() {
       <div>
         <div className="page-header">
           <div className="page-title-row">
-            <h1 className="page-title">2FA Enabled — Save Your Backup Codes</h1>
+            <h1 className="page-title">2FA is on. Save your backup codes</h1>
           </div>
           <p className="page-subtitle">Store these codes safely. Each can only be used once if you lose access to your authenticator.</p>
         </div>
@@ -690,7 +690,7 @@ export function Settings() {
                 </div>
                 <div className="status-caption">
                   {enabled
-                    ? "Active — required at each login."
+                    ? "On. Required at each login."
                     : "Not configured. Add an extra layer of security to your account."}
                 </div>
               </div>
@@ -853,7 +853,7 @@ export function Settings() {
         </div>
         <div className="card-body">
           <p className="muted-copy card-spaced-bottom">
-            Sign in with biometrics or a hardware key — no passphrase needed. Works on any device where you've saved a passkey.
+            Sign in with biometrics or a hardware key instead of your passphrase. Works on any device where you've saved a passkey.
           </p>
 
           {passkeys.length > 0 && (
@@ -962,7 +962,7 @@ export function Settings() {
         </div>
         <div className="card-body">
           <p className="muted-copy card-spaced-bottom">
-            Test that push notifications are delivered to your devices. Sends a generic alert to every registered device, bypassing per-category opt-in. APNs only — Android/FCM is not yet supported.
+            Test that push notifications are delivered to your devices. Sends a generic alert to every registered device, bypassing per-category opt-in. APNs only. Android/FCM is not supported yet.
           </p>
           {pushResult && !pushResult.failures.length && pushResult.sent > 0 && (
             <div className="callout callout-success" style={{ marginBottom: "var(--space-3)" }}>
@@ -1094,7 +1094,7 @@ export function Settings() {
         </div>
         <div className="card-body">
           <p className="muted-copy card-spaced-bottom">
-            Recovery codes let you regain access with your username if you lose your passphrase and passkeys — no admin or email required. Each code works once. Regenerating creates 10 new codes and invalidates all existing ones. Set a username above before you'll be able to use them.
+            Recovery codes let you regain access with your username if you lose your passphrase and passkeys, without an admin or email. Each code works once. Regenerating creates 10 new codes and invalidates all existing ones. Set a username above before you'll be able to use them.
           </p>
 
           {newRecoveryCodes.length > 0 && (

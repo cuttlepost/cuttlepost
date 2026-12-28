@@ -9,11 +9,11 @@ import { getSetting, getBoolSetting } from "../lib/settings";
 const SAMPLE_BODIES = [
   {
     sender: { name: "Alex from Acme", email: "alex@acme.example.com" },
-    subject: "Welcome to Acme — here's your starter kit",
-    html: `<p>Hey there!</p><p>Thanks for signing up. Your starter kit is ready — log in any time to get going. We've also put together a quick five-minute walkthrough if you'd like to see what's possible.</p><p>Cheers,<br>Alex</p>`,
+    subject: "Welcome to Acme: here's your starter kit",
+    html: `<p>Hey there!</p><p>Thanks for signing up. Your starter kit is ready. Log in any time to get going. We've also put together a quick five-minute walkthrough if you'd like to see what's possible.</p><p>Cheers,<br>Alex</p>`,
     text: `Hey there!
 
-Thanks for signing up. Your starter kit is ready — log in any time to get going. We've also put together a quick five-minute walkthrough if you'd like to see what's possible.
+Thanks for signing up. Your starter kit is ready. Log in any time to get going. We've also put together a quick five-minute walkthrough if you'd like to see what's possible.
 
 Cheers,
 Alex`,
@@ -21,18 +21,18 @@ Alex`,
   {
     sender: { name: "Lana Chen", email: "lana@startup.example.com" },
     subject: "Quick question about your project",
-    html: `<p>Hi,</p><p>I saw your project on the showcase page and wanted to ask — would you be open to a short chat about how you approached the auth flow? We're building something similar and would love your perspective.</p><p>No pressure, just curious!</p><p>— Lana</p>`,
+    html: `<p>Hi,</p><p>I saw your project on the showcase page and wanted to ask: would you be open to a short chat about how you approached the auth flow? We're building something similar and would love your perspective.</p><p>No pressure, just curious!</p><p>Lana</p>`,
     text: `Hi,
 
-I saw your project on the showcase page and wanted to ask — would you be open to a short chat about how you approached the auth flow? We're building something similar and would love your perspective.
+I saw your project on the showcase page and wanted to ask: would you be open to a short chat about how you approached the auth flow? We're building something similar and would love your perspective.
 
 No pressure, just curious!
 
-— Lana`,
+Lana`,
   },
   {
     sender: { name: "Mailing List", email: "weekly@newsletter.example.com" },
-    subject: "Weekly digest — 5 things worth your attention",
+    subject: "Weekly digest: 5 things worth your attention",
     html: `<p><strong>This week's picks:</strong></p><ol><li>A new approach to background jobs in serverless</li><li>The case against premature optimization (again)</li><li>How Postgres handles 100k writes per second</li><li>Static analysis for TypeScript that actually works</li><li>Why caching is harder than you think</li></ol><p>Unsubscribe any time.</p>`,
     text: `This week's picks:
 

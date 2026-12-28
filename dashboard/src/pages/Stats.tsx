@@ -44,7 +44,7 @@ export function Stats() {
           <div className="page-title-row">
             <h1 className="page-title">Stats</h1>
           </div>
-          <p className="page-subtitle">Activity telemetry — last sync on page load.</p>
+          <p className="page-subtitle">Your mail activity as of when this page loaded.</p>
         </div>
         <EmptyState
           icon={<Activity size={40} />}
@@ -63,7 +63,7 @@ export function Stats() {
           <div className="page-title-row">
             <h1 className="page-title">Stats</h1>
           </div>
-          <p className="page-subtitle">Activity telemetry — last sync on page load.</p>
+          <p className="page-subtitle">Your mail activity as of when this page loaded.</p>
         </div>
         <div className="stat-grid-2">
           <div className="stat-card">
@@ -105,7 +105,7 @@ export function Stats() {
         <div className="page-title-row">
           <h1 className="page-title">Stats</h1>
         </div>
-        <p className="page-subtitle">Activity telemetry — last sync on page load.</p>
+        <p className="page-subtitle">Your mail activity as of when this page loaded.</p>
       </div>
 
       {/* ── Reply hint callout ── */}
