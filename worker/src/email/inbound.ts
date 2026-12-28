@@ -9,6 +9,7 @@ import { MailTransientError } from "../lib/mail-errors";
 import { HEADER_NAME, parseMime, setHeader, removeHeaders, getHeader, serializeMime } from "../lib/mime";
 import { reverseAddress } from "../lib/reverse";
 import { getNumericSetting, getBoolSetting, getSetting, getMainGlobalDomain } from "../lib/settings";
+import { extractUnambiguousAddress } from "../lib/address";
 import { decryptDestination, hashDestination } from "../lib/crypto";
 import { extractDisplayName, sanitizeDisplay as sanitize, buildForwardedFromDisplay, formatMailbox } from "../lib/from-format";
 import { isUnsafeForwardHeader } from "../lib/forward-headers";
@@ -184,6 +185,11 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
     await q.insertEvent(db, { alias_id: alias.id, type: "reject", external_sender: message.from, detail, ts: now });
   };
   if (hops.includes(alias.full_address)) return discard("loop");
+  // Only an authenticated sending address becomes a contact the alias may reply
+  // to. SPF vouches for the envelope sender; DMARC only for the From header, so
+  // that one counts when both name the same address.
+  const senderVerified = auth?.spf === "PASS" || (auth?.dmarc === "PASS" &&
+    extractUnambiguousAddress(getHeader(mime, "From") ?? "").toLowerCase() === message.from.toLowerCase());
   const forwardedTo = [...hops, message.to].join(", ");
   if (alias.source !== "auto_over_quota" && !inlineActionsEnabled) {
     const origFrom = getHeader(mime, "From") ?? message.from;
@@ -217,9 +223,9 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
       const { signAction } = await import("./action");
       const disableSig = await signAction("disable", String(alias.id), env);
       const actionEmail = `action+disable=${alias.id}_${disableSig}@${domainName}`;
-      const mainGlobalDomain = await getMainGlobalDomain(db, env);
-      const unsubHttps = mainGlobalDomain
-        ? `https://${mainGlobalDomain}/api/unsubscribe?a=${alias.id}&s=${disableSig}`
+      const appOrigin = await publicOrigin(db, env);
+      const unsubHttps = appOrigin
+        ? `${appOrigin}/api/unsubscribe?a=${alias.id}&s=${disableSig}`
         : "";
       // RFC 8058 one-click: HTTPS form first so MUAs that support one-click
       // (Gmail, Outlook, Yahoo) hit a real URL instead of the mailto fallback,
@@ -251,7 +257,7 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
       return;
     }
 
-    if (!(await q.finishMailBookkeeping(db, { id: reservationId, token: reservationToken, aliasId: alias.id, kind: "forward", sender: message.from, subject: getHeader(mime, "Subject"), bytes: message.rawSize, now, deliveryToken: delivery?.token }))) throw new Error("Reservation ownership lost");
+    if (!(await q.finishMailBookkeeping(db, { id: reservationId, token: reservationToken, aliasId: alias.id, kind: "forward", sender: message.from, senderVerified, subject: getHeader(mime, "Subject"), bytes: message.rawSize, now, deliveryToken: delivery?.token }))) throw new Error("Reservation ownership lost");
     // Push is noncritical and internally catches provider failures.
     await pushForward(env, alias.user_id, alias.full_address, message.from, getHeader(mime, "Subject"));
     return;
@@ -379,9 +385,9 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
     const { signAction } = await import("./action");
     const disableSig = await signAction("disable", String(alias.id), env);
     const actionEmail = `action+disable=${alias.id}_${disableSig}@${domainName}`;
-    const mainGlobalDomainForUnsub = await getMainGlobalDomain(db, env);
-    const unsubHttpsUrl = mainGlobalDomainForUnsub
-      ? `https://${mainGlobalDomainForUnsub}/api/unsubscribe?a=${alias.id}&s=${disableSig}`
+    const appOrigin = await publicOrigin(db, env);
+    const unsubHttpsUrl = appOrigin
+      ? `${appOrigin}/api/unsubscribe?a=${alias.id}&s=${disableSig}`
       : "";
     msg.setHeader("List-Unsubscribe",
       unsubHttpsUrl ? `<${unsubHttpsUrl}>, <mailto:${actionEmail}>` : `<mailto:${actionEmail}>`);
@@ -430,7 +436,7 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
     return;
   }
 
-  if (!(await q.finishMailBookkeeping(db, { id: reservationId, token: reservationToken, aliasId: alias.id, kind: "forward", sender: message.from, subject: parsedEmail.subject, bytes: message.rawSize, now, deliveryToken: delivery?.token }))) throw new Error("Reservation ownership lost");
+  if (!(await q.finishMailBookkeeping(db, { id: reservationId, token: reservationToken, aliasId: alias.id, kind: "forward", sender: message.from, senderVerified, subject: parsedEmail.subject, bytes: message.rawSize, now, deliveryToken: delivery?.token }))) throw new Error("Reservation ownership lost");
   // Push is noncritical and internally catches provider failures.
   await pushForward(env, alias.user_id, alias.full_address, message.from, parsedEmail.subject);
 }
@@ -453,6 +459,20 @@ async function resolveDestination(
   const row = await db.prepare("SELECT suppressed_at FROM destinations WHERE email_hash = ? AND user_id = ?")
     .bind(hash, userId).first<{ suppressed_at: number | null }>();
   return row?.suppressed_at ? { reason: "suppressed" } : { address };
+}
+
+// Where the dashboard and API answer. The mail domain is often a different host,
+// so it is only the fallback for deployments without APP_ORIGIN.
+async function publicOrigin(db: D1Database, env: Env): Promise<string | null> {
+  if (env.APP_ORIGIN) {
+    try {
+      return new URL(env.APP_ORIGIN).origin;
+    } catch {
+      console.warn("APP_ORIGIN is not a valid URL");
+    }
+  }
+  const domain = await getMainGlobalDomain(db, env);
+  return domain ? `https://${domain}` : null;
 }
 
 // Recipients shown in the rebuilt message. Groups are flattened, and entries

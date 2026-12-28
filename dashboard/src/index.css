@@ -2279,4 +2279,6 @@ table.dossier tbody td {
 .table-note { padding: var(--space-3) var(--space-4); }
 .recovery-help { margin-top: var(--space-5); font-size: 0.82rem; line-height: 1.55; color: var(--text-secondary); text-align: left; }
 .recovery-back { display: inline-block; margin-top: var(--space-4); color: var(--accent); font-size: 0.85rem; }
+.recovery-form .field-label { text-align: left; }
+.recovery-form #recover-code { font-size: 0.82rem; letter-spacing: 0.02em; }
 /* ─── End: first run ─── */

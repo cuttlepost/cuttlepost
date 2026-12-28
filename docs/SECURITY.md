@@ -23,7 +23,11 @@ Reply-from-alias is gated by multiple checks:
 3. SES SPF or DMARC verdict must pass. For mail received by Cloudflare, only the
    DMARC result in the header Cloudflare itself prepends counts. Without it the
    reply is refused. See [Cloudflare Email setup](CLOUDFLARE_EMAIL.md#how-it-behaves).
-4. Failures are rejected instead of relayed.
+4. The correspondent must have written to the alias before, from a sending
+   address that passed SPF, or DMARC when the `From` header names that same
+   address. Mail that passes neither is still forwarded, but a reply to it is
+   refused and logged as `no_prior_contact`.
+5. Failures are rejected instead of relayed.
 
 ## What a reply hides, and what it cannot
 

@@ -158,6 +158,8 @@ export async function releaseMailQuota(db: D1Database, id: string, token: string
 export async function finishMailBookkeeping(db: D1Database, input: {
   id: string; token: string; aliasId: number; kind: "forward" | "reply"; sender: string;
   subject?: string; bytes?: number; now: number; deliveryToken?: string;
+  // Forwards only: the sending address was authenticated, so replies to it are allowed.
+  senderVerified?: boolean;
 }): Promise<boolean> {
   const reservation = "EXISTS(SELECT 1 FROM mail_quota_reservations WHERE id=? AND token=? AND state='accepted')";
   const countColumn = input.kind === "forward" ? "fwd_count" : "reply_count";
@@ -166,7 +168,7 @@ export async function finishMailBookkeeping(db: D1Database, input: {
       `INSERT INTO events (alias_id,type,external_sender,subject,bytes,detail,ts) SELECT ?,?,?,?,?,NULL,? WHERE ${reservation}`
     ).bind(input.aliasId, input.kind, input.sender, input.subject ?? null, input.bytes ?? null, input.now, input.id, input.token),
   ];
-  if (input.kind === "forward") {
+  if (input.kind === "forward" && input.senderVerified) {
     statements.push(db.prepare(
       `INSERT INTO contacts (alias_id,external_sender,first_seen_at,last_seen_at) SELECT ?,LOWER(?),?,? WHERE ${reservation} ` +
       "ON CONFLICT(alias_id,external_sender) DO UPDATE SET last_seen_at=excluded.last_seen_at"

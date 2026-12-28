@@ -9,6 +9,7 @@ const MESSAGES: Record<string, string> = {
   "Total alias quota exceeded": "You've used all your aliases. Delete one you no longer need, then try again.",
   "Alias is already taken or not available": "That address is already taken. Try a different name.",
   "Alias already exists": "That address is already taken. Try a different name.",
+  "This name is reserved on shared domains": "That name is reserved on this domain. Try a different one.",
   "Reserved prefix": "Names can't start with “r.” because replies use it. Try a different name.",
   "Invalid local part — use only letters, numbers, dots, hyphens": "Use only letters, numbers, dots and hyphens, and start and end with a letter or number.",
   "You must select a destination or set a default destination": "Choose which inbox this should forward to, or set a default inbox on the Destinations page.",

@@ -400,7 +400,7 @@ export function Aliases({ isAdmin, onNavigate }: Props) {
           <details className="callout help-callout">
             <summary>How do replies work?</summary>
             <div>
-              Press Reply in your normal inbox, as usual. Your answer is sent from the alias, so the other person never sees your real address.
+              Press Reply in your normal inbox, as usual. Your answer is sent from the alias, and your real address is taken out of its headers. Check your signature and any quoted text, because the message itself isn't changed. Use Reply, not Reply All.
               Forwarded mail carries a special reply address that makes this work, so leave the “To” field as it is.
             </div>
           </details>

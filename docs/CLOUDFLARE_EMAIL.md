@@ -165,7 +165,8 @@ that it checks each message itself and puts its own header first. HideMyEmail
 reads only that first header, requires Cloudflare's id (`mx.cloudflare.net`), and
 accepts only a single DMARC pass for the domain in `From`. Anything missing,
 malformed, duplicated or contradictory means the reply is refused. The
-[first-contact rule](SECURITY.md) applies as usual.
+[first-contact rule](SECURITY.md#relay-controls) applies too: you can reply once
+the other side has written from an address that passed DMARC.
 
 This relies on Cloudflare always adding its header, which only a real delivery
 can confirm. Smoke test steps 5 and 6 check it.

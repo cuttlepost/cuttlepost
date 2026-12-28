@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { handleInbound } from "../src/email/inbound";
+import type { ReplyAuth } from "../src/types";
 import * as q from "../src/db/queries";
 import { utf8 } from "../src/lib/bytes";
 import { encryptDestination } from "../src/lib/crypto";
@@ -17,10 +18,10 @@ function mkMessage(raw: string | Uint8Array<ArrayBuffer>, from = "alice@store.co
   return { from, to, headers: new Headers(), raw: new Response(raw).body!, rawSize: raw.length,
     setReject: vi.fn(), forward: vi.fn(), reply: vi.fn() } as unknown as ForwardableEmailMessage;
 }
-async function forward(raw: string | Uint8Array<ArrayBuffer>, from?: string, to?: string) {
+async function forward(raw: string | Uint8Array<ArrayBuffer>, from?: string, to?: string, auth?: ReplyAuth, vars: object = {}) {
   const sent: any[] = [];
   await handleInbound(mkMessage(raw, from, to), { ...env, SES_ACCESS_KEY_ID: "AKIA", SES_SECRET_ACCESS_KEY: "s", SES_REGION: "us-east-1",
-    __sesSend: async (_c: unknown, m: any) => { sent.push(m); return "mid"; } } as any);
+    __sesSend: async (_c: unknown, m: any) => { sent.push(m); return "mid"; }, ...vars } as any, auth);
   return sent;
 }
 const lastEvent = () => DB().prepare("SELECT type, detail FROM events ORDER BY id DESC LIMIT 1").first<{ type: string; detail: string | null }>();
@@ -51,6 +52,34 @@ describe.each(["off", "on"])("forwarding with inline actions %s", (pref) => {
     expect(names.filter((n) => n.startsWith("x-ses-"))).toEqual([]);
     expect(names).toContain("x-custom");
     expect(headersOf(sent).filter((h) => h.name.toLowerCase() === "reply-to").map((h) => h.value).join()).toContain("shop+alice=store.com@hidemyemail.dev");
+  });
+
+  test("only an authenticated sender becomes a contact the alias can reply to", async () => {
+    const mail = (from: string) => [`From: ${from}`, `To: ${ALIAS}`, "Subject: Hi", "", "hello", ""].join("\r\n");
+    const known = (address: string) => q.hasPriorInbound(DB(), 1, address);
+
+    // Forwarded either way, but nothing vouches for these sending addresses.
+    expect(await forward(mail("a@one.example"), "a@one.example")).toHaveLength(1);
+    expect(await forward(mail("b@two.example"), "b@two.example", ALIAS, { spf: "FAIL", dmarc: "FAIL" })).toHaveLength(1);
+    // DMARC vouches for the From header, which names someone else here.
+    expect(await forward(mail("real@evil.example"), "c@three.example", ALIAS, { spf: "FAIL", dmarc: "PASS" })).toHaveLength(1);
+    for (const address of ["a@one.example", "b@two.example", "c@three.example"]) expect(await known(address)).toBe(false);
+
+    await forward(mail("Dee <d@four.example>"), "d@four.example", ALIAS, { spf: "PASS", dmarc: "FAIL" });
+    await forward(mail("Eve <E@five.example>"), "e@five.example", ALIAS, { spf: "FAIL", dmarc: "PASS" });
+    expect(await known("d@four.example")).toBe(true);
+    expect(await known("e@five.example")).toBe(true);
+
+    // A later unauthenticated message does not take an existing contact away.
+    await forward(mail("d@four.example"), "d@four.example", ALIAS, { spf: "FAIL" });
+    expect(await known("d@four.example")).toBe(true);
+  });
+
+  test("the unsubscribe link opens on APP_ORIGIN, not on the mail domain", async () => {
+    const bulk = ["From: news@store.com", `To: ${ALIAS}`, "Subject: Sale", "List-Unsubscribe: <https://store.com/u>", "", "hello", ""].join("\r\n");
+    const link = async (vars: object) => headersOf((await forward(bulk, undefined, undefined, undefined, vars))[0])
+      .find((h) => h.name.toLowerCase() === "list-unsubscribe")?.value;
+    expect(await link({ ACTION_SECRET: "x".repeat(32), APP_ORIGIN: "https://app.example.com/" })).toContain("<https://app.example.com/api/unsubscribe?a=1&s=");
   });
 
   test("a space before the colon does not smuggle a second copy of a header past the filters", async () => {
