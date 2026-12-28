@@ -43,7 +43,7 @@ body:
     attributes:
       label: Version
       description: Release tag, commit or app version. "Hosted, today" is fine.
-      placeholder: v1.5.0
+      placeholder: v1.5.1
     validations:
       required: true
   - type: textarea
