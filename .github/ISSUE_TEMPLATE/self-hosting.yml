@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please try the [troubleshooting guide](https://tilianb.github.io/hidemyemail/troubleshooting/) first.
+        Please try the [troubleshooting guide](https://www.hidemyemail.dev/troubleshooting/) first.
         This issue is public. Never paste your `.env` file, AWS keys, session or encryption secrets. Replace account IDs and real addresses.
   - type: dropdown
     id: how
