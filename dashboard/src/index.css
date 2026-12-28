@@ -2371,3 +2371,9 @@ table.dossier tbody td {
 .recovery-back { display: inline-block; margin-top: var(--space-4); color: var(--accent); font-size: 0.85rem; }
 .recovery-form .field-label { text-align: left; }
 .recovery-form #recover-code { font-size: 0.82rem; letter-spacing: 0.02em; }
+
+/* PGP key dialog */
+.input.pgp-key { height: auto; min-height: 150px; padding-block: 10px; line-height: 1.5; resize: vertical; }
+.pgp-fingerprint { margin-block: 12px; }
+.pgp-fingerprint code { overflow-wrap: anywhere; }
+#pgp-form .field-label { display: block; margin-top: 16px; }

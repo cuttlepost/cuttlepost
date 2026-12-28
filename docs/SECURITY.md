@@ -52,6 +52,39 @@ a calendar invitation.
 On the way in, headers that ask for read receipts or redirect replies are
 removed, so a mail client does not answer them from your real address.
 
+## PGP encryption of forwards
+
+A user can add an OpenPGP public key to an inbox on the Destinations page. Mail
+forwarded there is then sent as PGP/MIME (RFC 3156), with the text, HTML and
+attachments encrypted.
+
+What it protects: the copy your mail provider and any relay in between receive.
+What it does not:
+
+- The server handles each message in plain text before encrypting it. With SES,
+  the original also stays in the S3 bucket until your lifecycle rule deletes it.
+- The sender, subject, date and other headers stay readable.
+- Notices from the service itself, such as quota warnings, are not encrypted.
+- Replies are not encrypted, because the correspondent's key is unknown.
+
+Turn off signing and "attach my public key" in your mail client when you reply
+from an alias. A PGP public key and signature identify your real address, and the
+message body is not rewritten.
+
+How it behaves:
+
+- If encryption fails, the message is rejected and logged as `pgp_failed`. It is
+  never sent readable instead.
+- A key must be able to encrypt when it is added, so expired, revoked and weak
+  keys are refused. If it expires later, mail is still encrypted with it, because
+  you can still decrypt that. Replace a key that you revoke or lose.
+- Mail that the sender already encrypted with PGP/MIME is passed on as it is.
+- Adding, replacing or removing a key needs fresh authentication. The key contains
+  your address, so it is stored encrypted like a destination.
+
+Encryption makes a message about a third larger, which counts towards your mail
+provider's size limit.
+
 ## SNS webhook validation
 
 SNS endpoints validate AWS SNS signatures and exact topic ARNs:

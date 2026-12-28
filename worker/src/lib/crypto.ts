@@ -39,6 +39,11 @@ export async function hashDestination(email: string, keyBase64: string): Promise
  * Returns a base64 string containing the IV prepended to the ciphertext.
  */
 export async function encryptDestination(email: string, keyBase64: string): Promise<string> {
+  return encryptText(email.toLowerCase(), keyBase64);
+}
+
+/** The same for other text, with its case kept. */
+export async function encryptText(text: string, keyBase64: string): Promise<string> {
   const keyData = encryptionKey(keyBase64);
   try {
     const key = await crypto.subtle.importKey(
@@ -46,7 +51,7 @@ export async function encryptDestination(email: string, keyBase64: string): Prom
     );
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const ciphertextBuf = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv }, key, utf8(email.toLowerCase())
+      { name: "AES-GCM", iv }, key, utf8(text)
     );
     const ciphertext = new Uint8Array(ciphertextBuf);
     const combined = new Uint8Array(iv.length + ciphertext.length);
@@ -54,7 +59,7 @@ export async function encryptDestination(email: string, keyBase64: string): Prom
     combined.set(ciphertext, iv.length);
     return toBase64(combined);
   } catch (err) {
-    console.error("encryptDestination error:", err);
+    console.error("encryptText error:", err);
     throw new Error("Invalid encryption key configuration");
   }
 }

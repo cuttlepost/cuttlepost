@@ -93,4 +93,5 @@ export interface DestinationRow {
   suppressed_at: number | null;
   suppression_reason: string | null;
   suppression_class: string | null;
+  pgp_key: string | null;
 }

@@ -3,12 +3,14 @@ import { zValidator } from "@hono/zod-validator";
 import { createMimeMessage, Mailbox } from "mimetext";
 import type { AppEnv } from "../app";
 import type { DestinationDto } from "../../contracts/api";
-import { createDestinationSchema } from "../../contracts/requests";
+import { createDestinationSchema, setPgpKeySchema } from "../../contracts/requests";
 import { getMailOutbound, type MailOutbound } from "../../lib/mail";
 import { toBase64, toBase64Mime } from "../../lib/bytes";
 import { encryptDestination, decryptDestination } from "../../lib/crypto";
 import { isDeploymentAddress, parseDestinationEmail, recipientHashes } from "../../lib/email-address";
+import { openPgpKey, PgpKeyError, readPublicKey, sealPgpKey, type StoredPgpKey } from "../../lib/pgp";
 import { getMainGlobalDomain, getNumericSetting } from "../../lib/settings";
+import { freshAuthRequired, hasFreshAuth } from "../auth-helpers";
 import { canonicalUrl } from "../../lib/webauthn";
 import { claimCounters, getUserCap, isRecipientSuppressed, releaseCounters, type CounterHold } from "../../db/abuse";
 
@@ -90,13 +92,14 @@ export function destinationRoutes() {
   r.get("/destinations", async (c) => {
     const userId = c.get("userId");
     const rows = await c.env.DB.prepare(
-      "SELECT id, email, is_default, verified_at, created_at, suppressed_at, suppression_reason, suppression_class FROM destinations WHERE user_id = ? ORDER BY created_at DESC"
-    ).bind(userId).all<DestinationDto>();
+      "SELECT id, email, is_default, verified_at, created_at, suppressed_at, suppression_reason, suppression_class, pgp_key FROM destinations WHERE user_id = ? ORDER BY created_at DESC"
+    ).bind(userId).all<Omit<DestinationDto, "pgp_fingerprint"> & { pgp_key: string | null }>();
 
-    const results = [];
-    for (const row of rows.results ?? []) {
+    const results: DestinationDto[] = [];
+    for (const { pgp_key, ...row } of rows.results ?? []) {
       const email = await decryptDestination(row.email, c.env.DESTINATION_ENCRYPTION_KEY);
-      results.push({ ...row, email });
+      const pgp_fingerprint = pgp_key ? (await openPgpKey(pgp_key, c.env.DESTINATION_ENCRYPTION_KEY)).fingerprint : null;
+      results.push({ ...row, email, pgp_fingerprint });
     }
     return c.json(results);
   });
@@ -234,6 +237,36 @@ export function destinationRoutes() {
       c.env.DB.prepare("UPDATE destinations SET is_default = 1 WHERE id = ? AND user_id = ?").bind(id, userId)
     ]);
 
+    return c.json({ ok: true });
+  });
+
+  // Both need fresh authentication: a stolen session must not switch encryption off or swap the key.
+  r.put("/destinations/:id/pgp", zValidator("json", setPgpKeySchema, (result, c) => {
+    if (!result.success) return c.json({ error: "Invalid PGP key" }, 400);
+  }), async (c) => {
+    if (!(await hasFreshAuth(c))) return freshAuthRequired(c);
+    const id = Number(c.req.param("id"));
+    if (!Number.isInteger(id) || id <= 0) return c.json({ error: "Invalid id" }, 400);
+    let key: StoredPgpKey;
+    try {
+      key = await readPublicKey(c.req.valid("json").public_key);
+    } catch (err) {
+      if (err instanceof PgpKeyError) return c.json({ error: err.message }, 400);
+      throw err;
+    }
+    const updated = await c.env.DB.prepare("UPDATE destinations SET pgp_key = ? WHERE id = ? AND user_id = ?")
+      .bind(await sealPgpKey(key, c.env.DESTINATION_ENCRYPTION_KEY), id, c.get("userId")).run();
+    if (!updated.meta.changes) return c.json({ error: "Destination not found" }, 404);
+    return c.json({ ok: true, pgp_fingerprint: key.fingerprint });
+  });
+
+  r.delete("/destinations/:id/pgp", async (c) => {
+    if (!(await hasFreshAuth(c))) return freshAuthRequired(c);
+    const id = Number(c.req.param("id"));
+    if (!Number.isInteger(id) || id <= 0) return c.json({ error: "Invalid id" }, 400);
+    const updated = await c.env.DB.prepare("UPDATE destinations SET pgp_key = NULL WHERE id = ? AND user_id = ?")
+      .bind(id, c.get("userId")).run();
+    if (!updated.meta.changes) return c.json({ error: "Destination not found" }, 404);
     return c.json({ ok: true });
   });
 

@@ -12,3 +12,4 @@ export const patchAliasSchema: z.ZodType<PatchAliasInput> = z.object({
   label: z.string().nullable().optional(),
 });
 export const createDestinationSchema = z.object({ email: z.string() });
+export const setPgpKeySchema = z.object({ public_key: z.string().min(1).max(100_000) });

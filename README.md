@@ -104,6 +104,7 @@ sending through a provider is a good default without AWS. Full instructions:
 **Running it**
 - Several users per instance, with an admin panel and alias limits
 - Passkeys, TOTP, recovery codes, data export and account deletion
+- Optional PGP encryption for each inbox, so your mail provider can't read forwards
 - Bounces and complaints pause a destination automatically
 - Spam is tagged and viruses are dropped, based on SES's verdicts
   or, on Docker, Rspamd and ClamAV
@@ -116,7 +117,8 @@ sending through a provider is a good default without AWS. Full instructions:
   to 7 days). The activity log keeps sender, subject and size, for 90 days by
   default. Destination addresses are encrypted in the database, but the server
   has the key.
-- **Encrypt forwards.** There is no PGP support.
+- **Encrypt mail end to end.** With a PGP key, forwards are encrypted on their way to
+  your inbox. The server still sees them first, and subjects stay readable.
 - **Start a conversation from an alias.** You can only reply.
 - **Guarantee the inbox.** A new domain needs time to earn a reputation.
 - **Bring your own domain to the hosted app.** For now that needs self-hosting.
@@ -136,7 +138,7 @@ something is wrong or out of date.
 | Works without a cloud mail provider | Yes, with Docker | Yes, when self-hosted | Yes, when self-hosted |
 | Reply from your inbox as the alias | Yes | Yes | Yes |
 | Catch-all aliases | Yes | Yes (paid plans when hosted) | Yes |
-| Encrypt forwards with your PGP key | No | Yes (paid plans when hosted) | Yes |
+| Encrypt forwards with your PGP key | Yes | Yes (paid plans when hosted) | Yes |
 | Your own domain on the hosted service | Not yet | Yes (paid plans) | Yes |
 | Several users on one instance | Yes | Yes | Yes |
 | Mobile apps | iOS (TestFlight beta), Android (APK) | iOS, Android | iOS, Android |
@@ -182,4 +184,5 @@ change needs a test.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). PGP encryption uses
+[OpenPGP.js](https://github.com/openpgpjs/openpgpjs), which is LGPL-3.0.
