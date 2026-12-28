@@ -19,22 +19,22 @@
     "typegen": "wrangler types"
   },
   "dependencies": {
-    "@hono/zod-validator": "^0.7.6",
-    "@simplewebauthn/server": "^14.0.3",
+    "@hono/zod-validator": "^0.9.2",
+    "@simplewebauthn/server": "^14.2.1",
     "aws4fetch": "^1.0.20",
-    "hono": "^4.13.27",
+    "hono": "^5.0.5",
     "jose": "^6.2.12",
     "mimetext": "^3.0.28",
-    "postal-mime": "~4.0.11",
+    "postal-mime": "~4.3.0",
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@cloudflare/vitest-pool-workers": "^0.22.0",
-    "@cloudflare/workers-types": "^5.20260926.1",
-    "@types/node": "^26.6.3",
-    "typescript": "^7.0.2",
-    "vitest": "^4.1.12",
-    "wrangler": "^4.176.0"
+    "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   },
   "//overrides": "sharp must match docker/package.json. ws, zod and the miniflare block exist only because @cloudflare/vitest-pool-workers pins vulnerable versions exactly; drop them once a release ships patched pins. Keep this shape: npm 10 rejects the lockfile when they are nested under vitest-pool-workers.",
   "overrides": {
