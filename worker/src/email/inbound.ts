@@ -267,7 +267,9 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
 
   let parsedEmail: Awaited<ReturnType<typeof PostalMime.parse>>;
   try {
-    parsedEmail = await PostalMime.parse(rawBytes);
+    // PostalMime ends the headers at the first broken line. Ours skips such lines,
+    // so give it the cleaned headers and both forwarding paths read the same mail.
+    parsedEmail = await PostalMime.parse(serializeMime(mime));
   } catch (err) {
     // Parsing depends on these bytes only, so a retry would fail the same way.
     console.warn("Inbound message cannot be parsed", errorDetail(err));
