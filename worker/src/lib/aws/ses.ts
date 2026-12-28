@@ -1,5 +1,5 @@
 import { AwsClient } from "aws4fetch";
-import { MailPermanentError, MailTransientError } from "./mail-errors";
+import { MailPermanentError, MailTransientError } from "../mail/mail-errors";
 
 export class SesTransientError extends MailTransientError {}
 export class SesPermanentError extends MailPermanentError {}

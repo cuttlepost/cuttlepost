@@ -1,12 +1,12 @@
 import { Hono } from "hono";
 import { deleteCookie } from "hono/cookie";
 import type { AppEnv } from "../app";
-import { derivePassphraseHash, timingSafeEqual } from "../../lib/auth";
+import { derivePassphraseHash, timingSafeEqual } from "../../lib/auth/auth";
 import { freshAuthRequired, hasFreshAuth } from "../auth-helpers";
 import { decryptDestination } from "../../lib/crypto";
-import { openPgpKey } from "../../lib/pgp";
-import { validateUsername } from "../../lib/username";
-import { generateRecoveryCodes } from "../../lib/recovery";
+import { openPgpKey } from "../../lib/mail/pgp";
+import { validateUsername } from "../../lib/auth/username";
+import { generateRecoveryCodes } from "../../lib/auth/recovery";
 
 export function accountRoutes() {
   const r = new Hono<AppEnv>();

@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import { beforeEach, expect, test, vi } from "vitest";
 import { createApp } from "../src/api/app";
 import { handleInbound } from "../src/email/inbound";
-import { signSession } from "../src/lib/auth";
+import { signSession } from "../src/lib/auth/auth";
 import { encryptDestination, hashDestination } from "../src/lib/crypto";
 import { utf8 } from "../src/lib/bytes";
 import { resetDb } from "./helpers";

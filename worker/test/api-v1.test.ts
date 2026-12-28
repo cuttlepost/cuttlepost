@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { createApp } from "../src/api/app";
-import { signSession, signFreshAuth } from "../src/lib/auth";
+import { signSession, signFreshAuth } from "../src/lib/auth/auth";
 import { encryptDestination, hashDestination, decryptDestination } from "../src/lib/crypto";
 import { resetDb } from "./helpers";
 

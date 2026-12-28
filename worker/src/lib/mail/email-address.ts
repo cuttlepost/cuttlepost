@@ -2,9 +2,9 @@
  * Validation and identity rules for addresses users ask us to send mail to.
  */
 
-import { normalizeDomain } from "../api/routes/admin/helpers";
-import { hashDestination } from "./crypto";
-import { getMainGlobalDomain } from "./settings";
+import { normalizeDomain } from "../../api/routes/admin/helpers";
+import { hashDestination } from "../crypto";
+import { getMainGlobalDomain } from "../settings";
 
 const DOT_ATOM = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/;
 

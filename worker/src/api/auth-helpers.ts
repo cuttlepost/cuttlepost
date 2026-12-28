@@ -1,7 +1,7 @@
 import { getCookie } from "hono/cookie";
 import type { Context } from "hono";
 import type { AppEnv } from "./app";
-import { verifyFreshAuth } from "../lib/auth";
+import { verifyFreshAuth } from "../lib/auth/auth";
 
 /**
  * True when the caller holds a valid __Host-fresh-auth cookie for the

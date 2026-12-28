@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../app";
 import * as q from "../../db/queries";
 import type { PushPrefs } from "../../db/push";
-import { sendTestPush } from "../../lib/push";
+import { sendTestPush } from "../../lib/push/push";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
 // Device registration + per-device notification preferences for native push.

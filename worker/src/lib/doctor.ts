@@ -3,7 +3,7 @@ import type { Env } from "../types";
 import { streamToBytes } from "./bytes";
 import { decryptDestination } from "./crypto";
 import { getEnvWithOverride, getMainGlobalDomain } from "./settings";
-import { getRpFromOrigin } from "./webauthn";
+import { getRpFromOrigin } from "./auth/webauthn";
 
 // Setup doctor. Rules every check must keep:
 //  - never send mail or change anything;

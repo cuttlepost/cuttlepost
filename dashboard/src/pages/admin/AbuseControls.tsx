@@ -1,4 +1,4 @@
-import type { AdminUserActivity } from "../api";
+import type { AdminUserActivity } from "../../api";
 
 const CAPS: { key: string; label: string; desc: string }[] = [
   { key: "rate_limit_per_user", label: "Per-User Rate Limit (emails/hr)", desc: "Max forwards and replies per hour across all of one user's aliases. Never applies to the admin account. -1 to disable" },

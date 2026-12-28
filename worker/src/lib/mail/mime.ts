@@ -1,4 +1,4 @@
-import { concat, utf8 } from "./bytes";
+import { concat, utf8 } from "../bytes";
 
 /**
  * `raw` holds the original header bytes, one character per byte, folding included.

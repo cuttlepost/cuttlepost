@@ -7,7 +7,7 @@ import { AwsSetup } from "./admin/AwsSetup";
 import { Invites } from "./admin/Invites";
 import { SetupDoctor } from "./admin/SetupDoctor";
 import { SystemSettingsSection, type SettingsData } from "./admin/SystemSettingsSection";
-import { UserActivity } from "./AdminAbuseControls";
+import { UserActivity } from "./admin/AbuseControls";
 import { Users, Trash2, Globe, Edit3, Key, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
 
 function verificationRecords(domain: Domain, mxHost: string, spfMechanism: string) {

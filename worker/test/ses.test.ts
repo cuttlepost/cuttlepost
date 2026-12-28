@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { sendRaw, SesTransientError, SesPermanentError } from "../src/lib/ses";
+import { sendRaw, SesTransientError, SesPermanentError } from "../src/lib/aws/ses";
 
 const creds = { accessKeyId: "AKIA", secretAccessKey: "secret", region: "us-east-1" };
 

@@ -1,9 +1,9 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../app";
 import { processClaimedDelivery } from "../../email/ingest";
-import { parseReverse } from "../../lib/reverse";
+import { parseReverse } from "../../lib/mail/reverse";
 import { getBoolSetting, getEnvWithOverride, getNumericSetting } from "../../lib/settings";
-import { MailTransientError } from "../../lib/mail-errors";
+import { MailTransientError } from "../../lib/mail/mail-errors";
 import * as q from "../../db/queries";
 
 const ADDRESS = /^[^\s<>\r\n@]+@[^\s<>\r\n@]+$/;

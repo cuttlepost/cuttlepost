@@ -6,8 +6,8 @@ import { cloudflareReplyAuth } from "../src/email/cloudflare-auth";
 import { cloudflareDeliveryId } from "../src/email/cloudflare";
 import { utf8 } from "../src/lib/bytes";
 import { encryptDestination, hashDestination } from "../src/lib/crypto";
-import { parseMime } from "../src/lib/mime";
-import { SesPermanentError, SesTransientError } from "../src/lib/ses";
+import { parseMime } from "../src/lib/mail/mime";
+import { SesPermanentError, SesTransientError } from "../src/lib/aws/ses";
 import { fakeEmailBinding, resetDb, useMailProvider } from "./helpers";
 
 const DB = () => env.DB as D1Database;

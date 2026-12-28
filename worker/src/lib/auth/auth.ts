@@ -1,4 +1,4 @@
-import { toHex } from "./bytes";
+import { toHex } from "../bytes";
 
 const enc = new TextEncoder();
 function fromHex(hex: string): Uint8Array {

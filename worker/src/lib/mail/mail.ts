@@ -1,9 +1,9 @@
-import type { Env } from "../types";
-import { fromBase64, toBase64 } from "./bytes";
-import { SETTING_DEFINITIONS } from "../config";
+import type { Env } from "../../types";
+import { fromBase64, toBase64 } from "../bytes";
+import { SETTING_DEFINITIONS } from "../../config";
 import { MailPermanentError, MailTransientError } from "./mail-errors";
-import { sendRaw } from "./ses";
-import { getEnvWithOverride } from "./settings";
+import { sendRaw } from "../aws/ses";
+import { getEnvWithOverride } from "../settings";
 
 export const MAIL_PROVIDERS = ["ses", "cloudflare", "smtp", "direct"] as const;
 export type MailProvider = typeof MAIL_PROVIDERS[number];

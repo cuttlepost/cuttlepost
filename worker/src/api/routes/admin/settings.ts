@@ -12,7 +12,7 @@ import {
   type SettingKey,
 } from "../../../config";
 import { encryptDestination } from "../../../lib/crypto";
-import { parseDestinationEmail } from "../../../lib/email-address";
+import { parseDestinationEmail } from "../../../lib/mail/email-address";
 import { getAllSettings, getEnvWithOverride } from "../../../lib/settings";
 import { maskSecret, normalizeDomain } from "./helpers";
 import { freshAuthRequired, hasFreshAuth } from "../../auth-helpers";

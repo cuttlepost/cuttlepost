@@ -1,4 +1,4 @@
-import type { Env } from "../types";
+import type { Env } from "../../types";
 import { importPKCS8, SignJWT } from "jose";
 
 // Token-based APNs (HTTP/2) sender. We sign a short-lived ES256 provider JWT
