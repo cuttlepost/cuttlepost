@@ -1,6 +1,6 @@
 import type { Env } from "../types";
 import * as q from "../db/queries";
-import { utf8 } from "../lib/bytes";
+import { toBase64, utf8 } from "../lib/bytes";
 import { decryptDestination, encryptDestination } from "../lib/crypto";
 
 function buf2hex(buffer: ArrayBuffer) {
@@ -139,13 +139,13 @@ function decodeSender(encoded: string): string | null {
   try {
     const padded = encoded.replace(/-/g, "+").replace(/_/g, "/");
     const pad = padded.length % 4 === 0 ? "" : "=".repeat(4 - (padded.length % 4));
-    const bytes = atob(padded + pad);
-    return bytes.includes("@") ? bytes.toLowerCase() : null;
+    const sender = new TextDecoder().decode(Uint8Array.from(atob(padded + pad), (ch) => ch.charCodeAt(0)));
+    return sender.includes("@") ? sender.toLowerCase() : null;
   } catch {
     return null;
   }
 }
 
 export function encodeSender(sender: string): string {
-  return btoa(sender).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return toBase64(utf8(sender)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }

@@ -7,6 +7,7 @@ import { MailTransientError } from "../lib/mail-errors";
 import { parseMime, setHeader, getHeader, serializeMime } from "../lib/mime";
 import { privateReplyHeaders } from "../lib/reply-headers";
 import { getNumericSetting } from "../lib/settings";
+import { errorDetail } from "../lib/error-detail";
 import { pushReply } from "../lib/push";
 import type { DeliveryContext } from "./router";
 
@@ -122,7 +123,7 @@ export async function handleReply(
       if (!(await q.markMailQuotaAccepted(db, reservationId, reservationToken))) throw new Error("Reservation ownership lost");
     }
   } catch (err) {
-    await q.insertEvent(db, { alias_id: alias.id, type: "error", detail: String(err), ts: now });
+    await q.insertEvent(db, { alias_id: alias.id, type: "error", detail: errorDetail(err), ts: now });
     if (err instanceof Error && (err.message === "Delivery lease lost" || err.message === "Reservation ownership lost")) throw err;
     if (err instanceof MailTransientError) {
       if (!sesAccepted && err.refused) await q.releaseMailQuota(db, reservationId, reservationToken);
