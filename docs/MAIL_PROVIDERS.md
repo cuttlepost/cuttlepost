@@ -118,8 +118,7 @@ ClamAV. Both app and gateway use the named image
 `IMAGE=ghcr.io/tilianb/hidemyemail` to use GHCR. Pin a validated release tag for
 production; Rspamd and ClamAV already have version pins in the overlay.
 
-**This gateway entrypoint is unreleased. Build from this branch with the
-commands below until a release includes it. An older `latest` image cannot run
+**The gateway needs v1.5.0 or later. Older images do not include
 `gateway-server.mjs`.**
 
 1. Complete the [Docker app setup](../docker/README.md), including app secrets,
@@ -172,12 +171,12 @@ commands below until a release includes it. An older `latest` image cannot run
    both services after replacing the mounted files. Do not disable TLS checks.
    Never commit `secrets/` or a populated `.env`.
 
-3. Build and start the stack from `docker/`. Do **not** include
+3. Start the stack from `docker/`. Do **not** include
    `docker-compose.mail.yml`:
 
    ```bash
    docker compose -f docker-compose.yml -f docker-compose.gateway.yml config --quiet
-   docker compose -f docker-compose.yml -f docker-compose.gateway.yml build app gateway
+   docker compose -f docker-compose.yml -f docker-compose.gateway.yml pull
    docker compose -f docker-compose.yml -f docker-compose.gateway.yml up -d
    docker compose -f docker-compose.yml -f docker-compose.gateway.yml logs -f app gateway rspamd clamav
    ```
