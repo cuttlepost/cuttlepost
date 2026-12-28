@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://tilianb.github.io/hidemyemail/">Website</a>
+  <a href="https://www.hidemyemail.dev/">Website</a>
   ·
   <a href="https://app.hidemyemail.dev">Hosted app</a>
   ·
