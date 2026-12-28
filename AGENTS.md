@@ -68,7 +68,8 @@ built dashboard assets.
   `project.yml`. Passkey login requires a paid Apple team (Associated
   Domains); on a personal team, strip `CODE_SIGN_ENTITLEMENTS` locally to
   sideload — never commit that strip. CI: `.github/workflows/ios.yml`
-  (build + tests on a simulator).
+  (build + tests on a simulator). It and `testflight.yml` run on the
+  `xcode-27` image and use its default Xcode, so keep the two the same.
 - The Android app (`android/`) is a hand-written Kotlin/Jetpack Compose
   mirror of the iOS screens and theme tokens (the 2026-06-10 Skip
   transpilation spike was abandoned in favor of this native port). Both apps

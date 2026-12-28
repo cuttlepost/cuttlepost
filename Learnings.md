@@ -2,6 +2,11 @@
 
 ## What Has Worked
 
+**2026-12-28 — iOS build image**
+- Observation: `macos-latest` still ships Xcode 26 while Apple requires the iOS 27 SDK from April 2027. The `xcode-27` image also has a release candidate installed, which picking the newest version could select.
+- Action: Read the runner image's own list before changing Xcode, use the image's default Xcode in both iOS workflows, and look for SDK warnings in the TestFlight upload log.
+- Confidence: high
+
 **2026-12-28 — Dashboard speed**
 - Observation: Slow pages came from the distance between the Worker and D1, not from CPU or bundle size. Observability logs showed 290 ms per query and 3 to 14 ms of CPU, and `/api/config` made eight queries in a row.
 - Action: Compare wall time with CPU time in the Worker logs before optimising, and count database trips. Smart Placement needs steady traffic from several places, so set an explicit `placement.region`.
