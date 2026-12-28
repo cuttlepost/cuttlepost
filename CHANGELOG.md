@@ -6,92 +6,114 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-This release prepares HideMyEmail for more than one person per server: a guided
-first run, invite links, limits for public sign-up, and a much shorter setup. It
-also lets the Docker version receive and send mail without AWS.
+## [1.5.0] - 2026-12-28
 
-### Added
+HideMyEmail 1.5.0 makes it practical to share a server with other people. New
+users get a guided first run, admins get invite links and sign-up limits, and
+setting up your own server takes far fewer steps. Docker can now receive and send
+mail without AWS. Replies also reveal less about you, so please upgrade if you
+answer mail from your aliases.
 
-- **Guided first run.** New accounts get a short checklist: add an inbox,
-  confirm it, create an alias, try it. Sign-up lets you copy or download your
-  passphrase and recovery codes, and offers to add a passkey.
-- **Invites.** An admin can create one-use links that last 1, 7 or 30 days.
-  They work while public registration is off.
-- **Limits for public servers:** daily sign-ups, destinations per account,
-  verification emails, and hourly mail per user. Admins can see each user's mail
-  activity and stop one user's mail. Terms, privacy and support links can be set.
-- **Docker without AWS.** Docker can receive Internet mail on port 25 with an
-  encrypted retry queue, SPF, DKIM and DMARC checks, and Rspamd and ClamAV
-  scanning. It can send through any SMTP provider, or directly to the recipient's
-  mail server with generated DKIM keys and MTA-STS. Receiving and sending are
-  chosen separately, in the environment or in Admin.
-- **Mail provider guide** with recipes for Resend, Mailchimp Transactional,
-  SendGrid and Mailgun, plus a reference mail gateway for Compose. See
-  `docs/MAIL_PROVIDERS.md`.
-- **Setup doctor.** Admins can check the mail setup from the dashboard. It names
-  what is missing and how to fix it.
-- **Simpler AWS setup.** A CloudFormation template creates the AWS resources, and
-  `npm run setup -- --stack` reads its outputs.
-- **Cloudflare Email (experimental).** Run without AWS by receiving mail through
-  Cloudflare Email Routing and sending through Cloudflare Email Service. It has
-  not been tested with real mail yet. See `docs/CLOUDFLARE_EMAIL.md`.
-- One-click aliases, and search by label.
-- A website landing page, a contributing guide, issue forms, and private
-  vulnerability reporting.
+### A Guided First Run
 
-### Changed
+- A short checklist helps new accounts add an inbox, confirm it, create an alias
+  and try it out.
+- Sign-up lets you copy or download your passphrase and recovery codes, reminds
+  you until that is done, and offers to add a passkey.
+- The dashboard opens on Aliases, where one click makes a new one. Aliases can
+  also be searched by label.
+- Account recovery has labelled fields and says what to do if you never set a
+  username.
+- Error messages say what went wrong and what to do next.
 
-- The dashboard opens on Aliases and uses plainer wording. Account recovery has
-  labelled fields and says what to do without a username.
-- Admin settings are grouped, with section links and a save bar that stays in
-  view. Users can be searched, and failed loads can be retried.
-- Domain setup shows and checks the MX and SPF records of the mail provider you
-  chose.
-- Turning off a user's login now also stops their mail.
+### Invites and Limits for Shared Servers
+
+- Admins can create one-use invite links that last 1, 7 or 30 days. They work
+  while public registration is off.
+- New limits cover daily sign-ups, inboxes per account, verification emails, and
+  hourly mail per user. `docs/CONFIGURATION.md` lists the defaults, and `-1`
+  turns a limit off. The operator is exempt.
+- Admins can see each user's mail activity and stop one user's mail. Turning off
+  a user's login now stops their mail too.
+- Terms, privacy and support links can be shown to visitors.
 - An address that bounced permanently or reported mail as spam can only be
   cleared by an admin, even after it is removed and added again.
-- Names such as `admin`, `postmaster` and `support` are reserved for the
-  operator on shared domains. Existing aliases keep working.
-- A reply is only relayed to someone whose earlier mail to the alias passed SPF
-  or DMARC. Existing contacts are kept.
-- Replies no longer carry `Cc`. They always went to one person only.
-- The comparison with other services is corrected, and the README's Deploy
-  button is gone because it could not finish the setup.
+- Names such as `admin`, `postmaster` and `support` are reserved for the operator
+  on shared domains. Existing aliases keep working.
 
-### Fixed
+### Easier Setup
+
+- A CloudFormation template creates the AWS resources, and
+  `npm run setup -- --stack` reads its outputs, so nothing is copied by hand.
+- The setup doctor in Admin checks your configuration, AWS, DNS and recent mail,
+  and says how to fix what is wrong.
+- The doctor also detects two mistakes caused by the old manual AWS guide, which
+  rejected mail over 150 KB and missed subdomains.
+- Admin settings are grouped, with section links and a save bar that stays in
+  view.
+- The Deploy button is gone from the README because it could not finish the setup.
+
+### Mail Without AWS
+
+- Docker can receive mail on port 25, with an encrypted retry queue, SPF, DKIM
+  and DMARC checks, and Rspamd and ClamAV scanning.
+- Docker can send through any SMTP provider, or directly to the recipient's mail
+  server with DKIM signing and MTA-STS. Receiving and sending are separate
+  choices.
+- `docs/MAIL_PROVIDERS.md` has recipes for Resend, Mailchimp Transactional,
+  SendGrid and Mailgun, plus a reference mail gateway for Compose.
+- Experimental: a server on Cloudflare can receive through Email Routing and send
+  through Email Service. This has not been tested with real mail yet. See
+  `docs/CLOUDFLARE_EMAIL.md`.
+
+### More Reliable Mail
 
 - Mail addressed to several aliases at once now reaches each of them.
 - Names and subjects with accents or non-Latin letters survive forwarding.
-- Malformed mail is logged once instead of being retried for days, and mail that
-  comes back to the same alias is stopped.
 - Mail that can't be sent because no provider is set up is retried instead of
   being marked as delivered.
-- The manual AWS guide rejected mail over 150 KB and missed subdomains. The
-  doctor detects both on existing installs.
-- One-click unsubscribe links use `APP_ORIGIN`.
-- Sending masked settings back no longer overwrites the SES secret.
-- Copying works over plain HTTP, and dialogs keep keyboard focus.
-- Mail settings and Admin menus fit on narrow screens.
+- Malformed mail is logged once instead of being retried for days, and mail that
+  comes back to the same alias is stopped.
+- Copying works over plain HTTP, dialogs keep keyboard focus, and Admin fits on
+  narrow screens.
 
-### Security
+### Security and Privacy
 
-- Replies contain only the headers needed to show and thread them.
-- Forwarded mail drops headers that make a mail client answer outside the alias,
-  and headers that mail services obey as commands.
+- Replies now carry only the headers needed to show and thread them. In earlier
+  versions, details added by your mail app or mail provider could be passed on to
+  the person you answered and could identify your real mailbox. Replies sent
+  before upgrading can't be changed.
+- Replies no longer carry `Cc`. They were only ever delivered to one person, so
+  the line was misleading and could show other people's addresses.
+- You can only reply to someone whose earlier mail to the alias passed SPF or
+  DMARC. Existing contacts are kept.
+- Forwarded mail drops headers that would send your answer around the alias, and
+  headers that mail services treat as commands.
 - Only confirmed inboxes receive mail or recovery codes.
-- Changing mail settings asks for your passphrase or passkey again.
-- MX and SPF checks compare the whole name, so look-alike names are rejected.
-- Shared-domain details are visible to the operator only.
-- Data exports no longer include tokens for unconfirmed inboxes, and links in
-  emails use `APP_ORIGIN`.
-- IPv6 limits count per /64 network, and expired rate-limit rows are deleted
-  daily.
-- Updated the mail parser, Hono, Wrangler, Vite, Sharp, Undici, Devalue and Astro
-  to patched versions.
+- Changing mail settings asks for your passphrase or passkey again, and saving
+  hidden values back no longer overwrites the stored SES secret.
+- Other users on a server can no longer see where the operator's shared domains
+  deliver mail.
+- Links in emails use `APP_ORIGIN` when it is set, and data exports no longer include
+  tokens for unconfirmed inboxes.
+- MX and SPF checks compare whole names, so look-alike names are rejected.
+- IPv6 visitors are rate limited per /64 network, and expired rate-limit rows are
+  deleted daily.
+- The mail parser, Hono, Wrangler, Vite, Sharp, Undici, Devalue and Astro are
+  updated to patched versions.
+
+### Website and Contributing
+
+- The project has a landing page, a contributing guide, issue forms, and private
+  vulnerability reporting.
+- The comparison with other alias services has been corrected.
 
 ### Upgrade Notes
 
-- Back up the D1 database, then apply migrations `0035` to `0037`.
+- Back up D1, or the Docker `/data` volume and `DESTINATION_ENCRYPTION_KEY`.
+  Migrations `0035_abuse_controls.sql`, `0036_invites.sql` and
+  `0037_blank_setting_fallback.sql` are applied by the deploy script and by Docker
+  at startup.
 - Set `APP_ORIGIN`. Invites do not work without it.
 - Before upgrading, run
   `SELECT id, user_id FROM destinations WHERE is_default = 1 AND verified_at IS NULL`.
@@ -101,8 +123,7 @@ also lets the Docker version receive and send mail without AWS.
   setting saved as blank in Admin now switches the environment value off.
   Migration `0037` keeps the old meaning for AWS settings that are already blank.
 - On Docker, restart after changing mail settings in Admin, and recreate the
-  container after changing `.env`. Keep `/data` and `DESTINATION_ENCRYPTION_KEY`
-  backed up.
+  container after changing `.env`.
 - `worker/wrangler.example.jsonc` is replaced by the `wrangler.jsonc` in the
   repository root.
 
@@ -671,7 +692,8 @@ encryption, deployment, and release safety for every installation.
 Pre-v1 baseline: core alias forwarding, reply-from-alias, MFA + passkeys,
 admin settings, Docker self-host, Cloudflare Workers deploy.
 
-[Unreleased]: https://github.com/tilianb/hidemyemail/compare/v1.4.2...HEAD
+[Unreleased]: https://github.com/tilianb/hidemyemail/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/tilianb/hidemyemail/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/tilianb/hidemyemail/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/tilianb/hidemyemail/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/tilianb/hidemyemail/compare/v1.3.0...v1.4.0

@@ -107,10 +107,10 @@ SMTP port 25, keeps the app handoff private, and uses authenticated,
 certificate-verified STARTTLS between them. The gateway owns a separate
 encrypted queue and rejects mail for domains outside `GATEWAY_DOMAINS`.
 
-**Build from source until a published release includes the gateway entrypoint.**
+**The published image includes the gateway from v1.5.0.**
 Follow the [reference gateway setup](../docs/MAIL_PROVIDERS.md#reference-gateway-compose-stack)
 for environment values, dedicated credentials, certificate creation and
-permissions, source-build commands, DNS, and queue monitoring. Do not combine
+permissions, DNS, and queue monitoring. Do not combine
 the gateway and built-in mail overlays. This reference has no public STARTTLS,
 DSN/bounce generation, or public per-alias RCPT lookup; the guide explains those
 limits and operator-managed MTA integration.
