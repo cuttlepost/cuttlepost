@@ -179,7 +179,7 @@ Bug reports, setup stories and pull requests are welcome; see
 in [SECURITY.md](SECURITY.md).
 
 Much of this code was written with AI coding tools, under one person's direction.
-The rules those tools follow are in [AGENTS.md](AGENTS.md), and every behaviour
+The rules those tools follow start at [AGENTS.md](AGENTS.md), and every behaviour
 change needs a test.
 
 ## License

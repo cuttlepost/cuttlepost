@@ -4,14 +4,14 @@ import { createMimeMessage, Mailbox } from "mimetext";
 import type { AppEnv } from "../app";
 import type { DestinationDto } from "../../contracts/api";
 import { createDestinationSchema, setPgpKeySchema } from "../../contracts/requests";
-import { getMailOutbound, type MailOutbound } from "../../lib/mail";
+import { getMailOutbound, type MailOutbound } from "../../lib/mail/mail";
 import { toBase64, toBase64Mime } from "../../lib/bytes";
 import { encryptDestination, decryptDestination } from "../../lib/crypto";
-import { isDeploymentAddress, parseDestinationEmail, recipientHashes } from "../../lib/email-address";
-import { openPgpKey, PgpKeyError, readPublicKey, sealPgpKey, type StoredPgpKey } from "../../lib/pgp";
+import { isDeploymentAddress, parseDestinationEmail, recipientHashes } from "../../lib/mail/email-address";
+import { openPgpKey, PgpKeyError, readPublicKey, sealPgpKey, type StoredPgpKey } from "../../lib/mail/pgp";
 import { getMainGlobalDomain, getNumericSetting } from "../../lib/settings";
 import { freshAuthRequired, hasFreshAuth } from "../auth-helpers";
-import { canonicalUrl } from "../../lib/webauthn";
+import { canonicalUrl } from "../../lib/auth/webauthn";
 import { claimCounters, getUserCap, isRecipientSuppressed, releaseCounters, type CounterHold } from "../../db/abuse";
 
 function escapeHtml(s: string): string {

@@ -3,7 +3,7 @@ import { createMimeMessage, Mailbox } from "mimetext";
 import { toBase64 } from "../lib/bytes";
 import { buildToolbarLinks, buildToolbarHtml, buildToolbarText } from "./toolbar";
 import { buildInlineWarningHtml, buildInlineWarningText } from "./warning";
-import { buildForwardedFromDisplay, sanitizeDisplay } from "../lib/from-format";
+import { buildForwardedFromDisplay, sanitizeDisplay } from "../lib/mail/from-format";
 import { getSetting, getBoolSetting } from "../lib/settings";
 
 const SAMPLE_BODIES = [

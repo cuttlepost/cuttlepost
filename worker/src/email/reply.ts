@@ -1,14 +1,14 @@
 import type { Env, ParsedReverse, ReplyAuth } from "../types";
 import * as q from "../db/queries";
-import { extractEmailAddress } from "../lib/address";
+import { extractEmailAddress } from "../lib/mail/address";
 import { streamToBytes } from "../lib/bytes";
-import { getMailOutbound } from "../lib/mail";
-import { MailTransientError } from "../lib/mail-errors";
-import { parseMime, setHeader, getHeader, serializeMime } from "../lib/mime";
-import { privateReplyHeaders } from "../lib/reply-headers";
+import { getMailOutbound } from "../lib/mail/mail";
+import { MailTransientError } from "../lib/mail/mail-errors";
+import { parseMime, setHeader, getHeader, serializeMime } from "../lib/mail/mime";
+import { privateReplyHeaders } from "../lib/mail/reply-headers";
 import { getNumericSetting } from "../lib/settings";
-import { errorDetail } from "../lib/error-detail";
-import { pushReply } from "../lib/push";
+import { errorDetail } from "../lib/mail/error-detail";
+import { pushReply } from "../lib/push/push";
 import type { DeliveryContext } from "./router";
 
 export async function handleReply(

@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { handleReply } from "../src/email/reply";
 import * as q from "../src/db/queries";
 import { utf8 } from "../src/lib/bytes";
-import { getHeader, parseMime } from "../src/lib/mime";
+import { getHeader, parseMime } from "../src/lib/mail/mime";
 import { resetDb } from "./helpers";
 
 const DB = () => env.DB as D1Database;

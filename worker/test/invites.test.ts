@@ -1,9 +1,9 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { createApp } from "../src/api/app";
-import { hashPassword, signFreshAuth, signSession } from "../src/lib/auth";
+import { hashPassword, signFreshAuth, signSession } from "../src/lib/auth/auth";
 import { hardDeleteUser, pruneExpiredInvites, purgeDeletedAccounts } from "../src/lib/purge";
-import { createUser } from "../src/lib/invites";
+import { createUser } from "../src/lib/auth/invites";
 
 const DAY = 24 * 3_600_000;
 const db = () => env.DB as D1Database;

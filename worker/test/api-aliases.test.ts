@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { createApp } from "../src/api/app";
-import { signSession } from "../src/lib/auth";
+import { signSession } from "../src/lib/auth/auth";
 import { resetDb } from "./helpers";
 
 let testEnv: any; let cookie: string;

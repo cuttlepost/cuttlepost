@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { Env } from "../../types";
-import { authenticateApiKey } from "../../lib/api-keys";
+import { authenticateApiKey } from "../../lib/auth/api-keys";
 import { getMainGlobalDomain } from "../../lib/settings";
 import { isOperatorLocalPart, isValidLocalPart, randomLocalPart, escapeLike } from "../../lib/alias-format";
 import { decryptDestination } from "../../lib/crypto";

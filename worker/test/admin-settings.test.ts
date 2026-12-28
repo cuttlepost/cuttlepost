@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { createApp } from "../src/api/app";
-import { signFreshAuth, signSession } from "../src/lib/auth";
+import { signFreshAuth, signSession } from "../src/lib/auth/auth";
 import { resetDb } from "./helpers";
 import { getEnvWithOverride, getMailDnsTargets, mxRecordMatches, spfRecordHasMechanism, spfRecordIncludes } from "../src/lib/settings";
 import {

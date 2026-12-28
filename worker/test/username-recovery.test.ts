@@ -1,8 +1,8 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { createApp } from "../src/api/app";
-import { recoveryDigest } from "../src/lib/recovery-auth";
-import { hashPassword } from "../src/lib/auth";
+import { recoveryDigest } from "../src/lib/auth/recovery-auth";
+import { hashPassword } from "../src/lib/auth/auth";
 
 let testEnv: any;
 beforeAll(async () => {

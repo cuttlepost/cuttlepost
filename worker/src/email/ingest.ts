@@ -1,6 +1,6 @@
 import type { Env, ReplyAuth } from "../types";
 import * as q from "../db/queries";
-import { isRefusedForNow, MailTransientError } from "../lib/mail-errors";
+import { isRefusedForNow, MailTransientError } from "../lib/mail/mail-errors";
 import { routeEmail, type DeliveryContext } from "./router";
 
 /** Route a message whose delivery claim the caller holds, then settle the claim. Throws to ask for a retry. */

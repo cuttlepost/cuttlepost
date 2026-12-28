@@ -1,6 +1,6 @@
 // Shared admin-passphrase derivation for the bootstrap scripts
 // (hash-password.mjs, setup.mjs). Must stay in lockstep with the Worker's
-// verifier in worker/src/lib/auth.ts (PBKDF2-SHA256, 100k iterations,
+// verifier in worker/src/lib/auth/auth.ts (PBKDF2-SHA256, 100k iterations,
 // 16-byte salt, 256-bit output, hex encoding).
 
 const toHex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");

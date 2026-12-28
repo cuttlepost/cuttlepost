@@ -1,11 +1,11 @@
 import { env } from "cloudflare:test";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { createApp } from "../src/api/app";
-import { signFreshAuth, signSession, verifyFreshAuth, verifySession, derivePassphraseHash } from "../src/lib/auth";
+import { signFreshAuth, signSession, verifyFreshAuth, verifySession, derivePassphraseHash } from "../src/lib/auth/auth";
 import { encryptDestination } from "../src/lib/crypto";
-import { generatePassphrase } from "../src/lib/passphrase";
-import { base32Encode, hashBackupCode } from "../src/lib/totp";
-import { recoveryDigest } from "../src/lib/recovery-auth";
+import { generatePassphrase } from "../src/lib/auth/passphrase";
+import { base32Encode, hashBackupCode } from "../src/lib/auth/totp";
+import { recoveryDigest } from "../src/lib/auth/recovery-auth";
 
 let testEnv: any;
 

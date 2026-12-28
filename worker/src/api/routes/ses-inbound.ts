@@ -1,10 +1,10 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../app";
 import { processClaimedDelivery } from "../../email/ingest";
-import { fetchS3Object } from "../../lib/s3";
+import { fetchS3Object } from "../../lib/aws/s3";
 import { getEnvWithOverride } from "../../lib/settings";
 import { getNumericSetting } from "../../lib/settings";
-import { readSnsJson, verifySnsMessage } from "../../lib/sns";
+import { readSnsJson, verifySnsMessage } from "../../lib/aws/sns";
 import { BodyTooLargeError } from "../../lib/bytes";
 import * as q from "../../db/queries";
 

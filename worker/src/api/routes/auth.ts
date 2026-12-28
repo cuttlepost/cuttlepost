@@ -1,14 +1,14 @@
 import { Hono } from "hono";
 import { setCookie, deleteCookie, getCookie } from "hono/cookie";
 import type { AppEnv } from "../app";
-import { verifyPassword, signFreshAuth, verifyFreshAuth, signSession, verifySession, derivePassphraseHash, createPassphraseVerifier, verifyPassphraseVerifier, signMfaChallenge, verifyMfaChallenge, signPasskeyAuthChallenge, verifyPasskeyAuthChallenge, signPasskeyMfaChallenge, verifyPasskeyMfaChallenge, passkeyArtifactExpiresAt, sha256Base64url, timingSafeEqual } from "../../lib/auth";
+import { verifyPassword, signFreshAuth, verifyFreshAuth, signSession, verifySession, derivePassphraseHash, createPassphraseVerifier, verifyPassphraseVerifier, signMfaChallenge, verifyMfaChallenge, signPasskeyAuthChallenge, verifyPasskeyAuthChallenge, signPasskeyMfaChallenge, verifyPasskeyMfaChallenge, passkeyArtifactExpiresAt, sha256Base64url, timingSafeEqual } from "../../lib/auth/auth";
 import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { getMainGlobalDomain } from "../../lib/settings";
-import { consumeAuthArtifact, finalizeMfaBackupCode, finalizeMfaTotp, finalizePasskeyAssertion, markFailedAttempt, rateLimitFailures, RegistrationLimitError, withRegistrationSlot } from "../../lib/auth-security";
+import { consumeAuthArtifact, finalizeMfaBackupCode, finalizeMfaTotp, finalizePasskeyAssertion, markFailedAttempt, rateLimitFailures, RegistrationLimitError, withRegistrationSlot } from "../../lib/auth/auth-security";
 import { clearAuthenticatedCookies, randomSixDigitCode, setAuthenticatedCookies, wantsToken } from "../auth-route-helpers";
-import { createUser, isInviteRedeemable } from "../../lib/invites";
-import { recoveryDigest } from "../../lib/recovery-auth";
-import { getRpFromOrigin } from "../../lib/webauthn";
+import { createUser, isInviteRedeemable } from "../../lib/auth/invites";
+import { recoveryDigest } from "../../lib/auth/recovery-auth";
+import { getRpFromOrigin } from "../../lib/auth/webauthn";
 
 const SESSION_TTL = 60 * 60 * 24 * 7; // 7 days
 const FRESH_AUTH_TTL = 60 * 10; // 10 minutes
@@ -182,7 +182,7 @@ export function authRoutes() {
       // Generate self-service recovery codes up front so a brand-new account
       // is recoverable from the very first session. Plaintext is returned once
       // here for the client to surface ("save these"); only hashes are stored.
-      const { generateRecoveryCodes } = await import("../../lib/recovery");
+      const { generateRecoveryCodes } = await import("../../lib/auth/recovery");
       const { plain, hashed } = await generateRecoveryCodes();
 
       const userId = await withRegistrationSlot(c, () => createUser(c.env.DB, {
@@ -219,7 +219,7 @@ export function authRoutes() {
     for (const token of tokens) {
       const principal = await verifySession(c.env.SESSION_SECRET, token);
       if (principal) {
-        const { revokeSession } = await import("../../lib/session-revocation");
+        const { revokeSession } = await import("../../lib/auth/session-revocation");
         await revokeSession(c.env.DB, token, principal.expiresAt);
       }
     }
@@ -250,7 +250,7 @@ export function authRoutes() {
     if (mfa.auth_version !== principal.authVersion) return c.json({ error: "Challenge expired" }, 401);
 
     const { decryptDestination } = await import("../../lib/crypto");
-    const { verifyTOTP, verifyBackupCode } = await import("../../lib/totp");
+    const { verifyTOTP, verifyBackupCode } = await import("../../lib/auth/totp");
 
     const secret = await decryptDestination(mfa.totp_secret, c.env.DESTINATION_ENCRYPTION_KEY);
 
@@ -319,7 +319,7 @@ export function authRoutes() {
 
   r.post("/passkey/challenge", async (c) => {
     const { generateAuthenticationOptions } = await import("@simplewebauthn/server");
-    const { getRpFromOrigin } = await import("../../lib/webauthn");
+    const { getRpFromOrigin } = await import("../../lib/auth/webauthn");
     const body: { mfa?: true; mfa_token?: string } = await c.req.json<{ mfa?: true; mfa_token?: string }>().catch(() => ({}));
     const mfaMode = body.mfa === true;
 
@@ -412,7 +412,7 @@ export function authRoutes() {
     }
 
     const { verifyAuthenticationResponse } = await import("@simplewebauthn/server");
-    const { fromBase64url, getRpFromOrigin, getRegistrationOrigins } = await import("../../lib/webauthn");
+    const { fromBase64url, getRpFromOrigin, getRegistrationOrigins } = await import("../../lib/auth/webauthn");
     let rpID: string;
     let expectedOrigin: string | string[];
     try {
@@ -491,8 +491,8 @@ export function authRoutes() {
     if (!dest) return c.json({ error: "User has no default destination email" }, 400);
 
     const { decryptDestination } = await import("../../lib/crypto");
-    const { getMailOutbound } = await import("../../lib/mail");
-    const { buildMfaEmail } = await import("../../lib/emails");
+    const { getMailOutbound } = await import("../../lib/mail/mail");
+    const { buildMfaEmail } = await import("../../lib/mail/emails");
 
     const email = await decryptDestination(dest.email, c.env.DESTINATION_ENCRYPTION_KEY);
     const mail = await getMailOutbound(c.env);
@@ -541,7 +541,7 @@ export function authRoutes() {
       return c.json({ error: "Invalid token or code" }, 400);
     }
 
-    const { generatePassphrase } = await import("../../lib/passphrase");
+    const { generatePassphrase } = await import("../../lib/auth/passphrase");
     const newPassphrase = generatePassphrase();
     const hash = await derivePassphraseHash(newPassphrase, c.env.AUTH_PASSWORD_SALT);
     const verifier = await createPassphraseVerifier(newPassphrase);
@@ -592,7 +592,7 @@ export function authRoutes() {
       return c.json({ error: "Invalid username or recovery code" }, 400);
     }
 
-    const { verifyBackupCode } = await import("../../lib/totp");
+    const { verifyBackupCode } = await import("../../lib/auth/totp");
     let hashed: string[];
     try {
       hashed = JSON.parse(user.recovery_codes);
@@ -608,7 +608,7 @@ export function authRoutes() {
       return c.json({ error: "Invalid username or recovery code" }, 400);
     }
 
-    const { generatePassphrase } = await import("../../lib/passphrase");
+    const { generatePassphrase } = await import("../../lib/auth/passphrase");
     const newPassphrase = generatePassphrase();
     const newHash = await derivePassphraseHash(newPassphrase, c.env.AUTH_PASSWORD_SALT);
     const verifier = await createPassphraseVerifier(newPassphrase);

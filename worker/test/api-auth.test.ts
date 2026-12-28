@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { beforeAll, expect, test } from "vitest";
 import { createApp } from "../src/api/app";
-import { hashPassword, sha256Base64url, signMfaChallenge, signPasskeyAuthChallenge, signPasskeyMfaChallenge, verifyMfaChallenge, verifyPasskeyMfaChallenge } from "../src/lib/auth";
+import { hashPassword, sha256Base64url, signMfaChallenge, signPasskeyAuthChallenge, signPasskeyMfaChallenge, verifyMfaChallenge, verifyPasskeyMfaChallenge } from "../src/lib/auth/auth";
 import { SETTING_DEFAULTS } from "../src/config";
 
 let testEnv: any;
@@ -76,7 +76,7 @@ test("auth mutations reject form-compatible content types", async () => {
 test("logout revokes a copied cookie session and enforces browser origin", async () => {
   const app = createApp();
   const requestEnv = { ...testEnv, APP_ORIGIN: "https://app.hidemyemail.dev" };
-  const token = await (await import("../src/lib/auth")).signSession("sek", 1, 3600);
+  const token = await (await import("../src/lib/auth/auth")).signSession("sek", 1, 3600);
   const cookie = `__Host-session=${token}`;
 
   const crossOrigin = await app.request("/api/logout", {
@@ -99,7 +99,7 @@ test("logout revokes a copied cookie session and enforces browser origin", async
 
 test("originless native logout revokes its bearer token", async () => {
   const app = createApp();
-  const token = await (await import("../src/lib/auth")).signSession("sek", 1, 3600);
+  const token = await (await import("../src/lib/auth/auth")).signSession("sek", 1, 3600);
   const headers = { Authorization: `Bearer ${token}` };
   const logout = await app.request("/api/logout", {
     method: "POST",
@@ -112,8 +112,8 @@ test("originless native logout revokes its bearer token", async () => {
 
 test("logout revokes both cookie and bearer sessions when both are presented", async () => {
   const app = createApp();
-  const cookieToken = await (await import("../src/lib/auth")).signSession("sek", 1, 3600);
-  const bearerToken = await (await import("../src/lib/auth")).signSession("sek", 1, 3600);
+  const cookieToken = await (await import("../src/lib/auth/auth")).signSession("sek", 1, 3600);
+  const bearerToken = await (await import("../src/lib/auth/auth")).signSession("sek", 1, 3600);
   const logout = await app.request("/api/logout", {
     method: "POST",
     headers: {

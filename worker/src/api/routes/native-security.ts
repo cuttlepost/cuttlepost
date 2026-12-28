@@ -2,11 +2,11 @@ import { Hono, type Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import type { AppEnv } from "../app";
 import { freshAuthRequired, hasFreshAuth, isAuthenticatedNative } from "../auth-helpers";
-import { finalizePasskeyAssertion, markFailedAttempt, rateLimitFailures } from "../../lib/auth-security";
-import { derivePassphraseHash, timingSafeEqual, verifyPassphraseVerifier, verifyPassword, signSecurityHandoff, signReauthPasskeyChallenge, verifyReauthPasskeyChallenge, type ReauthChannel } from "../../lib/auth";
+import { finalizePasskeyAssertion, markFailedAttempt, rateLimitFailures } from "../../lib/auth/auth-security";
+import { derivePassphraseHash, timingSafeEqual, verifyPassphraseVerifier, verifyPassword, signSecurityHandoff, signReauthPasskeyChallenge, verifyReauthPasskeyChallenge, type ReauthChannel } from "../../lib/auth/auth";
 import { decryptDestination } from "../../lib/crypto";
-import { verifyBackupCode, verifyTOTP } from "../../lib/totp";
-import { fromBase64url, getRegistrationOrigins, getRpFromOrigin } from "../../lib/webauthn";
+import { verifyBackupCode, verifyTOTP } from "../../lib/auth/totp";
+import { fromBase64url, getRegistrationOrigins, getRpFromOrigin } from "../../lib/auth/webauthn";
 import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { issueFreshAuth } from "../auth-route-helpers";
 

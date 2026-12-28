@@ -1,6 +1,6 @@
 import type { ReplyAuth } from "../types";
-import { extractUnambiguousAddress } from "../lib/address";
-import { parseMime } from "../lib/mime";
+import { extractUnambiguousAddress } from "../lib/mail/address";
+import { parseMime } from "../lib/mail/mime";
 
 const AUTHSERV_ID = "mx.cloudflare.net";
 

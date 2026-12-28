@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { beforeAll, expect, test } from "vitest";
 import { createApp } from "../src/api/app";
-import { signSession } from "../src/lib/auth";
+import { signSession } from "../src/lib/auth/auth";
 
 let cookie: string;
 beforeAll(async () => { cookie = `__Host-session=${await signSession("contracts", 1, 3600)}`; });

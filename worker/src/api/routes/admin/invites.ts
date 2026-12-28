@@ -1,8 +1,8 @@
 import type { Hono } from "hono";
 import type { AppEnv } from "../../app";
-import { sha256Hex } from "../../../lib/api-keys";
-import { DEFAULT_INVITE_LIFETIME_DAYS, INVITE_LIFETIME_DAYS, MAX_INVITE_NOTE_LENGTH, generateInviteCode } from "../../../lib/invites";
-import { getRpFromOrigin } from "../../../lib/webauthn";
+import { sha256Hex } from "../../../lib/auth/api-keys";
+import { DEFAULT_INVITE_LIFETIME_DAYS, INVITE_LIFETIME_DAYS, MAX_INVITE_NOTE_LENGTH, generateInviteCode } from "../../../lib/auth/invites";
+import { getRpFromOrigin } from "../../../lib/auth/webauthn";
 import { freshAuthRequired, hasFreshAuth } from "../../auth-helpers";
 
 interface InviteRow {

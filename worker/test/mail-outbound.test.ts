@@ -1,12 +1,12 @@
 import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createApp } from "../src/api/app";
-import { signFreshAuth, signSession } from "../src/lib/auth";
+import { signFreshAuth, signSession } from "../src/lib/auth/auth";
 import { fromBase64, toBase64, utf8 } from "../src/lib/bytes";
-import { classifySendError, prepareRawMessage, sendViaCloudflare } from "../src/lib/cloudflare-mail";
-import { getMailOutbound } from "../src/lib/mail";
-import { MailPermanentError, MailTransientError } from "../src/lib/mail-errors";
-import { SesPermanentError, SesTransientError } from "../src/lib/ses";
+import { classifySendError, prepareRawMessage, sendViaCloudflare } from "../src/lib/mail/cloudflare-mail";
+import { getMailOutbound } from "../src/lib/mail/mail";
+import { MailPermanentError, MailTransientError } from "../src/lib/mail/mail-errors";
+import { SesPermanentError, SesTransientError } from "../src/lib/aws/ses";
 import * as q from "../src/db/queries";
 import { fakeEmailBinding, resetDb, useMailProvider } from "./helpers";
 
@@ -231,7 +231,7 @@ describe("domain DNS check", () => {
 test("no module bypasses the outbound abstraction", async () => {
   const sources = (import.meta as any).glob("../src/**/*.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
   const offenders = Object.entries(sources)
-    .filter(([path]) => !/\/lib\/(mail|ses)\.ts$/.test(path))
+    .filter(([path]) => !/\/lib\/(mail\/mail|aws\/ses)\.ts$/.test(path))
     .filter(([, source]) => /\bsendRaw\b|__sesSend|\.EMAIL\.send|\bSMTP_TRANSPORT[!?]*\.fetch/.test(source))
     .map(([path]) => path);
   expect(Object.keys(sources).length).toBeGreaterThan(20);

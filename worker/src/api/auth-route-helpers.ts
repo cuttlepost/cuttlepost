@@ -1,7 +1,7 @@
 import { deleteCookie, setCookie } from "hono/cookie";
 import type { Context } from "hono";
 import type { AppEnv } from "./app";
-import { signFreshAuth, signSession } from "../lib/auth";
+import { signFreshAuth, signSession } from "../lib/auth/auth";
 
 const SESSION_TTL = 60 * 60 * 24 * 7;
 const FRESH_AUTH_TTL = 60 * 10;

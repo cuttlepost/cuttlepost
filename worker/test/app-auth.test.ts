@@ -9,7 +9,7 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { createApp } from "../src/api/app";
-import { hashPassword, sha256Base64url } from "../src/lib/auth";
+import { hashPassword, sha256Base64url } from "../src/lib/auth/auth";
 
 let testEnv: any;
 beforeAll(async () => {

@@ -4,19 +4,19 @@ import PostalMime, { decodeWords, type Address } from "postal-mime";
 import { createMimeMessage, Mailbox } from "mimetext";
 import { evaluateSenderRules } from "../lib/blocks";
 import { streamToBytes, toBase64 } from "../lib/bytes";
-import { getMailOutbound } from "../lib/mail";
-import { MailTransientError } from "../lib/mail-errors";
-import { HEADER_NAME, parseMime, setHeader, removeHeaders, getHeader, serializeMime, type Mime } from "../lib/mime";
-import { reverseAddress } from "../lib/reverse";
+import { getMailOutbound } from "../lib/mail/mail";
+import { MailTransientError } from "../lib/mail/mail-errors";
+import { HEADER_NAME, parseMime, setHeader, removeHeaders, getHeader, serializeMime, type Mime } from "../lib/mail/mime";
+import { reverseAddress } from "../lib/mail/reverse";
 import { getNumericSetting, getBoolSetting, getSetting, getMainGlobalDomain } from "../lib/settings";
-import { extractUnambiguousAddress } from "../lib/address";
+import { extractUnambiguousAddress } from "../lib/mail/address";
 import { decryptDestination, hashDestination } from "../lib/crypto";
-import { extractDisplayName, sanitizeDisplay as sanitize, buildForwardedFromDisplay, formatMailbox } from "../lib/from-format";
-import { isUnsafeForwardHeader } from "../lib/forward-headers";
-import { insertAfterBodyTag } from "../lib/html-insert";
-import { errorDetail } from "../lib/error-detail";
-import { encryptMime, isPgpEncrypted, openPgpKey } from "../lib/pgp";
-import { pushBlocked, pushForward } from "../lib/push";
+import { extractDisplayName, sanitizeDisplay as sanitize, buildForwardedFromDisplay, formatMailbox } from "../lib/mail/from-format";
+import { isUnsafeForwardHeader } from "../lib/mail/forward-headers";
+import { insertAfterBodyTag } from "../lib/mail/html-insert";
+import { errorDetail } from "../lib/mail/error-detail";
+import { encryptMime, isPgpEncrypted, openPgpKey } from "../lib/mail/pgp";
+import { pushBlocked, pushForward } from "../lib/push/push";
 import type { DeliveryContext } from "./router";
 
 export async function handleInbound(message: ForwardableEmailMessage, env: Env, auth?: ReplyAuth, delivery?: DeliveryContext): Promise<void> {
@@ -519,7 +519,7 @@ async function checkCooldown(db: D1Database, key: string, cooldownHours: number)
 }
 
 async function sendSystemNotification(db: D1Database, env: Env, to: string, subject: string, heading: string, bodyText: string) {
-  const { buildNotificationEmail } = await import("../lib/emails");
+  const { buildNotificationEmail } = await import("../lib/mail/emails");
   const mainGlobalDomain = await getMainGlobalDomain(db, env) || "example.com";
   const rawBase64 = buildNotificationEmail(to, subject, heading, bodyText, mainGlobalDomain);
   try {
