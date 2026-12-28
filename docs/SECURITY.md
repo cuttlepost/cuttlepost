@@ -67,6 +67,9 @@ What it does not:
 - Notices from the service itself, such as quota warnings, are not encrypted.
 - Replies are not encrypted, because the correspondent's key is unknown.
 
+The Outlook and Apple Mail apps on phones cannot open these messages, so check that
+your mail app supports PGP before you add a key.
+
 Turn off signing and "attach my public key" in your mail client when you reply
 from an alias. A PGP public key and signature identify your real address, and the
 message body is not rewritten.

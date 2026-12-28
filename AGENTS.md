@@ -157,6 +157,12 @@ CI: `.github/workflows/docs.yml` builds and deploys to GitHub Pages on push to
   `worker/src/contracts/api.ts`; Zod request schemas live alongside them in
   `requests.ts`. Browser imports must be type-only, without Worker bindings.
   Native bearer and extension API-key transports remain separate.
+- **Dashboard loading:** data that pages share goes through `useResource`
+  (`queries/resources.ts`), which shows the cached copy and refreshes it. Pages
+  load through `lazyPage`. The sign-in page must not wait for any request.
+- **Database trips:** the Worker can be 300 ms from D1, so batch queries or run them
+  together. `worker/test/api-stats.test.ts` limits the trips of common requests.
+  `placement` in `worker/wrangler.jsonc` must stay near the hosted database.
 - **Dashboard state:** alias query keys include the account ID. Clear caches
   on account reset; do not retry auth errors or mutations automatically.
   Use the shared `security/FreshAuth.tsx` continuation and Radix dialogs;
