@@ -124,6 +124,19 @@ describe.each(["off", "on"])("forwarding with inline actions %s", (pref) => {
     }
   });
 
+  test("headers around a broken line are still read as headers", async () => {
+    for (const lines of [
+      ["From : A <a@x.com>", "no colon here", "Subject : Your order"],
+      ["not a header", "From: A <a@x.com>", "Subject: Your order"],
+    ]) {
+      const [sent] = await forward(`${lines.join("\r\n")}\r\n\r\nhello\r\n`);
+      const headers = headersOf(sent);
+      expect(decodeWords(headers.find((h) => h.name === "Subject")!.value)).toBe("Your order");
+      expect(decodeWords(headers.find((h) => h.name === "From")!.value)).toContain("A (alice at store.com)");
+      expect(atob(sent.rawBase64)).not.toMatch(/no colon here|not a header/);
+    }
+  });
+
   test("a non-ASCII envelope sender is forwarded", async () => {
     expect(await forward("Subject: x\r\n\r\nhello\r\n", "日本@store.example")).toHaveLength(1);
   });
