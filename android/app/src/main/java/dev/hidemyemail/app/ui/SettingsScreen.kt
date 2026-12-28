@@ -70,7 +70,7 @@ fun SettingsScreen(app: AppViewModel, modifier: Modifier = Modifier) {
                 ) {
                     Text("Signed in as", style = Theme.bodyStyle(16.sp), modifier = Modifier.weight(1f))
                     Text(
-                        userName.ifEmpty { "—" },
+                        userName.ifEmpty { "Not set" },
                         style = Theme.bodyStyle(15.sp).copy(color = Theme.textSecondary),
                     )
                 }

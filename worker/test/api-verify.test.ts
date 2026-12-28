@@ -178,7 +178,7 @@ test("POST /api/destinations stores pending destination before sending verificat
   const rawMessage = new TextDecoder().decode(rawBytes);
   expect(rawMessage).not.toContain("—");
   const parsed = await PostalMime.parse(rawBytes);
-  expect(parsed.text).toContain("Verify your email address — HideMyEmail");
+  expect(parsed.text).toContain("Verify your email address for HideMyEmail");
 
   releaseSend();
   delete testEnv.__sesSend;

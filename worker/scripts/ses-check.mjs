@@ -21,7 +21,7 @@ async function get(path) {
 
 const acct = await get("/v2/email/account");
 if (acct.status === 403) {
-  console.error("403 — signature/permission failure. Are these IAM keys (not SMTP creds)? Region correct?");
+  console.error("403: signature/permission failure. Are these IAM keys (not SMTP creds)? Region correct?");
   console.error(JSON.stringify(acct.body));
   process.exit(2);
 }

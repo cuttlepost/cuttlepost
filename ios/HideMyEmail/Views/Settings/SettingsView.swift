@@ -9,7 +9,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section("Account") {
-                    LabeledContent("Signed in as", value: app.userName.isEmpty ? "—" : app.userName)
+                    LabeledContent("Signed in as", value: app.userName.isEmpty ? "Not set" : app.userName)
                     if app.isAdmin {
                         Label("Administrator", systemImage: "crown.fill")
                             .foregroundStyle(Theme.accent)

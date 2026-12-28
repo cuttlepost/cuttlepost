@@ -111,7 +111,7 @@ export function Blocks() {
           <h1 className="page-title">Sender Rules</h1>
         </div>
         <p className="page-subtitle">
-          Allow and block rules — patterns matched against incoming senders before forwarding.
+          Allow and block rules match incoming senders before mail is forwarded.
         </p>
       </div>
 

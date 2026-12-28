@@ -1,7 +1,7 @@
 # Roadmap
 
 Tracked backlog of recommendations from the pre-v1 review (2026-06-10).
-Organised by **recommended priority** — highest-leverage work first. Items are
+Organised by **recommended priority**, most useful work first. Items are
 removed when shipped; see CHANGELOG.md for what already landed.
 
 ## Recently shipped
@@ -28,7 +28,7 @@ removed when shipped; see CHANGELOG.md for what already landed.
 
 ---
 
-## P1 — Now (highest leverage)
+## P1: now
 
 - [ ] Request a listing in Bitwarden's forwarder docs now that the
   addy.io-compatible API surface has shipped (see docs/API.md).
@@ -40,9 +40,9 @@ removed when shipped; see CHANGELOG.md for what already landed.
   can't. Plan: a small first-party relay endpoint (hosted by us) that the
   official apps register against and that self-hosted Workers forward push
   payloads to. Must be:
-  - **Opt-in**, off by default, with a clear disclaimer — surfaced both in the
+  - **Opt-in**, off by default, with a clear disclaimer, shown both in the
     **admin portal** (operator enables relaying for the deployment) and in
-    **user Settings** (each user consents) — that notification metadata
+    **user Settings** (each user consents), that notification metadata
     (e.g. alias address, sender, subject snippet) transits our relay.
   - Authenticated per deployment and rate-limited, carrying the minimum
     metadata needed to render the alert.
@@ -77,7 +77,7 @@ is an experimental option without AWS or Docker. Next, in order:
 - [ ] **(P3) Inbound via other providers' webhooks** (Resend inbound, Mailgun
   routes, Postmark inbound) for operators already standardised on them.
 
-## P2 — Next
+## P2: next
 
 - [ ] **Bring back `Cc` on replies** _(mail)_. Replies from an alias currently
   drop `Cc`, because each one is delivered to a single correspondent. Support it
@@ -99,8 +99,8 @@ is an experimental option without AWS or Docker. Next, in order:
   needs.
 - [ ] **Publish the extension in the Chrome Web Store.**
 
-- [ ] **Account security and recovery health** _(authentication / onboarding)_
-  — a Security checklist showing whether the user has a passkey (ideally more
+- [ ] **Account security and recovery health** _(authentication / onboarding)_.
+  A Security checklist showing whether the user has a passkey (ideally more
   than one), a recovery username, remaining recovery codes, MFA status, and a
   verified default destination. Recommend two independent ways back into the
   account and warn when codes are exhausted, but do not block normal use or
@@ -112,7 +112,7 @@ is an experimental option without AWS or Docker. Next, in order:
     (`CreateEmailIdentity`) to register it and retrieve the verification/DKIM
     DNS records. Needs `ses:CreateEmailIdentity`, `ses:GetEmailIdentity`,
     `ses:DeleteEmailIdentity` on the Worker's IAM user.
-  - **Onboarding UI**: a setup wizard showing the required DNS records — MX to
+  - **Onboarding UI**: a setup wizard showing the required DNS records: MX to
     the SES inbound endpoint, TXT for domain verification, CNAMEs for Easy DKIM.
   - **Verification job**: a "Verify" button (or scheduled cron) that checks SES
     identity status and sets `domains.active = 1`.
@@ -125,7 +125,7 @@ is an experimental option without AWS or Docker. Next, in order:
   - iOS: Share extension.
   - Android: share-target activity.
 
-## P3 — Later / opportunistic
+## P3: later
 
 - [ ] **Optional federated login, when the deployment model warrants it**
   _(authentication / advanced self-hosting or hosted growth)_. **Assessment:
@@ -144,13 +144,13 @@ is an experimental option without AWS or Docker. Next, in order:
     needs lower signup friction; each self-hoster otherwise has to register and
     maintain provider credentials, while users reveal to that provider that
     they use HideMyEmail. If demand justifies it, evaluate in this order:
-    1. **Sign in with Apple** — best privacy and native-iOS fit, but requires an
+    1. **Sign in with Apple:** best privacy and native-iOS fit, but requires an
        Apple developer setup and specialised client-secret/key handling.
-    2. **Google** — broadest consumer reach and straightforward OIDC, but the
+    2. **Google:** broadest consumer reach and straightforward OIDC, but the
        weakest privacy fit; offer it as a choice, never the only login route.
-    3. **Microsoft** — useful if hosted or organization users request it; OIDC
+    3. **Microsoft:** useful if hosted or organization users request it; OIDC
        is standard, but tenant policy needs careful configuration.
-    4. **GitHub** — relevant mainly to the developer audience and uses a
+    4. **GitHub:** relevant mainly to the developer audience and uses a
        provider-specific OAuth identity flow rather than standard OIDC; defer
        unless usage data shows it would materially improve adoption.
     Do not add all providers speculatively. Ship one only after measuring signup
@@ -188,7 +188,7 @@ is an experimental option without AWS or Docker. Next, in order:
 - [ ] **Compose-as-alias** from the dashboard with explicit per-send
   confirmation _(product)_. The first-contact gate correctly blocks SMTP-level
   originate; a UI path keeps the anti-spam posture.
-- [ ] **Import from SimpleLogin / addy.io CSV** — migration path for switchers
+- [ ] **Import from SimpleLogin / addy.io CSV:** migration path for switchers
   _(product)_.
 - [ ] **Fewer required variables / Docker easy-mode** _(self-hosting)_. Derive
   more values from fewer (extend the pattern where `APNS_TEAM_ID` /

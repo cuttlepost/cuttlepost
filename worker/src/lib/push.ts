@@ -160,7 +160,7 @@ function subjectTail(subject?: string | null): string {
   const s = (subject ?? "").trim();
   if (!s) return "";
   const clipped = s.length > 80 ? `${s.slice(0, 77)}…` : s;
-  return ` — “${clipped}”`;
+  return `: “${clipped}”`;
 }
 
 // --- Event-shaped helpers (keep notification copy in one place) ---

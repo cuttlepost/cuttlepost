@@ -34,7 +34,7 @@ struct NotificationsSection: View {
             Text("Notifications are turned off for HideMyEmail in iOS Settings. Enable them in Settings ▸ Notifications to receive alerts.")
                 .foregroundStyle(Theme.red)
         } else {
-            Text("Get alerted about things your inbox never shows you — mail that was blocked and destinations paused after bounces or complaints. Forwards and reply receipts are off by default.")
+            Text("Get alerted about things your inbox never shows you: mail that was blocked and destinations paused after bounces or complaints. Forwards and reply receipts are off by default.")
         }
     }
 
