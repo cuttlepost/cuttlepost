@@ -243,6 +243,8 @@ async function takeShots(browser) {
     });
     const page = await context.newPage();
     await page.goto(ORIGIN);
+    // A browser that has never signed in opens on "Create account".
+    await page.click("#auth-tab-signin");
     await page.fill("#login-pw", PASSPHRASE);
     await page.press("#login-pw", "Enter");
     await page.waitForSelector("#login-pw", { state: "detached" });
