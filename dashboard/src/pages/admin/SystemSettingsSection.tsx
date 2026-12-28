@@ -22,6 +22,9 @@ const TEST_EMAIL_TYPES = [
   { value: "notification", label: "System notification" }, { value: "demo_forward", label: "Demo forward (with toolbar)" },
   { value: "demo_oq", label: "Demo forward (over-quota)" },
 ];
+// Saving a blank here removes the override, so the environment value applies
+// again. A stored blank would switch it off instead.
+const ENV_WHEN_BLANK = new Set(["ses_region", "ses_access_key_id", "ses_secret_access_key", "s3_inbound_bucket", "sns_inbound_topic_arn", "sns_allowed_topic_arn"]);
 function sanitizeSignedInteger(value: string) { return value.replace(/[^0-9-]/g, "").replace(/(?!^)-/g, ""); }
 function valuesOf(settings: SettingsData) { return Object.fromEntries(Object.entries(settings).map(([key, setting]) => [key, setting.value])); }
 
@@ -78,8 +81,8 @@ export function SystemSettingsSection({ initialSettings, globalDomains, onSaved 
   async function saveSettings() {
     setSavingSettings(true);
     try {
-      const changed: Record<string, string> = {};
-      for (const [key, value] of Object.entries(editedSettings)) if (settingsData[key]?.value !== value) changed[key] = value;
+      const changed: Record<string, string | null> = {};
+      for (const [key, value] of Object.entries(editedSettings)) if (settingsData[key]?.value !== value) changed[key] = value === "" && ENV_WHEN_BLANK.has(key) ? null : value;
       if (!Object.keys(changed).length) { toast("No changes to save", "success"); return; }
       const result = await freshGuard(() => api.adminUpdateSettings(changed), saveSettings);
       if (!result.ok) return;
