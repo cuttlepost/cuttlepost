@@ -14,7 +14,7 @@ export function useAliases(accountId: number | null, search: string) {
   });
 }
 
-function useAliasMutation<TVariables>(accountId: number | null, mutationFn: (variables: TVariables) => Promise<unknown>) {
+function useAliasMutation<TVariables, TData>(accountId: number | null, mutationFn: (variables: TVariables) => Promise<TData>) {
   const client = useQueryClient();
   return useMutation({
     mutationFn,
