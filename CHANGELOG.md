@@ -6,69 +6,105 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+This release prepares HideMyEmail for more than one person per server: a guided
+first run, invite links, limits for public sign-up, and a much shorter setup. It
+also lets the Docker version receive and send mail without AWS.
+
 ### Added
 
-- Added optional built-in Docker SMTP receiving on port 25 with an encrypted
-  retry queue, SPF/DKIM/DMARC checks, Rspamd and ClamAV scanning.
-- Added optional direct-to-MX Docker sending with generated encrypted DKIM
-  keys, MTA-STS enforcement, DNS target protections, and queued retries.
-- Added independent SES/custom-SMTP outbound selection and protected
-  receive-only SMTP ingress for Docker deployments, configurable through both
-  environment variables and encrypted admin settings.
-- Added documented SMTP recipes for Resend, Mailchimp Transactional, SendGrid,
-  Mailgun, and arbitrary standards-compliant relays.
-- Added a mail-provider setup guide covering built-in reception, external
-  gateway TLS/authentication and verdict metadata, direct delivery, and cutover
-  checks; updated setup, security, and troubleshooting documentation.
-- Added a named-image reference gateway Compose overlay with a standalone
-  receive-only gateway, separate encrypted retry queue, Rspamd/ClamAV scanning,
-  and authenticated, certificate-verified private SMTP handoff. Documented
-  certificate setup, image availability, domain allowlists, and gateway limits.
+- **Guided first run.** New accounts get a short checklist: add an inbox,
+  confirm it, create an alias, try it. Sign-up lets you copy or download your
+  passphrase and recovery codes, and offers to add a passkey.
+- **Invites.** An admin can create one-use links that last 1, 7 or 30 days.
+  They work while public registration is off.
+- **Limits for public servers:** daily sign-ups, destinations per account,
+  verification emails, and hourly mail per user. Admins can see each user's mail
+  activity and stop one user's mail. Terms, privacy and support links can be set.
+- **Docker without AWS.** Docker can receive Internet mail on port 25 with an
+  encrypted retry queue, SPF, DKIM and DMARC checks, and Rspamd and ClamAV
+  scanning. It can send through any SMTP provider, or directly to the recipient's
+  mail server with generated DKIM keys and MTA-STS. Receiving and sending are
+  chosen separately, in the environment or in Admin.
+- **Mail provider guide** with recipes for Resend, Mailchimp Transactional,
+  SendGrid and Mailgun, plus a reference mail gateway for Compose. See
+  `docs/MAIL_PROVIDERS.md`.
+- **Setup doctor.** Admins can check the mail setup from the dashboard. It names
+  what is missing and how to fix it.
+- **Simpler AWS setup.** A CloudFormation template creates the AWS resources, and
+  `npm run setup -- --stack` reads its outputs.
+- **Cloudflare Email (experimental).** Run without AWS by receiving mail through
+  Cloudflare Email Routing and sending through Cloudflare Email Service. It has
+  not been tested with real mail yet. See `docs/CLOUDFLARE_EMAIL.md`.
+- One-click aliases, and search by label.
+- A website landing page, a contributing guide, issue forms, and private
+  vulnerability reporting.
 
 ### Changed
 
-- Grouped admin settings with section navigation, a sticky save/discard bar,
-  searchable users, and retry actions for failed admin or alias-option loads.
-- Show the Docker listener size limit in MB, with fractional values, and
-  explain the public mail gateway's role in SMTP receiving.
-- Added provider-specific MX and SPF DNS targets with SES-compatible defaults;
-  domain setup now displays and checks the configured targets.
-- Consolidated dashboard fresh-auth prompts and added accessible keyboard/focus
-  handling to shared dialogs while keeping the existing appearance.
-- Separated system-settings and forwarding-preference editors and added
-  account-scoped alias query caching with no automatic mutation retries.
-- Centralized settings metadata and shared API contracts; validate settings,
-  alias, and destination JSON payloads before running business logic.
-- Replaced custom SNS certificate parsing and push-provider JWT assembly with
-  native crypto and `jose`, retaining existing authentication formats.
+- The dashboard opens on Aliases and uses plainer wording. Account recovery has
+  labelled fields and says what to do without a username.
+- Admin settings are grouped, with section links and a save bar that stays in
+  view. Users can be searched, and failed loads can be retried.
+- Domain setup shows and checks the MX and SPF records of the mail provider you
+  chose.
+- Turning off a user's login now also stops their mail.
+- An address that bounced permanently or reported mail as spam can only be
+  cleared by an admin, even after it is removed and added again.
+- Names such as `admin`, `postmaster` and `support` are reserved for the
+  operator on shared domains. Existing aliases keep working.
+- A reply is only relayed to someone whose earlier mail to the alias passed SPF
+  or DMARC. Existing contacts are kept.
+- Replies no longer carry `Cc`. They always went to one person only.
+- The comparison with other services is corrected, and the README's Deploy
+  button is gone because it could not finish the setup.
 
 ### Fixed
 
-- Apply the 25 MiB SMTP ingress default when its size setting is empty and
-  return temporary SMTP errors when recipient lookup fails.
-- Keep unconfigured mail transports retryable instead of acknowledging mail
-  that was not delivered; reject custom SMTP selection outside Docker.
-- Preserve saved settings when discarding a draft, prevent testing unsaved
-  mail configuration, and keep alias quota counts independent of search.
-- Keep mail settings and admin dropdowns readable on narrow screens, with
-  visible SMTP field labels and wrapping credential-name forms.
-- Allow SMTP-only Docker startup without SES credentials and route private
-  SMTP configuration requests to the Worker rather than static assets.
+- Mail addressed to several aliases at once now reaches each of them.
+- Names and subjects with accents or non-Latin letters survive forwarding.
+- Malformed mail is logged once instead of being retried for days, and mail that
+  comes back to the same alias is stopped.
+- Mail that can't be sent because no provider is set up is retried instead of
+  being marked as delivered.
+- The manual AWS guide rejected mail over 150 KB and missed subdomains. The
+  doctor detects both on existing installs.
+- One-click unsubscribe links use `APP_ORIGIN`.
+- Sending masked settings back no longer overwrites the SES secret.
+- Copying works over plain HTTP, and dialogs keep keyboard focus.
+- Mail settings and Admin menus fit on narrow screens.
 
 ### Security
 
-- Match DNS MX targets and SPF includes exactly, rejecting lookalike suffixes.
-- Updated Worker tooling's Undici and the docs site's Devalue dependencies to
-  patched versions following the dependency audit.
-- Strip supplier control headers from forwarded MIME and require authenticated,
-  TLS-protected gateway metadata for Docker SMTP receipt.
+- Replies contain only the headers needed to show and thread them.
+- Forwarded mail drops headers that make a mail client answer outside the alias,
+  and headers that mail services obey as commands.
+- Only confirmed inboxes receive mail or recovery codes.
+- Changing mail settings asks for your passphrase or passkey again.
+- MX and SPF checks compare the whole name, so look-alike names are rejected.
+- Shared-domain details are visible to the operator only.
+- Data exports no longer include tokens for unconfirmed inboxes, and links in
+  emails use `APP_ORIGIN`.
+- IPv6 limits count per /64 network, and expired rate-limit rows are deleted
+  daily.
+- Updated the mail parser, Hono, Wrangler, Vite, Sharp, Undici, Devalue and Astro
+  to patched versions.
 
 ### Upgrade Notes
 
-- Existing SES deployments need no configuration changes. Docker operators may
-  opt into built-in receiving, provider SMTP, an external gateway, or direct
-  delivery. Restart after Admin mail changes; recreate the container after
-  `.env` changes. Keep `/data` and `DESTINATION_ENCRYPTION_KEY` backed up.
+- Back up the D1 database, then apply migrations `0035` to `0037`.
+- Set `APP_ORIGIN`. Invites do not work without it.
+- Before upgrading, run
+  `SELECT id, user_id FROM destinations WHERE is_default = 1 AND verified_at IS NULL`.
+  Those inboxes stop receiving mail until they are confirmed.
+- Review the **Email** switch of users you disabled earlier.
+- SES stays the default, so existing installs need no mail changes. A mail
+  setting saved as blank in Admin now switches the environment value off.
+  Migration `0037` keeps the old meaning for AWS settings that are already blank.
+- On Docker, restart after changing mail settings in Admin, and recreate the
+  container after changing `.env`. Keep `/data` and `DESTINATION_ENCRYPTION_KEY`
+  backed up.
+- `worker/wrangler.example.jsonc` is replaced by the `wrangler.jsonc` in the
+  repository root.
 
 ## [1.4.2] — 2026-09-28
 
