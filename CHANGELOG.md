@@ -6,6 +6,81 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+This release prepares HideMyEmail for more than one person per server: a guided
+first run, invite links, limits for public sign-up, and a much shorter setup.
+
+### Added
+
+- **Guided first run.** New accounts get a short checklist: add an inbox,
+  confirm it, create an alias, try it. Sign-up lets you copy or download your
+  passphrase and recovery codes, and offers to add a passkey.
+- **Invites.** An admin can create one-use links that last 1, 7 or 30 days.
+  They work while public registration is off.
+- **Limits for public servers:** daily sign-ups, destinations per account,
+  verification emails, and hourly mail per user. Admins can see each user's mail
+  activity and stop one user's mail. Terms, privacy and support links can be set.
+- **Setup doctor.** Admins can check the mail setup from the dashboard. It names
+  what is missing and how to fix it.
+- **Simpler AWS setup.** A CloudFormation template creates the AWS resources, and
+  `npm run setup -- --stack` reads its outputs.
+- **Cloudflare Email (experimental).** Run without AWS by receiving mail through
+  Cloudflare Email Routing and sending through Cloudflare Email Service. It has
+  not been tested with real mail yet. See `docs/CLOUDFLARE_EMAIL.md`.
+- One-click aliases, and search by label.
+- A website landing page, a contributing guide, issue forms, and private
+  vulnerability reporting.
+
+### Changed
+
+- The dashboard opens on Aliases and uses plainer wording. Account recovery has
+  labelled fields and says what to do without a username.
+- Turning off a user's login now also stops their mail.
+- An address that bounced permanently or reported mail as spam can only be
+  cleared by an admin, even after it is removed and added again.
+- Names such as `admin`, `postmaster` and `support` are reserved for the
+  operator on shared domains. Existing aliases keep working.
+- A reply is only relayed to someone whose earlier mail to the alias passed SPF
+  or DMARC. Existing contacts are kept.
+- Replies no longer carry `Cc`. They always went to one person only.
+- The comparison with other services is corrected, and the README's Deploy
+  button is gone because it could not finish the setup.
+
+### Fixed
+
+- Mail addressed to several aliases at once now reaches each of them.
+- Names and subjects with accents or non-Latin letters survive forwarding.
+- Malformed mail is logged once instead of being retried for days, and mail that
+  comes back to the same alias is stopped.
+- The manual AWS guide rejected mail over 150 KB and missed subdomains. The
+  doctor detects both on existing installs.
+- One-click unsubscribe links use `APP_ORIGIN`.
+- Sending masked settings back no longer overwrites the SES secret.
+- Copying works over plain HTTP, and dialogs keep keyboard focus.
+
+### Security
+
+- Replies contain only the headers needed to show and thread them.
+- Forwarded mail drops headers that make a mail client answer outside the alias.
+- Only confirmed inboxes receive mail or recovery codes.
+- Shared-domain details are visible to the operator only.
+- Data exports no longer include tokens for unconfirmed inboxes, and links in
+  emails use `APP_ORIGIN`.
+- IPv6 limits count per /64 network, and expired rate-limit rows are deleted
+  daily.
+- Updated the mail parser, Hono, Wrangler, Vite, Sharp and Astro to patched
+  versions.
+
+### Upgrade Notes
+
+- Back up the D1 database, then apply migrations `0035` and `0036`.
+- Set `APP_ORIGIN`. Invites do not work without it.
+- Before upgrading, run
+  `SELECT id, user_id FROM destinations WHERE is_default = 1 AND verified_at IS NULL`.
+  Those inboxes stop receiving mail until they are confirmed.
+- Review the **Email** switch of users you disabled earlier.
+- `worker/wrangler.example.jsonc` is replaced by the `wrangler.jsonc` in the
+  repository root.
+
 ## [1.4.2] — 2026-09-28
 
 HideMyEmail 1.4.2 is a maintenance release that refreshes application and

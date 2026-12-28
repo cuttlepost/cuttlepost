@@ -126,6 +126,15 @@ Keep these private:
 
 `SES_REGION`, `S3_INBOUND_BUCKET`, and SNS topic ARNs are not secret, but they are deployment-specific. Store them in Cloudflare environment variables. Do not hard-code public repo defaults.
 
+## What the operator can see
+
+Mail is not end-to-end encrypted by this service. Whoever runs a server can
+technically read the mail that passes through it, and its AWS or Cloudflare
+account. Encryption at rest protects destination addresses if the database alone
+leaks; it does not protect them from the operator, who holds the key. Subjects
+and senders of recent mail are stored in the activity log. Only use a server run
+by someone you trust.
+
 ## Destination encryption
 
 Destination emails are encrypted in D1 with `DESTINATION_ENCRYPTION_KEY`.

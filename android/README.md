@@ -14,7 +14,7 @@ native integrations (share target, Autofill) are tracked as follow-ups — see
 
 ## Requirements
 
-- JDK 17
+- JDK 21
 - Android SDK with API 35 (`compileSdk`/`targetSdk`); `minSdk` is 26 (Android 8.0)
 - Android Studio (Ladybug or newer) or the command-line Gradle wrapper
 

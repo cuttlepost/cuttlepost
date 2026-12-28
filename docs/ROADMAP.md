@@ -6,6 +6,11 @@ removed when shipped; see CHANGELOG.md for what already landed.
 
 ## Recently shipped
 
+- [x] **Ready for more than one user.** Guided first run with a passkey offer,
+  one-use invites, limits for public sign-up, and per-user mail controls.
+- [x] **Shorter setup.** Setup doctor in the dashboard, a CloudFormation template
+  for the AWS side, and an experimental mode without AWS.
+
 - [x] **Passkey reauthentication for sensitive actions.** Web, iOS, and
   Android clients can refresh the ten-minute fresh-auth window with an
   account- and auth-version-bound passkey assertion. Challenges are tied to
@@ -45,26 +50,17 @@ removed when shipped; see CHANGELOG.md for what already landed.
 
 ## Mail backends & provider flexibility
 
-Today inbound is hard-wired to **AWS SES → S3 → SNS → Worker**
-(`worker/src/lib/{ses,s3,sns}.ts`, `worker/src/email/inbound.ts`) and outbound
-to SES **`SendRawEmail`**. Introduce a small provider abstraction so operators
-can pick a backend that fits their stack and budget, then ship alternatives.
-SES stays the default throughout — nothing existing breaks. Listed in priority
-order (the abstraction is the enabler; later items get cheaper once it lands):
+Outbound mail goes through `worker/src/lib/mail.ts`, with **AWS SES** as the
+default and **Cloudflare Email** as an experimental second provider. Inbound
+arrives from SES (S3 and SNS) or Cloudflare Email Routing. Next, in order:
 
-- [ ] **(P1) Provider abstraction layer.** Define `MailInbound` / `MailOutbound`
-  interfaces and move the SES/S3/SNS specifics behind them, selected by a
-  `MAIL_PROVIDER` setting. Foundational — unblocks every option below and is the
-  single biggest lever for cutting the AWS-only setup barrier.
-- [ ] **(P1–P2) Inbound via Cloudflare Email Routing (Email Workers)** — the
-  **recommended first alternative to document**. Receive mail directly in the
-  Worker — no SES receipt rules, no S3, no SNS. The biggest setup reduction for
-  Cloudflare-hosted domains and squarely on the "no mail stack" thesis. Note the
-  constraints (message-size cap; the domain must be on Cloudflare; reply-from
-  path still needs an outbound sender).
+- [ ] **(P1) Prove Cloudflare Email with real mail.** Run the smoke test in
+  `docs/CLOUDFLARE_EMAIL.md` on a real domain, and get Cloudflare's answer on
+  whether relaying other people's mail is allowed. Until then it stays
+  experimental.
 - [ ] **(P2) Outbound via Resend** — recommended HTTP send provider: simple API,
-  generous free tier, strong DX. A drop-in `MailOutbound` implementation behind
-  the abstraction. Support other HTTP providers the same way — **Postmark**
+  generous free tier, strong DX. A drop-in `MailOutbound` implementation in
+  `lib/mail.ts`. Support other HTTP providers the same way — **Postmark**
   (deliverability-focused transactional), **Mailgun** / **SendGrid**
   (established) — with SES remaining the default.
 - [ ] **(P2–P3) Inbound-only hosting + outbound via user-defined SMTP.** Keep the
@@ -87,32 +83,23 @@ order (the abstraction is the enabler; later items get cheaper once it lands):
 
 ## P2 — Next
 
-- [ ] **In-dashboard "setup doctor"** _(self-hosting)_. An admin-panel health
-  check that reports which secrets, DNS records, and AWS resources are missing
-  or misconfigured, so onboarding is guided rather than doc-driven.
-- [ ] **Guided passkey setup after registration** _(authentication / onboarding)_
-  — after showing the one-time recovery codes, offer to create and name a
-  passkey while the new session is still fresh. Recommend it prominently but
-  allow skipping; retain the passphrase and existing recovery model. Do not add
-  passkey-only accounts until account identification, device loss, and recovery
-  have a complete design.
-- [ ] **Invite-only user onboarding** _(multi-user / self-hosting)_ — let an
-  admin create, revoke, and copy an expiring, one-use registration link or code
-  while public registration remains disabled. Invitations create ordinary users
-  only, reveal no account-existence information, and use atomic consumption so
-  concurrent requests cannot redeem one invitation twice. Require every
-  invitation to expire; start with a fixed 24-hour lifetime and add configurable
-  expiry or multi-use invitations only if there is demonstrated demand.
+- [ ] **Try the CloudFormation template on a spare AWS account**, then lint it
+  in CI (`cfn-lint`) and add a dead-letter queue for inbound notifications.
+- [ ] **More account and mail controls before open sign-up** _(security)_:
+  scoped API keys, "sign out everywhere", fresh authentication for more admin
+  actions, and a setting for how to treat mail that fails DMARC.
+- [ ] **Allow deleting a disabled account without lifting its ban**
+  _(multi-user)_, so signing up again does not reset it.
+- [ ] **Move Docker to Miniflare v5** and drop the dependency overrides that v4
+  needs.
+- [ ] **Publish the extension in the Chrome Web Store.**
+
 - [ ] **Account security and recovery health** _(authentication / onboarding)_
   — a Security checklist showing whether the user has a passkey (ideally more
   than one), a recovery username, remaining recovery codes, MFA status, and a
   verified default destination. Recommend two independent ways back into the
   account and warn when codes are exhausted, but do not block normal use or
   imply that a destination inbox alone can recover every account.
-- [ ] **AWS infrastructure-as-code** _(self-hosting)_. A CloudFormation/Terraform
-  template (or scripted `aws` flow) for the SES receipt rule set, S3 inbound
-  bucket + policy, SNS topic + subscription, and the scoped IAM user — the
-  largest manual surface today. Pair with the existing `ses-check.mjs` verifier.
 - [ ] **Custom Domains (BYOD)** _(product / self-hosting)_. The schema already
   supports non-global, user-owned domains (`domains.user_id`, `is_global = 0`).
   Also moves SES identity creation into the dashboard, cutting manual AWS setup.
@@ -208,8 +195,8 @@ order (the abstraction is the enabler; later items get cheaper once it lands):
   library is practical inside Workers _(deliverability)_.
 - [ ] **Per-domain deliverability checklist** in the dashboard _(deliverability)_:
   custom MAIL FROM present, DMARC policy, Postmaster/SNDS enrolment status.
-- [ ] **Traction** _(growth)_: dashboard screenshots / GIF in the README;
-  submit to awesome-selfhosted, selfh.st, AlternativeTo; a "Email aliases
+- [ ] **Traction** _(growth)_: submit to selfh.st and AlternativeTo
+  (awesome-selfhosted needs a Docker setup without AWS first); a "Email aliases
   without a mail server" blog post (SES + Workers) to r/selfhosted and Show HN,
   sequenced after the deliverability fixes; a hosted demo with a throwaway login.
 

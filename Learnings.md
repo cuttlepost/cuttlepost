@@ -2,6 +2,21 @@
 
 ## What Has Worked
 
+**2026-12-28 — Public-server limits**
+- Observation: Limits counted from `events` or `aliases` reset when a user deletes rows, and `reply.ts` mutes an alias for 24 hours whenever no hourly cap explains a refusal.
+- Action: Count from `user_mail_activity`, and rule out every new cap before the distinct-recipient mute.
+- Confidence: high
+
+**2026-12-28 — New tables that reference users**
+- Observation: A foreign key to `users` makes admin deletion and the purge cron fail until `hardDeleteUser` in `lib/purge.ts` cleans the table.
+- Action: Extend `hardDeleteUser` in the same change and test both the admin delete and the cron.
+- Confidence: high
+
+**2026-12-28 — Merging parallel branches into one stylesheet**
+- Observation: Git treats a closing brace shared by two appended CSS blocks as common text, so a kept-both merge can lose one.
+- Action: End appended blocks in `index.css` with a unique comment, and build the dashboard after merging.
+- Confidence: high
+
 **2026-09-06 — Open-shadow autofill integration**
 - Observation: Document hit-testing reports a shadow input's host, whose rectangle was incorrectly classified as a competing overlay. Document subtree observers also miss label changes within shadow roots.
 - Action: Exclude the target's shadow-host ancestor chain from overlay collisions and observe that chain's roots while the target is active. Verify with rendered web-component fields, not only mocked focus paths.
@@ -58,6 +73,16 @@
 - Confidence: high
 
 ## Patterns and Preferences
+
+**2026-12-28 — Dashboard first run**
+- Observation: Recovery codes do nothing for an account without a username, and one-time URL fragments (invites) are gone after the first navigation.
+- Action: Ask for a recovery username wherever codes are shown, and read fragments during the first render of `Login`.
+- Confidence: high
+
+**2026-12-28 — Site and local demo**
+- Observation: Astro drops a newline before an inline tag, and `wrangler dev` reads a developer's own `.dev.vars` unless `--env-file` names another file.
+- Action: Write `{" "}` before inline tags in `.astro` files, and pass an empty `--env-file` in scripts that start a demo Worker.
+- Confidence: high
 
 **2026-10-06 — External review integrations**
 - Observation: The external PR review app was removed, leaving its repository configuration and review guidance unused.
@@ -145,6 +170,31 @@
 - Confidence: high
 
 ## What Has Failed
+
+**2026-12-28 — Dependency overrides and mail parsing**
+- Observation: postal-mime 4.1.1 and later keep white space in header names, npm 10 rejects overrides nested under `vitest-pool-workers`, and Miniflare v4 needs overrides for sharp, undici and ws.
+- Action: Keep postal-mime at `~4.0.x` until `inbound-hardening.test.ts` passes on the newer version, and validate lockfiles with npm 10 and 11.
+- Confidence: high
+
+**2026-12-28 — Building forwarded mail**
+- Observation: mimetext throws when a message has no Subject, SES error text contains email addresses, and patterns that backtrack on sender-controlled text can stall the Worker.
+- Action: Always set a Subject, store errors through `errorDetail`, and use plain string steps for untrusted headers.
+- Confidence: high
+
+**2026-12-28 — SES receipt rules**
+- Observation: A separate SNS action bounces mail over 150 KB, and a bare-domain recipient does not match its subdomains.
+- Action: Notify from the S3 action, and list both `example.com` and `.example.com` as recipients.
+- Confidence: high
+
+**2026-12-28 — Cloudflare Email sending**
+- Observation: Cloudflare refuses a whole message over a single header it does not accept, and its local simulator is stricter than the binding.
+- Action: Filter headers in `lib/cloudflare-mail.ts`; a handler that gives up reports through `delivery.failure`.
+- Confidence: medium
+
+**2026-12-28 — Running worker tests in shards**
+- Observation: `validate-release.test.mjs` fails under the workerd pool because it needs Node.
+- Action: Run it with `vitest.validator.config.mjs`, and exclude it when calling `vitest run` directly.
+- Confidence: high
 
 **2026-09-06 — Extension pending fills**
 - Observation: Generation can finish after a page script changes the target value or keyboard focus leaves the inline chooser; bubbling events alone also stop at page-owned shadow roots.

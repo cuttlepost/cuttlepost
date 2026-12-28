@@ -36,7 +36,7 @@ your development team (or edit `DEVELOPMENT_TEAM` in `project.yml`).
 Users can [join the public TestFlight beta](https://testflight.apple.com/join/9576b67z).
 
 To ship the current development build, open **Actions → TestFlight → Run
-workflow**, select the `dev` branch, and run it. Manual uploads are restricted
+workflow**, select the `main` branch, and run it. Manual uploads are restricted
 to `dev`; selecting another branch skips the job. Pull requests continue to run
 the simulator build and tests independently. Pushes to `main` that change the
 iOS app or this workflow upload automatically. Branch builds use

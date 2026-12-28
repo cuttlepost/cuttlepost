@@ -48,16 +48,18 @@ built dashboard assets.
 | `worker/src/api/` | Hono app (`app.ts` wires routes + session guard) and `routes/` |
 | `worker/src/email/` | Mail pipeline: `router.ts` dispatch → `inbound.ts` (forward), `reply.ts` (reverse-alias replies), `action.ts` (signed mailto actions) |
 | `worker/src/db/` | D1 query helpers, re-exported via `db/queries.ts` (`import * as q`) |
-| `worker/src/lib/` | Crypto, auth primitives, settings, MIME, SES SigV4 client |
+| `worker/src/lib/` | Crypto, auth primitives, settings, MIME, outbound mail (`mail.ts` picks SES or Cloudflare) |
 | `worker/migrations/` | D1 migrations, numbered `00NN_name.sql`, append-only |
 | `worker/test/` | Vitest + `@cloudflare/vitest-pool-workers` (`cloudflare:test` env) |
-| `dashboard/` | React 19 + Vite SPA (TypeScript), no UI framework — hand-rolled CSS in `src/index.css` |
+| `dashboard/` | React 19 + Vite SPA (TypeScript), no UI framework — hand-rolled CSS in `src/index.css`. Shared UI in `src/components/` and `src/ui/`, helpers in `src/lib/`, tests in `test/` (Vitest + happy-dom) |
 | `extension/` | Chromium Manifest V3 popup — vanilla TypeScript, local-only credentials, optional per-origin access |
 | `docker/` | Self-host runtime: Node server wrapping the Worker via Miniflare |
 | `docs/` | Setup/deploy/config docs + `ROADMAP.md` (tracked backlog) |
 | `ios/` | Native SwiftUI app (XcodeGen `project.yml`) |
 | `android/` | Native Android app — Kotlin + Jetpack Compose (Gradle, package `dev.hidemyemail.app`) |
-| `website/` | Astro Starlight docs site, generated from `docs/` + README/CHANGELOG/ROADMAP by `scripts/sync-docs.mjs`; published to GitHub Pages |
+| `website/` | Astro Starlight docs site, generated from `docs/` + README/CHANGELOG/ROADMAP by `scripts/sync-docs.mjs`; published to GitHub Pages. The landing page is `src/pages/index.astro`; the README is served at `/overview/`. Both contain the comparison table, so change them together |
+| `infra/aws/` | CloudFormation template for the AWS side. `worker/scripts/setup.mjs` and the setup doctor rely on its outputs |
+| `wrangler.jsonc`, `package.json` (root) | What self-hosters deploy. `worker/wrangler.jsonc` belongs to the hosted app |
 
 ## Mobile (iOS + Android)
 
@@ -85,8 +87,8 @@ built dashboard assets.
 # Worker — tests run against a real workerd runtime
 cd worker && npm ci && npm test && npx tsc --noEmit
 
-# Dashboard — tsc is part of the build
-cd dashboard && npm ci && npm run build
+# Dashboard — tests, and tsc as part of the build
+cd dashboard && npm ci && npm test && npm run build
 
 # Chromium extension — tests + reproducible dist/ and ZIP
 cd extension && npm ci && npm test && npm run build && npm run zip
@@ -99,6 +101,10 @@ plus `npm run dev` in `dashboard/` (Vite proxies to the Worker).
 First-deploy secret bootstrap: `cd worker && npm run setup` (interactive;
 `-- --print` emits KEY=VALUE lines for the Docker `.env`). It shares its
 PBKDF2 derivation with `scripts/hash-password.mjs` via `scripts/pbkdf2.mjs`.
+
+After visible dashboard changes, run `node website/scripts/screenshots.mjs` to
+regenerate the README and website images (needs `npm ci` in `worker`,
+`dashboard` and `website`).
 
 Docs site: `cd website && npm install && npm run dev` (build: `npm run build`).
 `npm run sync` (auto-run before dev/build) regenerates `src/content/docs/` from
@@ -136,6 +142,9 @@ CI: `.github/workflows/docs.yml` builds and deploys to GitHub Pages on push to
   `worker/src/api/routes/admin/settings.ts`, a UI row in
   `dashboard/src/pages/Admin.tsx`, and a row in `docs/CONFIGURATION.md`.
   All four or it's not done.
+- **API errors:** a new error users can see needs plain wording in
+  `dashboard/src/lib/errors.ts`. Keep the API string itself short and stable,
+  because the native apps and the extension show or match it.
 - **Docs:** user-visible behavior and changes to APIs, configuration, security,
   deployment, or setup must update their source docs (`README.md`, `docs/`,
   and `CHANGELOG.md` when release-facing) in the same PR. The website syncs
@@ -172,6 +181,26 @@ CI: `.github/workflows/docs.yml` builds and deploys to GitHub Pages on push to
   first-contact check (`hasPriorInbound`) — reverse addresses are guessable.
   The `contacts` table is the source of truth for that gate; preserve contact
   rows independently of event retention.
+- Only an authenticated sender becomes a contact: SPF pass, or DMARC pass with
+  `From` equal to the envelope sender.
+- Reply headers are an allowlist (`lib/reply-headers.ts`); never go back to a
+  denylist. Inbound headers that steer replies elsewhere are dropped on both
+  forwarding paths (`lib/forward-headers.ts`).
+- Resolve a destination of "global" only through `resolveDestination` in
+  `inbound.ts`; a default destination counts only when it is verified.
+- Create accounts only inside `withRegistrationSlot`. Invite codes are stored as
+  SHA-256, spent in the same D1 batch as the user insert, and all bad codes get
+  the same answer.
+- A withheld verification email must look like a success to the caller, and an
+  unverified destination's token is never returned or exported.
+- Count per-user mail from `user_mail_activity`, never from `events`: users can
+  delete rows they own.
+- The setup doctor never returns secrets, addresses or raw AWS error text, and
+  reports missing permission as "skipped". A new AWS call needs the permission in
+  `infra/aws/hidemyemail.yaml` and the docs.
+- All outbound mail goes through `lib/mail.ts` (a test enforces this). For mail
+  received by Cloudflare, trust only the first `Authentication-Results` header
+  with id `mx.cloudflare.net`, and only DMARC. Fail closed.
 - Inbound forwards respect SES spam/virus verdicts (`spam_verdict_action`,
   `virus_verdict_action`). Forwarded mail is DKIM-signed by the alias
   domain, so forwarding junk burns the operator's sender reputation.
@@ -205,6 +234,12 @@ CI: `.github/workflows/docs.yml` builds and deploys to GitHub Pages on push to
   applied by the vitest pool config automatically.
 - `worker/wrangler.jsonc` sets `keep_vars: true`; deploys must not clobber
   dashboard-managed vars (`npm run deploy` already passes `--keep-vars`).
+- One SES notification lists every recipient of a message. Handle each entry of
+  `receipt.recipients` under its own delivery claim.
+- Record permanent parse failures as events. A thrown error means "retry", and
+  SNS repeats it for days.
+- The Worker has four entry points: `fetch`, `scheduled`, `email` and `queue`.
+  Docker supports only the first two.
 - Docker self-host runs the same Worker under Miniflare
   (`docker/server.mjs`) — Worker features used must exist there too (e.g.
   the cron `scheduled()` handler is invoked by a `setInterval` shim).
