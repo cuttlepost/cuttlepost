@@ -86,3 +86,39 @@ test("a reply keeps an unencoded UTF-8 subject", async () => {
     { aliasLocal: "shop", externalSender: "boss@store.com" }, { spf: "PASS" });
   expect(atob(sent[0].rawBase64)).toContain(String.fromCharCode(...utf8("Subject: Re: Grüße 你好\r\n")));
 });
+
+test("percent-encoded API paths still get no-store and the right CORS policy", async () => {
+  const app = createApp();
+  const origin = "http://localhost:5173";
+
+  const config = await app.request("/%61pi/config", { headers: { Origin: origin } }, testEnv);
+  expect(config.status).toBe(200);
+  expect(config.headers.get("Cache-Control")).toBe("no-store");
+  expect(config.headers.get("Access-Control-Allow-Credentials")).toBe("true");
+
+  const aliases = await app.request("/%61pi/aliases", { headers: { Origin: origin } }, testEnv);
+  expect(aliases.status).toBe(401);
+  expect(aliases.headers.get("Cache-Control")).toBe("no-store");
+
+  for (const path of ["/%61pi/v1/aliases", "/api/%761/aliases"]) {
+    const res = await app.request(path, { headers: { Origin: origin } }, testEnv);
+    expect(res.status, path).toBe(401);
+    expect(res.headers.get("Cache-Control"), path).toBe("no-store");
+    expect(res.headers.get("Access-Control-Allow-Credentials"), path).toBeNull();
+  }
+
+  const contact = await app.request("/%61pi/contact", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: "{}",
+  }, testEnv);
+  expect(contact.headers.get("Cache-Control")).toBe("no-store");
+  expect(contact.headers.get("Access-Control-Allow-Credentials")).toBeNull();
+
+  const missing = await app.request("/%69nternal/missing", {}, {
+    ...testEnv,
+    ASSETS: { fetch: async () => new Response("spa", { status: 200 }) },
+  });
+  expect(missing.status).toBe(404);
+  expect(missing.headers.get("Cache-Control")).toBe("no-store");
+});

@@ -11,7 +11,7 @@ import {
   type SettingDefinition,
   type SettingKey,
 } from "../../../config";
-import { encryptDestination } from "../../../lib/crypto";
+import { encryptText } from "../../../lib/crypto";
 import { parseDestinationEmail } from "../../../lib/mail/email-address";
 import { getAllSettings, getEnvWithOverride } from "../../../lib/settings";
 import { maskSecret, normalizeDomain } from "./helpers";
@@ -234,7 +234,7 @@ export function registerAdminSettingsRoutes(r: Hono<AppEnv>) {
 
     for (let { key, value } of updates) {
       if (value && ENCRYPTED_SETTING_KEYS.has(key as SettingKey)) {
-        value = await encryptDestination(value, c.env.DESTINATION_ENCRYPTION_KEY);
+        value = await encryptText(value, c.env.DESTINATION_ENCRYPTION_KEY);
       }
       await db.prepare(
         "INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at"

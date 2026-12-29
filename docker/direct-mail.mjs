@@ -134,7 +134,7 @@ export async function createDirectMail({ directory, encryptionKey, hostname, dom
     try { known = decryptState(key, id, await readFile(join(directory, filename))); }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
     // mailauth pins HTTPS to the resolver's literal IP and verifies its domain certificate.
-    const policy = await deadline(getPolicy(domain, known, { strict: true, timeout: 15000, maxPolicySize: 65536,
+    const result = await deadline(getPolicy(domain, known, { strict: true, timeout: 15000, maxPolicySize: 65536,
       resolver: async (host, type) => {
         if (type === 'A' || type === 'AAAA') {
           const addresses = await safeAddresses(host);
@@ -145,12 +145,15 @@ export async function createDirectMail({ directory, encryptionKey, hostname, dom
         return deadline(dns.resolve(host, type));
       } }), 20000);
     const cachedEnforce = known?.mode === 'enforce' && Date.parse(known.expires) > now();
-    if (policy.error) {
+    const policy = result?.policy;
+    if (!result || result.status === 'errored' || policy?.error) {
       if (cachedEnforce) return known;
       throw temporary(); // Never downgrade to cleartext because policy retrieval failed.
     }
-    if (!['none', 'testing', 'enforce'].includes(policy.mode)) throw temporary();
-    if (policy.expires) await durableWrite(directory, filename, encryptState(key, id, policy));
+    if (!['found', 'renewed', 'not_found'].includes(result.status) || !policy || !['none', 'testing', 'enforce'].includes(policy.mode)) {
+      throw temporary();
+    }
+    if (result.status === 'found' && policy.expires) await durableWrite(directory, filename, encryptState(key, id, policy));
     return policy;
   }
   async function deliver(payload) {
