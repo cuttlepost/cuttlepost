@@ -1,6 +1,6 @@
 {
   "name": "cuttlepost-dashboard",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "React Dashboard for Cuttlepost alias service",
   "author": "tilianb",
   "license": "MIT",

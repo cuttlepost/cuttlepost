@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-29
+
+The cuttlefish comes to life in the phone apps and the dashboard, loading is easier to
+see, and signing in with a passkey takes one step less. Dashboard pages also no longer
+get stuck on "This page didn't load" after an update.
+
 ### Phone Apps
 
 - The cuttlefish logo replaces the envelope icon on the sign-in screen, and sits in the
@@ -25,6 +31,22 @@ All notable changes to this project are documented here. The format follows
   you open the sign-in page. It stays closed right after you sign out.
 - Pages could stay on "This page didn't load" after an update, because the browser had
   saved the wrong file for up to a year. A missing file is now reported as missing.
+
+### Website and Dependencies
+
+- The cuttlefish on the website is animated too.
+- The dashboard fonts and the Docker mail libraries (Nodemailer and smtp-server) are
+  updated.
+
+### Upgrade Notes
+
+- There are no database migrations and no new environment settings.
+- **Cloudflare:** the `assets` block in `wrangler.jsonc` has a new `binding`, and
+  `not_found_handling` is now `none`. If you keep your own copy of the file, change both
+  together, or links such as `/recover` stop opening the dashboard.
+- If a page still says "This page didn't load" after the update, clear the site data for
+  your dashboard address once and sign in again. Your passkeys stay.
+- The browser extension works as before. Only its version number changed.
 
 ## [1.6.0] - 2026-12-29
 
@@ -824,7 +846,8 @@ encryption, deployment, and release safety for every installation.
 Pre-v1 baseline: core alias forwarding, reply-from-alias, MFA + passkeys,
 admin settings, Docker self-host, Cloudflare Workers deploy.
 
-[Unreleased]: https://github.com/cuttlepost/cuttlepost/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/cuttlepost/cuttlepost/compare/v1.6.1...HEAD
+[1.6.1]: https://github.com/cuttlepost/cuttlepost/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/cuttlepost/cuttlepost/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/cuttlepost/cuttlepost/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/cuttlepost/cuttlepost/compare/v1.4.2...v1.5.0
