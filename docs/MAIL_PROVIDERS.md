@@ -1,6 +1,6 @@
 # Mail providers
 
-HideMyEmail selects inbound and outbound mail providers independently. AWS SES
+Cuttlepost selects inbound and outbound mail providers independently. AWS SES
 remains the default. Docker can receive mail itself, accept it from an external
 gateway, send through a standard SMTP relay, or deliver to recipient MX servers.
 
@@ -43,7 +43,7 @@ OUTBOUND_SPF_INCLUDE=spf.example.com
 ```
 
 Choose `starttls` for a required STARTTLS upgrade or `implicit` for TLS from
-connection start. HideMyEmail verifies the server certificate and does not
+connection start. Cuttlepost verifies the server certificate and does not
 downgrade. If `SMTP_OUTBOUND_HOST` is an IP address, set
 `SMTP_OUTBOUND_TLS_SERVERNAME` to the certificate's DNS name. Set username and
 password together, or leave both empty for a relay that authenticates by
@@ -60,7 +60,7 @@ examples are listed in [Configuration](CONFIGURATION.md#custom-smtp-recipes).
 
 ## Built-in Docker reception
 
-Built-in reception provides the shortest non-AWS inbound setup. HideMyEmail
+Built-in reception provides the shortest non-AWS inbound setup. Cuttlepost
 accepts public SMTP, rejects unknown recipients before DATA, writes accepted
 mail to an encrypted retry queue, and then runs SPF, DKIM, DMARC, Rspamd, and
 ClamAV checks.
@@ -96,13 +96,13 @@ Gateway mode separates the public receiver from the app. Use the reference
 Compose stack below, or integrate an existing public MTA such as Stalwart or
 Maddy using the contract in the following sections. The public receiver owns
 MX port 25, durable retries, sender authentication, and content scanning. It
-relays alias mail to HideMyEmail's private, authenticated SMTP listener.
+relays alias mail to Cuttlepost's private, authenticated SMTP listener.
 
 ```text
 Internet sender
       │ SMTP :25
       ▼
-Public gateway / MTA ── authenticated SMTP + TLS ──▶ HideMyEmail :2525
+Public gateway / MTA ── authenticated SMTP + TLS ──▶ Cuttlepost :2525
 queue + scan + auth         one recipient/message       private listener
                                                                │
                                                                ▼
@@ -112,7 +112,7 @@ queue + scan + auth         one recipient/message       private listener
 ### Reference gateway Compose stack
 
 [`docker/docker-compose.gateway.yml`](../docker/docker-compose.gateway.yml)
-starts four services: the app, a standalone HideMyEmail gateway, Rspamd, and
+starts four services: the app, a standalone Cuttlepost gateway, Rspamd, and
 ClamAV. Both app and gateway use the named image
 `docker.io/tilianb/hidemyemail:${IMAGE_TAG:-latest}`. Set
 `IMAGE=ghcr.io/tilianb/hidemyemail` to use GHCR. Pin a validated release tag for
@@ -213,7 +213,7 @@ items consume capacity. After editing `.env` or renewing certificates, include
 both Compose files and run `up -d --force-recreate app gateway`. Keep gateway
 credentials aligned with any app-side Admin overrides.
 
-### 1. Configure HideMyEmail
+### 1. Configure Cuttlepost
 
 Generate dedicated credentials. Do not reuse the outbound SMTP credentials.
 
@@ -232,7 +232,7 @@ SMTP_INBOUND_TLS_CERT=/run/secrets/smtp-cert.pem
 SMTP_INBOUND_TLS_KEY=/run/secrets/smtp-key.pem
 ```
 
-Keep `SMTP_INBOUND_GATEWAY_ID` stable. HideMyEmail combines it with the gateway
+Keep `SMTP_INBOUND_GATEWAY_ID` stable. Cuttlepost combines it with the gateway
 queue ID and recipient to deduplicate retries. A changed ID creates a new
 deduplication namespace.
 
@@ -292,15 +292,15 @@ message's `Message-ID`, which a sender controls.
 
 Each verdict must be one of `PASS`, `FAIL`, `GRAY`, `PROCESSING_FAILED`, or
 `DISABLED`. Missing fields, extra fields, duplicate control headers, or unknown
-values cause SMTP rejection. HideMyEmail strips the control header before
+values cause SMTP rejection. Cuttlepost strips the control header before
 forwarding the message. SMTP authentication alone never creates a `PASS`
 verdict.
 
 For spam and virus fields, use `PASS` for a completed clean scan and `FAIL` for
-a detected threat. Only `FAIL` triggers HideMyEmail's `spam_verdict_action` or
+a detected threat. Only `FAIL` triggers Cuttlepost's `spam_verdict_action` or
 `virus_verdict_action`; `GRAY`, `PROCESSING_FAILED`, and `DISABLED` do not stop
 ordinary forwarding. Your gateway must retain or reject mail when scanners fail
-instead of relaying a placeholder verdict. For replies, HideMyEmail requires
+instead of relaying a placeholder verdict. For replies, Cuttlepost requires
 SPF or DMARC `PASS` bound to a verified owner destination plus prior inbound
 contact with the external recipient.
 
@@ -308,15 +308,15 @@ contact with the external recipient.
 
 Configure the gateway to:
 
-- accept public mail only for HideMyEmail alias domains;
+- accept public mail only for Cuttlepost alias domains;
 - preserve the original SMTP envelope sender and recipient;
 - send one envelope recipient per SMTP transaction;
 - require STARTTLS or implicit TLS and verify the listener certificate;
 - authenticate with the dedicated listener username and password;
-- keep mail queued when HideMyEmail returns a 4xx response; and
-- stop retrying a recipient when HideMyEmail returns a permanent 5xx response.
+- keep mail queued when Cuttlepost returns a 4xx response; and
+- stop retrying a recipient when Cuttlepost returns a permanent 5xx response.
 
-The listener checks each recipient against active HideMyEmail domains,
+The listener checks each recipient against active Cuttlepost domains,
 aliases, and catch-all rules before DATA. It returns `250` only after the Worker
 finishes processing. A response lost after acceptance can produce one delayed
 duplicate after the delivery fence expires.
@@ -342,11 +342,11 @@ documentation rather than pasting an old flat configuration:
    durable queue ID before Stalwart queues the modified message. A Sieve-only
    setup cannot meet the contract unless the installed Stalwart release exposes
    a stable queue ID and all four scan verdicts to Sieve.
-4. Create an SMTP relay route to the private HideMyEmail listener. Enable TLS
+4. Create an SMTP relay route to the private Cuttlepost listener. Enable TLS
    certificate validation, SMTP authentication, and one-recipient transactions.
-   Select the route only for HideMyEmail domains.
+   Select the route only for Cuttlepost domains.
 5. Keep Stalwart's virtual queue and retry schedule enabled. Before changing
-   MX records, verify a simulated HideMyEmail `451` stays queued and a `250`
+   MX records, verify a simulated Cuttlepost `451` stays queued and a `250`
    removes the item.
 
 The repository does not ship a Stalwart verdict-hook adapter. Do not enable the
@@ -356,13 +356,13 @@ gateway listener until your hook emits the exact tested contract.
 
 Before changing MX records:
 
-1. Restart HideMyEmail and confirm its log reports `SMTP ingress listening`.
+1. Restart Cuttlepost and confirm its log reports `SMTP ingress listening`.
 2. Send a message through the gateway to a known alias. Confirm it forwards and
    the control header does not appear at the destination.
 3. Test an unknown recipient and confirm the gateway records a permanent
    rejection.
-4. Stop HideMyEmail, submit another test, and confirm the gateway queues it for
-   retry. Start HideMyEmail and confirm one delivery.
+4. Stop Cuttlepost, submit another test, and confirm the gateway queues it for
+   retry. Start Cuttlepost and confirm one delivery.
 5. Submit a message with a forged control header and confirm the gateway removes
    it before adding its own result.
 6. Set the alias domain MX to the public gateway hostname and set
@@ -380,7 +380,7 @@ MAIL_HOSTNAME=mail.example.com
 
 Allow outbound TCP port 25. Configure matching A/AAAA and PTR records, publish
 SPF with `a:mail.example.com`, and publish every `hme._domainkey` DKIM TXT record
-shown in Admin after restart. HideMyEmail queues and DKIM-signs messages,
+shown in Admin after restart. Cuttlepost queues and DKIM-signs messages,
 follows recipient MX priority, blocks private/reserved targets, verifies TLS
 when the remote MX offers it, and enforces MTA-STS. Temporary and uncertain
 deliveries remain encrypted in the queue for retry.
@@ -390,7 +390,7 @@ often have poor reputation, and many hosts block outbound port 25.
 
 ## Operational limits
 
-- HideMyEmail forwards mail; it does not provide an inbox, IMAP, or POP.
+- Cuttlepost forwards mail; it does not provide an inbox, IMAP, or POP.
 - SMTP provider feedback webhooks do not have SES bounce/complaint parity.
 - `SMTP_INBOUND_MAX_BYTES` limits the listener DATA size. The independent
   `max_inbound_bytes` setting also limits Worker processing. Keep the listener

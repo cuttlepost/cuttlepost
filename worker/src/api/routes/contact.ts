@@ -64,7 +64,7 @@ export function contactRoutes() {
       const text = `From: ${email} (not verified)\n\n${message}\n\n` +
         "Replying to this email does not reach them. If you write to them from your own mailbox, they will see that address.";
       await mail.send({
-        from: `HideMyEmail <noreply@${domain}>`,
+        from: `Cuttlepost <noreply@${domain}>`,
         to,
         rawBase64: buildNotificationEmail(to, "Contact form message", "Contact form message", text, domain),
       });

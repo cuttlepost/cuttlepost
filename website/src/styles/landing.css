@@ -75,6 +75,13 @@ main > section:not(.hero):not(.shot) { padding-block: clamp(56px, 8vw, 104px); }
 .band { background: var(--surface); border-block: 1px solid var(--border); }
 main > .clients + .split, main > .split + #compare, main > #compare + .split { border-top: 1px solid var(--border); }
 
+/* The mascot */
+.disguise { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px 72px; align-items: center; }
+main > .disguise + #features:not(.hero):not(.shot) { padding-top: 0; }
+.disguise ul { list-style: none; padding: 0; margin: 0; display: flex; gap: clamp(16px, 3vw, 36px); }
+.disguise li { display: grid; gap: 12px; justify-items: center; font-family: var(--mono); font-size: 0.9rem; color: var(--text-2); }
+.disguise img { width: clamp(84px, 11vw, 132px); height: auto; }
+
 /* Features */
 .features { list-style: none; padding: 0; margin-top: 44px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 56px; }
 .features svg { width: 28px; height: 28px; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -128,6 +135,8 @@ thead th:nth-child(2), tbody td:nth-child(2) { background: var(--surface); }
 
 .closing .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 40px; }
 .closing .actions { margin-top: 0; }
+.closing .mascot { width: 72px; height: auto; margin-right: -8px; }
+.closing h2 { flex: 1; }
 
 footer { display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 36px 40px; padding-block: 52px 60px; }
 footer nav { flex-direction: column; }
@@ -135,6 +144,8 @@ footer h2 { font: 600 0.95rem var(--body); letter-spacing: 0; margin-bottom: 4px
 footer nav a { min-height: 36px; }
 
 @media (max-width: 860px) {
+  .disguise { grid-template-columns: minmax(0, 1fr); }
+  .disguise ul { justify-content: space-between; max-width: 460px; }
   .hero, .split, .paths, .clients { grid-template-columns: minmax(0, 1fr); }
   .features { grid-template-columns: 1fr 1fr; }
   .phone { justify-self: center; width: 260px; }
@@ -170,5 +181,5 @@ footer nav a { min-height: 36px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  *, *::before, *::after { animation: none ; transition: none ; }
 }

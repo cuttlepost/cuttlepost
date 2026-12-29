@@ -1,6 +1,6 @@
 # API (addy.io-compatible)
 
-HideMyEmail exposes an [addy.io](https://addy.io/api-documentation/)-compatible
+Cuttlepost exposes an [addy.io](https://addy.io/api-documentation/)-compatible
 API under `/api/v1` so tools that already speak the addy.io dialect work
 unmodified, most usefully **Bitwarden's username generator**.
 

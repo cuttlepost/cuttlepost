@@ -17,7 +17,7 @@ interface Props {
 
 export function credentialsText(passphrase: string, recoveryCodes: string[], username: string, origin: string): string {
   return [
-    "HideMyEmail account details",
+    "Cuttlepost account details",
     `Website: ${origin}`,
     "",
     "PASSPHRASE (you need this to sign in)",

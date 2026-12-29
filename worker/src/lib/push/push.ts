@@ -134,7 +134,7 @@ export async function sendTestPush(env: Env, userId: number, now: number): Promi
   ).bind(key, now + TEST_PUSH_COOLDOWN_MS).run();
 
   const nowSeconds = Math.floor(now / 1000);
-  const alert: ApnsAlert = { title: "HideMyEmail", body: "Test push notification" };
+  const alert: ApnsAlert = { title: "Cuttlepost", body: "Test push notification" };
   let sent = 0;
   const failures: { token: string; status: number; reason?: string }[] = [];
   for (const dev of devices) {

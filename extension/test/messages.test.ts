@@ -64,7 +64,7 @@ test("rejects an inline alias returned for a different domain without leaking UR
   const d = deps();
   d.createRich.mockResolvedValueOnce({ id: "2", email: "wrong@other.example", active: true, description: "site.example", domain: "other.example", local_part: "wrong" });
   const response = await handleContentMessage(generate, { ...sender, tab: { id: 3, url: "https://private.example/path?secret=yes" } } as chrome.runtime.MessageSender, d);
-  expect(response).toEqual({ ok: false, error: "HideMyEmail could not complete the request. Try again." });
+  expect(response).toEqual({ ok: false, error: "Cuttlepost could not complete the request. Try again." });
   expect(JSON.stringify(response)).not.toMatch(/private\.example|secret/);
 });
 
@@ -83,9 +83,9 @@ test.each([
 
 test("maps auth and unknown failures to fixed safe guidance", async () => {
   const auth = deps(); auth.domains.mockRejectedValueOnce(Object.assign(new Error("hme_secret"), { kind: "auth" }));
-  await expect(handleContentMessage({ type: "hme:domain-options" }, sender, auth)).resolves.toEqual({ ok: false, error: "Reconnect HideMyEmail from the extension popup." });
+  await expect(handleContentMessage({ type: "hme:domain-options" }, sender, auth)).resolves.toEqual({ ok: false, error: "Reconnect Cuttlepost from the extension popup." });
   const unknown = deps(); unknown.domains.mockRejectedValueOnce(new Error("private URL hme_secret"));
-  await expect(handleContentMessage({ type: "hme:domain-options" }, sender, unknown)).resolves.toEqual({ ok: false, error: "HideMyEmail could not complete the request. Try again." });
+  await expect(handleContentMessage({ type: "hme:domain-options" }, sender, unknown)).resolves.toEqual({ ok: false, error: "Cuttlepost could not complete the request. Try again." });
 });
 
 test("admits valid popup-only inventory and mutation messages", async () => {
@@ -123,6 +123,6 @@ test.each([
 test("does not leak privileged operation failures", async () => {
   const d = deps(); d.list.mockRejectedValueOnce(new Error("hme_secret https://private.example"));
   const response = await handleContentMessage({ type: "hme:aliases:list", search: "x" }, popup, d);
-  expect(response).toEqual({ ok: false, error: "HideMyEmail could not complete the request. Try again." });
+  expect(response).toEqual({ ok: false, error: "Cuttlepost could not complete the request. Try again." });
   expect(JSON.stringify(response)).not.toMatch(/hme_secret|private\.example/);
 });

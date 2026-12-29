@@ -13,7 +13,7 @@ export function isValidLocalPart(s: string): boolean {
 const OPERATOR_LOCAL_PARTS = new Set([
   "admin", "administrator", "hostmaster", "postmaster", "webmaster", "root",
   "abuse", "security", "noc", "support", "help", "info", "billing", "privacy", "legal",
-  "noreply", "no-reply", "donotreply", "mailer-daemon", "hidemyemail", "action",
+  "noreply", "no-reply", "donotreply", "mailer-daemon", "hidemyemail", "cuttlepost", "action",
 ]);
 
 /** True for a local part that only the operator may use on a shared (global) domain. */

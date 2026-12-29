@@ -67,7 +67,7 @@ async function sendVerification(c: Context<AppEnv>, input: {
     const startedAt = Date.now();
     try {
       const messageId = await input.mail.send({
-        from: `HideMyEmail <noreply@${mainGlobalDomain}>`,
+        from: `Cuttlepost <noreply@${mainGlobalDomain}>`,
         to: input.email,
         rawBase64: buildVerificationEmail(input.email, input.verifyUrl, mainGlobalDomain),
       });
@@ -346,7 +346,7 @@ function renderBaseHtml(title: string, content: string): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${escapeHtml(title)} - HideMyEmail</title>
+  <title>${escapeHtml(title)} - Cuttlepost</title>
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'none'; frame-ancestors 'none';">
   <style>
     :root {
@@ -632,7 +632,7 @@ function buildVerificationEmail(to: string, verifyUrl: string, mainGlobalDomain:
 
               <!-- Brand Logo Wordmark matching website -->
               <div style="font-size:22px;font-weight:700;color:#e8e8ec;letter-spacing:-0.03em;margin-bottom:28px;font-family:'Bricolage Grotesque','Inter',sans-serif;text-align:center;user-select:none;">
-                hide<span style="background:rgba(255,179,0,0.15);color:#ffb300;border-radius:4px;padding:0 5px;margin:0 2px;border:1px solid rgba(255,179,0,0.2);font-size:0.85em;font-weight:700;vertical-align:middle;display:inline-block;">my</span>email
+                cuttle<span style="background:rgba(255,179,0,0.15);color:#ffb300;border-radius:4px;padding:0 5px;margin:0 2px;border:1px solid rgba(255,179,0,0.2);font-size:0.85em;font-weight:700;vertical-align:middle;display:inline-block;">post</span>
               </div>
 
               <!-- Heading -->
@@ -684,10 +684,10 @@ function buildVerificationEmail(to: string, verifyUrl: string, mainGlobalDomain:
           <tr>
             <td style="padding:24px 0 0;text-align:center;">
               <p style="margin:0 0 6px;font-size:11px;color:#55555f;font-family:'Inter',sans-serif;line-height:1.5;">
-                This link was requested for HideMyEmail. If you did not request this, you can safely ignore this email.
+                This link was requested for Cuttlepost. If you did not request this, you can safely ignore this email.
               </p>
               <p style="margin:0;font-size:11px;color:#55555f;font-family:'Inter',sans-serif;">
-                &copy; ${new Date().getFullYear()} HideMyEmail &middot; <a href="https://${escapeHtml(mainGlobalDomain)}" style="color:#ffb300;text-decoration:none;font-weight:500;">${escapeHtml(mainGlobalDomain)}</a>
+                &copy; ${new Date().getFullYear()} Cuttlepost &middot; <a href="https://${escapeHtml(mainGlobalDomain)}" style="color:#ffb300;text-decoration:none;font-weight:500;">${escapeHtml(mainGlobalDomain)}</a>
               </p>
             </td>
           </tr>
@@ -700,7 +700,7 @@ function buildVerificationEmail(to: string, verifyUrl: string, mainGlobalDomain:
 </body>
 </html>`;
 
-  const textBody = `Verify your email address for HideMyEmail
+  const textBody = `Verify your email address for Cuttlepost
 ===========================================
 
 You added ${to} as a destination for email forwarding.
@@ -710,10 +710,10 @@ ${verifyUrl}
 
 This link expires in 24 hours. If you did not request this, you can safely ignore this email.
 
-HideMyEmail (https://${mainGlobalDomain})`;
+Cuttlepost (https://${mainGlobalDomain})`;
 
   const msg = createMimeMessage();
-  const sender = { name: "HideMyEmail", addr: `noreply@${mainGlobalDomain}` };
+  const sender = { name: "Cuttlepost", addr: `noreply@${mainGlobalDomain}` };
   msg.setSender(sender);
   msg.setTo(to);
   msg.setSubject("Verify your email address");

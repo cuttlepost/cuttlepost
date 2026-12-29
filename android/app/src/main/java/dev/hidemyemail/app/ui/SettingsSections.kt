@@ -621,7 +621,7 @@ internal fun ExportSection(app: AppViewModel, freshAuth: FreshAuthCoordinator) {
                             val json = client?.exportData() ?: return
                             val send = Intent(Intent.ACTION_SEND).apply {
                                 type = "application/json"
-                                putExtra(Intent.EXTRA_SUBJECT, "HideMyEmail export")
+                                putExtra(Intent.EXTRA_SUBJECT, "Cuttlepost export")
                                 putExtra(Intent.EXTRA_TEXT, json)
                             }
                             context.startActivity(Intent.createChooser(send, "Export account data"))

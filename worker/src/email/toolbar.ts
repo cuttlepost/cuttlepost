@@ -39,7 +39,7 @@ export function buildToolbarHtml(links: ToolbarLinks, anchor: "top" | "bottom" =
 <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:${margin};${borderProp}:1px solid #e5e7eb;padding:${padding};font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;">
   <tr>
     <td style="font-size:11px;font-weight:700;letter-spacing:0.05em;color:#1a1a1f;padding-right:12px;">
-      hide<span style="background:#1a1a1f;color:#fff;padding:0 4px;border-radius:2px;">my</span>email
+      cuttle<span style="background:#1a1a1f;color:#fff;padding:0 4px;border-radius:2px;">post</span>
     </td>
     <td style="padding-right:6px;"><a href="mailto:${links.block}" style="${button}">Block</a></td>
     <td style="padding-right:6px;"><a href="mailto:${links.mute7}" style="${button}">Mute 7d</a></td>
@@ -53,7 +53,7 @@ export function buildToolbarText(links: ToolbarLinks): string {
   return [
     "",
     "--",
-    "hidemyemail actions:",
+    "Cuttlepost actions:",
     `  Block sender:  mailto:${links.block}`,
     `  Mute 7 days:   mailto:${links.mute7}`,
     `  Disable alias: mailto:${links.disable}`,

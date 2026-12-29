@@ -19,7 +19,7 @@ struct ServerSettingsView: View {
                 } header: {
                     Text("Server URL")
                 } footer: {
-                    Text("The origin of your HideMyEmail Worker, including https://.")
+                    Text("The origin of your Cuttlepost Worker, including https://.")
                 }
 
                 Section {

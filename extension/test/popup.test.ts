@@ -97,7 +97,7 @@ test("search ignores stale responses and supports error retry", async () => {
   old.resolve({ ok: true, aliases: [alias("1")] }); await Promise.resolve();
   expect(document.querySelector("#alias-list")!.textContent).not.toContain("alias1");
   mocks.send.mockResolvedValueOnce({ ok: false, error: "Safe error." }); document.querySelector<HTMLButtonElement>("#retry")!.click();
-  await vi.waitFor(() => expect(document.querySelector("#list-state")!.textContent).toBe("HideMyEmail could not complete the request. Try again."));
+  await vi.waitFor(() => expect(document.querySelector("#list-state")!.textContent).toBe("Cuttlepost could not complete the request. Try again."));
   expect(document.querySelector<HTMLButtonElement>("#retry")!.hidden).toBe(false);
 });
 

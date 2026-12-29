@@ -1,4 +1,4 @@
-# Self-host hidemyemail in Docker
+# Self-host Cuttlepost in Docker
 
 Runs the production Cloudflare Worker unchanged inside a container, using
 [Miniflare](https://github.com/cloudflare/workers-sdk/tree/main/packages/miniflare)
@@ -77,7 +77,7 @@ mail gateway:
    docker compose -f docker-compose.yml -f docker-compose.mail.yml up -d
    ```
 
-HideMyEmail rejects unknown recipients and stores accepted mail in an encrypted
+Cuttlepost rejects unknown recipients and stores accepted mail in an encrypted
 retry queue. It checks SPF/DKIM/DMARC, scans spam with Rspamd and viruses with
 ClamAV, then runs the normal alias forwarding rules. ClamAV needs about 3–4 GB
 of available RAM and may take several minutes to download signatures on its

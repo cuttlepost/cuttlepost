@@ -182,7 +182,7 @@ test("POST /api/destinations stores pending destination before sending verificat
   const rawMessage = new TextDecoder().decode(rawBytes);
   expect(rawMessage).not.toContain("—");
   const parsed = await PostalMime.parse(rawBytes);
-  expect(parsed.text).toContain("Verify your email address for HideMyEmail");
+  expect(parsed.text).toContain("Verify your email address for Cuttlepost");
 
   releaseSend();
   delete testEnv.__sesSend;
@@ -408,7 +408,7 @@ test("admin can send a selected test email type to an arbitrary destination", as
   expect(await res.json()).toEqual({ ok: true, type: "mfa", to: "operator@example.com" });
   expect(sent).toHaveLength(1);
   expect(sent[0].to).toBe("operator@example.com");
-  expect(sent[0].from).toBe("HideMyEmail <noreply@example.com>");
+  expect(sent[0].from).toBe("Cuttlepost <noreply@example.com>");
   const decoded = atob(sent[0].rawBase64);
   expect(decoded).toContain("Your Authentication Code");
   expect(decoded).toContain("123456");

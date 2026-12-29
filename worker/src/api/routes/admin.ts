@@ -148,7 +148,7 @@ export function adminRoutes() {
       delivery = {
         mail,
         message: {
-          from: `HideMyEmail <noreply@${mainGlobalDomain}>`,
+          from: `Cuttlepost <noreply@${mainGlobalDomain}>`,
           to: email,
           rawBase64: buildRecoveryEmail(email, url, mainGlobalDomain),
         },
@@ -337,7 +337,7 @@ export function adminRoutes() {
     const mainGlobalDomain = await getMainGlobalDomain(db, c.env) || "example.com";
     const { buildRecoveryEmail, buildMfaEmail, buildNotificationEmail } = await import("../../lib/mail/emails");
     let rawBase64: string;
-    let fromAddr = `HideMyEmail <noreply@${mainGlobalDomain}>`;
+    let fromAddr = `Cuttlepost <noreply@${mainGlobalDomain}>`;
     if (emailType === "recovery") {
       const recoveryUrl = canonicalUrl("/recover?token=test-token", c.env.APP_ORIGIN, c.req.url);
       rawBase64 = buildRecoveryEmail(email, recoveryUrl, mainGlobalDomain);
@@ -353,9 +353,9 @@ export function adminRoutes() {
     } else {
       rawBase64 = buildNotificationEmail(
         email,
-        "HideMyEmail Test Notification",
+        "Cuttlepost Test Notification",
         "Test Notification",
-        "This is a test notification from your HideMyEmail admin interface.",
+        "This is a test notification from your Cuttlepost admin interface.",
         mainGlobalDomain
       );
     }

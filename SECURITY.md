@@ -29,7 +29,7 @@ Security fixes target the current `main` branch. Public releases should be tagge
 
 ## Security model
 
-HideMyEmail is designed to avoid open-relay behavior:
+Cuttlepost is designed to avoid open-relay behavior:
 
 - Inbound mail is received by AWS SES, stored in S3, and delivered to the Worker through SNS.
 - SNS messages are signature-verified and restricted to configured topic ARNs.

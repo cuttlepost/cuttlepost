@@ -1,21 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <defs>
-    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="1.2" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-  </defs>
-  
-  <!-- Deep premium background -->
-  <rect width="32" height="32" rx="8" fill="#0d0d0f" />
-  <rect x="0.5" y="0.5" width="31" height="31" rx="7.5" stroke="#ffb300" stroke-opacity="0.15" stroke-width="1" />
-  
-  <!-- Envelope Outline -->
-  <path d="M6 10C6 8.89543 6.89543 8 8 8H24C25.1046 8 26 8.89543 26 10V22C26 23.1046 25.1046 24 24 24H8C6.89543 24 6 23.1046 6 22V10Z" stroke="#e8e8ec" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-  
-  <!-- Envelope Flap -->
-  <path d="M6 10L16 16.5L26 10" stroke="#e8e8ec" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-  
-  <!-- Glowing Amber Redaction Bar -->
-  <rect x="9.5" y="14" width="13" height="4.5" rx="1" fill="#ffb300" filter="url(#glow)" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="24" fill="#0d0d0f"/>
+  <clipPath id="body"><path d="M50 12C68 12 80 30 80 52C80 70 68 78 50 78C32 78 20 70 20 52C20 30 32 12 50 12Z"/></clipPath>
+  <path d="M87 46L88.15 47.89L88.8 49.87L88.69 51.82L87.79 53.62L86.29 55.21L84.54 56.61L82.95 57.93L81.8 59.35L81.22 61L81.09 62.95L81.13 65.13L80.98 67.33L80.35 69.32L79.1 70.86L77.26 71.85L75.06 72.35L72.79 72.59L70.7 72.88L68.96 73.51L67.55 74.66L66.34 76.3L65.14 78.18L63.76 79.97L62.08 81.28L60.13 81.86L58 81.68L55.84 80.91L53.77 79.92L51.84 79.11L50 78.8L48.16 79.11L46.23 79.92L44.16 80.91L42 81.68L39.87 81.86L37.92 81.28L36.24 79.97L34.86 78.18L33.66 76.3L32.45 74.66L31.04 73.51L29.3 72.88L27.21 72.59L24.94 72.35L22.74 71.85L20.9 70.86L19.65 69.32L19.02 67.33L18.87 65.13L18.91 62.95L18.78 61L18.2 59.35L17.05 57.93L15.46 56.61L13.71 55.21L12.21 53.62L11.31 51.82L11.2 49.87L11.85 47.89L13 46L14.25 44.23L15.2 42.55L15.6 40.86L15.41 39.06L14.81 37.09L14.16 34.97L13.86 32.84L14.2 30.87L15.29 29.22L17 27.95L19.07 27L21.11 26.19L22.84 25.27L24.1 24.02L24.94 22.35L25.55 20.33L26.22 18.19L27.21 16.24L28.65 14.8L30.55 14.04L32.75 13.92L35.04 14.24L37.24 14.62L39.21 14.7L40.97 14.25L42.61 13.2L44.27 11.77L46.04 10.3L47.97 9.21L50 8.8L52.03 9.21L53.96 10.3L55.73 11.77L57.39 13.2L59.03 14.25L60.79 14.7L62.76 14.62L64.96 14.24L67.25 13.92L69.45 14.04L71.35 14.8L72.79 16.24L73.78 18.19L74.45 20.33L75.06 22.35L75.9 24.02L77.16 25.27L78.89 26.19L80.93 27L83 27.95L84.71 29.22L85.8 30.87L86.14 32.84L85.84 34.97L85.19 37.09L84.59 39.06L84.4 40.86L84.8 42.55L85.75 44.23Z" fill="#ffd566"/>
+  <path d="M30 74V86M43.3 74V86M56.7 74V86M70 74V86" stroke="#ffb300" stroke-width="9" stroke-linecap="round"/>
+  <path d="M50 12C68 12 80 30 80 52C80 70 68 78 50 78C32 78 20 70 20 52C20 30 32 12 50 12Z" fill="#ffb300"/>
+  <path d="M0 0H100V28L53 50Q50 51.5 47 50L0 28Z" fill="#e09600" clip-path="url(#body)"/>
+  <path d="M26 62a10 10 0 1 0 20 0a10 10 0 1 0-20 0ZM54 62a10 10 0 1 0 20 0a10 10 0 1 0-20 0Z" fill="#fff8e6"/>
+  <path d="M30 60.5C30.5 66.5 34.5 66.5 36 62C37.5 66.5 41.5 66.5 42 60.5M58 60.5C58.5 66.5 62.5 66.5 64 62C65.5 66.5 69.5 66.5 70 60.5" fill="none" stroke="#1a1205" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

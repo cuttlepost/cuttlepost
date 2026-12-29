@@ -1,6 +1,6 @@
 # Configuration
 
-This page lists the runtime settings used by HideMyEmail.
+This page lists the runtime settings used by Cuttlepost.
 
 The system-settings editor saves only changed values. Mail configuration
 changes request fresh authentication when needed. An empty credential override
@@ -234,7 +234,7 @@ Set `MAIL_OUTBOUND_PROVIDER=smtp`, then use any standards-compliant SMTP relay:
 
 These recipes use the same raw-MIME SMTP implementation, not supplier-specific
 adapters. Disable click/open tracking in each supplier dashboard for forwarding
-privacy. HideMyEmail strips `Resend-Idempotency-Key`, `X-MC-*`, SendGrid
+privacy. Cuttlepost strips `Resend-Idempotency-Key`, `X-MC-*`, SendGrid
 `X-SMTPAPI`, and `X-Mailgun-*` from inbound mail before submission so external
 senders cannot inject recipients, tracking, tags, routing, or dedup controls.
 Provider acceptable-use rules and dynamic alias From-address policies vary;
@@ -248,7 +248,7 @@ external-gateway, provider SMTP, direct-delivery, DNS, and cutover instructions.
 
 ### Built-in Docker receiving
 
-The simplest Docker setup accepts Internet mail in HideMyEmail itself. Set
+The simplest Docker setup accepts Internet mail in Cuttlepost itself. Set
 `MAIL_INBOUND_PROVIDER=builtin` and a canonical `MAIL_HOSTNAME`, publish the
 mail Compose overlay's port 25, and point the alias domains' MX records at that
 hostname. The listener rejects unknown recipients before DATA. After DATA, it
@@ -283,7 +283,7 @@ claim host port 25 or start either scanner.
 
 The Docker listener is a private handoff point for incoming alias mail. A
 separate public mail gateway (MTA, or mail transfer agent) receives mail for
-your domain, checks and scans it, then sends it to the listener. HideMyEmail
+your domain, checks and scans it, then sends it to the listener. Cuttlepost
 looks up the alias and forwards the message to its destination through your
 configured outbound SES or SMTP provider. You do not enter an inbox password
 or fetch messages from IMAP/POP. Enabling this listener alone does not set up
@@ -299,14 +299,14 @@ Run a public MTA such as [Stalwart](https://stalw.art/docs/mta/overview/) on MX
 port 25. It must queue retries durably, validate SPF and DMARC, scan spam and
 malware, strip sender-supplied `X-HideMyEmail-Gateway-Result`, add the exact
 contract documented in the [mail provider guide](MAIL_PROVIDERS.md#2-add-the-gateway-verdict-header), and
-relay one envelope recipient per transaction to HideMyEmail with dedicated
-AUTH and TLS. HideMyEmail waits for processing before `250`; a 4xx leaves the
+relay one envelope recipient per transaction to Cuttlepost with dedicated
+AUTH and TLS. Cuttlepost waits for processing before `250`; a 4xx leaves the
 message in the upstream queue. Do not expose the gateway-mode handoff listener
 as a public MX. For public reception, use built-in mode or the supplied
 [reference gateway Compose stack](MAIL_PROVIDERS.md#reference-gateway-compose-stack).
 Ports 465/587 are secure relay/submission
 options, not alternate public MX ports. Configure `INBOUND_MX_HOST` with this
-gateway's actual public MX name; the private HideMyEmail listener is not an MX
+gateway's actual public MX name; the private Cuttlepost listener is not an MX
 target. The outbound provider supplies the DKIM records for its sending domain.
 The listener still rejects null-envelope-sender DSNs; do not route DSNs to it.
 

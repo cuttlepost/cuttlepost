@@ -90,7 +90,7 @@ fun LoginScreen(app: AppViewModel, serverUrl: String) {
                 modifier = Modifier.size(52.dp),
             )
             Spacer(Modifier.height(8.dp))
-            Text("HideMyEmail", style = Theme.displayStyle(34.sp, androidx.compose.ui.text.font.FontWeight.Bold))
+            Text("Cuttlepost", style = Theme.displayStyle(34.sp, androidx.compose.ui.text.font.FontWeight.Bold))
             Text(serverUrl, style = Theme.monoStyle(12.sp).copy(color = Theme.textSecondary))
 
             Spacer(Modifier.height(24.dp))

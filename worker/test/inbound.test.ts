@@ -135,7 +135,7 @@ test("disabled quota buffer blocks auto-create at admin alias limit", async () =
 
   expect(await q.getAlias(DB(), "three@hidemyemail.dev")).toBeNull();
   expect(sentinel.sent.length).toBe(1);
-  expect(sentinel.sent[0].from).toBe("HideMyEmail <noreply@example.com>");
+  expect(sentinel.sent[0].from).toBe("Cuttlepost <noreply@example.com>");
 });
 
 test("quota notification uses MAIN_GLOBAL_DOMAIN env fallback", async () => {
@@ -150,7 +150,7 @@ test("quota notification uses MAIN_GLOBAL_DOMAIN env fallback", async () => {
     { ...testEnv(sentinel), MAIN_GLOBAL_DOMAIN: "hidemyemail.dev" }
   );
 
-  expect(sentinel.sent[0].from).toBe("HideMyEmail <noreply@hidemyemail.dev>");
+  expect(sentinel.sent[0].from).toBe("Cuttlepost <noreply@hidemyemail.dev>");
   expect(atob(sentinel.sent[0].rawBase64)).toContain("https://hidemyemail.dev");
 });
 

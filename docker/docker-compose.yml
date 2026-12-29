@@ -1,4 +1,4 @@
-# hidemyemail.dev self-host stack.
+# Cuttlepost self-host stack.
 #
 # Pull pre-built image (recommended):
 #   docker compose -f docker/docker-compose.yml pull

@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "HideMyEmail"
+rootProject.name = "Cuttlepost"
 include(":app")

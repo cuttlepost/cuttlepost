@@ -1,7 +1,7 @@
 {
   "name": "hidemyemail-worker",
   "version": "1.5.1",
-  "description": "Cloudflare Worker for HideMyEmail alias service",
+  "description": "Cloudflare Worker for Cuttlepost alias service",
   "author": "tilianb",
   "license": "MIT",
   "private": true,

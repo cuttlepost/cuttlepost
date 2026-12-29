@@ -20,7 +20,7 @@ function buildHtmlWrapper(title: string, heading: string, bodyText: string, acti
           <tr>
             <td style="background:#18181d;border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:48px 40px;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,0.7);">
               <div style="font-size:22px;font-weight:700;color:#e8e8ec;letter-spacing:-0.03em;margin-bottom:28px;font-family:'Bricolage Grotesque','Inter',sans-serif;text-align:center;user-select:none;">
-                hide<span style="background:rgba(255,179,0,0.15);color:#ffb300;border-radius:4px;padding:0 5px;margin:0 2px;border:1px solid rgba(255,179,0,0.2);font-size:0.85em;font-weight:700;vertical-align:middle;display:inline-block;">my</span>email
+                cuttle<span style="background:rgba(255,179,0,0.15);color:#ffb300;border-radius:4px;padding:0 5px;margin:0 2px;border:1px solid rgba(255,179,0,0.2);font-size:0.85em;font-weight:700;vertical-align:middle;display:inline-block;">post</span>
               </div>
               <h1 style="margin:0 0 16px;font-size:24px;font-weight:700;line-height:1.2;letter-spacing:-0.02em;color:#e8e8ec;font-family:'Bricolage Grotesque','Inter',sans-serif;">
                 ${heading}
@@ -44,10 +44,10 @@ function buildHtmlWrapper(title: string, heading: string, bodyText: string, acti
           <tr>
             <td style="padding:24px 0 0;text-align:center;">
               <p style="margin:0 0 6px;font-size:11px;color:#55555f;font-family:'Inter',sans-serif;line-height:1.5;">
-                ${footerText !== undefined ? escapeHtml(footerText) : "This link was requested for HideMyEmail. If you did not request this, you can safely ignore this email."}
+                ${footerText !== undefined ? escapeHtml(footerText) : "This link was requested for Cuttlepost. If you did not request this, you can safely ignore this email."}
               </p>
               <p style="margin:0;font-size:11px;color:#55555f;font-family:'Inter',sans-serif;">
-                &copy; ${new Date().getFullYear()} HideMyEmail &middot; <a href="https://${escapeHtml(mainGlobalDomain)}" style="color:#ffb300;text-decoration:none;font-weight:500;">${escapeHtml(mainGlobalDomain)}</a>
+                &copy; ${new Date().getFullYear()} Cuttlepost &middot; <a href="https://${escapeHtml(mainGlobalDomain)}" style="color:#ffb300;text-decoration:none;font-weight:500;">${escapeHtml(mainGlobalDomain)}</a>
               </p>
             </td>
           </tr>
@@ -61,7 +61,7 @@ function buildHtmlWrapper(title: string, heading: string, bodyText: string, acti
 
 function buildMultipartEmail(to: string, subject: string, textBody: string, htmlBody: string, mainGlobalDomain: string): string {
   const msg = createMimeMessage();
-  msg.setSender({ name: "HideMyEmail", addr: `noreply@${mainGlobalDomain}` });
+  msg.setSender({ name: "Cuttlepost", addr: `noreply@${mainGlobalDomain}` });
   msg.setTo(to);
   msg.setSubject(subject);
   msg.addMessage({ contentType: "text/plain", data: textBody });
@@ -70,17 +70,17 @@ function buildMultipartEmail(to: string, subject: string, textBody: string, html
 }
 
 export function buildRecoveryEmail(to: string, url: string, mainGlobalDomain: string = "example.com"): string {
-  const textBody = `HideMyEmail Account Recovery
+  const textBody = `Cuttlepost Account Recovery
 ==============================
 
-You have requested a recovery link for your HideMyEmail account.
+You have requested a recovery link for your Cuttlepost account.
 Click the link below to verify your identity and generate a new secure passphrase:
 
 ${url}
 
 This link expires in 24 hours.
 
-HideMyEmail (https://${mainGlobalDomain})`;
+Cuttlepost (https://${mainGlobalDomain})`;
 
   const actionHtml = `
     <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 32px;width:100%;">
@@ -97,7 +97,7 @@ HideMyEmail (https://${mainGlobalDomain})`;
   const htmlBody = buildHtmlWrapper(
     "Account Recovery Link",
     `Account <span style="background:rgba(255,179,0,0.15);color:#ffb300;border-radius:4px;padding:0 5px;margin:0 1px;border:1px solid rgba(255,179,0,0.2);font-weight:700;display:inline-block;">Recovery</span>`,
-    "You have requested a recovery link for your HideMyEmail account. Click the button below to verify your identity and generate a new secure passphrase.",
+    "You have requested a recovery link for your Cuttlepost account. Click the button below to verify your identity and generate a new secure passphrase.",
     actionHtml,
     url,
     mainGlobalDomain
@@ -107,14 +107,14 @@ HideMyEmail (https://${mainGlobalDomain})`;
 }
 
 export function buildMfaEmail(to: string, code: string, mainGlobalDomain: string = "example.com"): string {
-  const textBody = `Your HideMyEmail Authentication Code
+  const textBody = `Your Cuttlepost Authentication Code
 =======================================
 
 Your 6-digit authentication code is: ${code}
 
 Enter this code on the recovery page to complete the process. This code expires soon.
 
-HideMyEmail (https://${mainGlobalDomain})`;
+Cuttlepost (https://${mainGlobalDomain})`;
 
   const actionHtml = `
     <div style="display:inline-block;background:#111114;border:1px dashed rgba(255,255,255,0.08);padding:12px 24px;border-radius:4px;font-family:'JetBrains Mono','Menlo',monospace;font-size:24px;font-weight:700;letter-spacing:0.2em;color:#e8e8ec;margin-bottom:32px;text-align:center;">
@@ -139,7 +139,7 @@ export function buildNotificationEmail(to: string, subject: string, heading: str
 
 ${bodyText}
 
-HideMyEmail (https://${mainGlobalDomain})`;
+Cuttlepost (https://${mainGlobalDomain})`;
 
   const htmlBody = buildHtmlWrapper(
     subject,
@@ -148,7 +148,7 @@ HideMyEmail (https://${mainGlobalDomain})`;
     "",
     undefined,
     mainGlobalDomain,
-    "This is an automated system notification from HideMyEmail."
+    "This is an automated system notification from Cuttlepost."
   );
 
   return buildMultipartEmail(to, subject, textBody, htmlBody, mainGlobalDomain);

@@ -1,6 +1,6 @@
 # Getting Started
 
-Set up your own HideMyEmail with your own domain. The Worker and dashboard run
+Set up your own Cuttlepost with your own domain. The Worker and dashboard run
 on Cloudflare. AWS SES receives and sends the mail.
 
 To run the app in a container instead of on Cloudflare, use the
@@ -9,7 +9,7 @@ To run the app in a container instead of on Cloudflare, use the
 [setup without AWS](CLOUDFLARE_EMAIL.md) uses Cloudflare for mail instead.
 
 <p align="center">
-  <img src="assets/architecture.svg" alt="HideMyEmail architecture: AWS SES receives mail, S3 stores the raw message, SNS invokes the Cloudflare Worker, and SES forwards it to the verified inbox. Web, iOS, Android, and extension clients use the Worker API backed by encrypted D1 state." width="1100">
+  <img src="assets/architecture.svg" alt="Cuttlepost architecture: AWS SES receives mail, S3 stores the raw message, SNS invokes the Cloudflare Worker, and SES forwards it to the verified inbox. Web, iOS, Android, and extension clients use the Worker API backed by encrypted D1 state." width="1100">
 </p>
 
 The Worker and its database can run on Cloudflare's free plan. AWS
@@ -28,7 +28,7 @@ You need:
 - **Node.js 24** or newer.
 
 > **Use a domain that has no mailboxes on it.** Step 5 sends all of the domain's
-> mail to HideMyEmail, so addresses you already have there would stop working.
+> mail to Cuttlepost, so addresses you already have there would stop working.
 > A subdomain such as `mail.example.com` works too.
 
 ## 1. Create the AWS resources

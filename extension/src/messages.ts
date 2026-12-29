@@ -83,7 +83,7 @@ export async function handleContentMessage(value: unknown, sender: chrome.runtim
   if ((!content || !contentSender(sender, deps.extensionId)) && (!popup || !popupSender(sender, deps.extensionId))) return unsupported();
   try {
     const config = await deps.loadConfig();
-    if (!config) return { ok: false, error: "Reconnect HideMyEmail from the extension popup." };
+    if (!config) return { ok: false, error: "Reconnect Cuttlepost from the extension popup." };
     if (popup) {
       if (popup.type === "hme:aliases:list") return { ok: true, aliases: await deps.list(config, popup.search) };
       if (popup.type === "hme:aliases:create") return { ok: true, alias: await deps.createRich(config, popup.input) };
@@ -101,7 +101,7 @@ export async function handleContentMessage(value: unknown, sender: chrome.runtim
     if (alias.domain !== message.domain || !alias.email.endsWith(`@${message.domain}`)) throw new Error("Unexpected alias domain");
     return { ok: true, alias: alias.email };
   } catch (error) {
-    if (record(error) && error.kind === "auth") return { ok: false, error: "Reconnect HideMyEmail from the extension popup." };
-    return { ok: false, error: "HideMyEmail could not complete the request. Try again." };
+    if (record(error) && error.kind === "auth") return { ok: false, error: "Reconnect Cuttlepost from the extension popup." };
+    return { ok: false, error: "Cuttlepost could not complete the request. Try again." };
   }
 }

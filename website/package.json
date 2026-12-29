@@ -3,7 +3,7 @@
   "type": "module",
   "version": "0.0.0",
   "private": true,
-  "description": "Astro Starlight documentation site for HideMyEmail (built from the repo's docs/).",
+  "description": "Astro Starlight documentation site for Cuttlepost (built from the repo's docs/).",
   "scripts": {
     "sync": "node scripts/sync-docs.mjs",
     "predev": "node scripts/sync-docs.mjs",

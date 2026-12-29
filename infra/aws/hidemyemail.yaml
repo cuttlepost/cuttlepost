@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  HideMyEmail mail backend. Receives mail with SES, stores it briefly in S3,
+  Cuttlepost mail backend. Receives mail with SES, stores it briefly in S3,
   notifies the Worker over SNS, and sends forwards through SES.
 
 # Walkthrough: docs/AWS_SES_SETUP.md
@@ -249,7 +249,7 @@ Resources:
   WorkerPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
-      Description: What the HideMyEmail Worker calls. Read-only checks are for the setup doctor.
+      Description: What the Cuttlepost Worker calls. Read-only checks are for the setup doctor.
       PolicyDocument:
         Version: "2012-10-17"
         Statement:

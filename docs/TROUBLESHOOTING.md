@@ -150,7 +150,7 @@ encryption off. Mail rejected in the meantime is not sent again.
 
 - Confirm `MAIL_OUTBOUND_PROVIDER=smtp`. Restart after an Admin change; use
   `docker compose up -d --force-recreate app` after editing `.env`.
-- Use `starttls` on port 587 or `implicit` on port 465. HideMyEmail rejects a
+- Use `starttls` on port 587 or `implicit` on port 465. Cuttlepost rejects a
   missing STARTTLS upgrade and invalid certificates.
 - Set both SMTP username and password, or leave both empty. Verify that the
   supplier accepts the alias domain and From address.
@@ -158,7 +158,7 @@ encryption off. Mail rejected in the meantime is not sent again.
   the certificate's DNS name.
 - Confirm the supplier's SPF include and DKIM records. SMTP acceptance does not
   guarantee inbox delivery, and non-SES providers do not feed bounce or
-  complaint events back to HideMyEmail.
+  complaint events back to Cuttlepost.
 
 ## Docker SMTP or mail queue fails
 

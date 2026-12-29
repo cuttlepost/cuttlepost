@@ -134,7 +134,7 @@ is an experimental option without AWS or Docker. Next, in order:
 
 - [ ] **Optional federated login, when the deployment model warrants it**
   _(authentication / advanced self-hosting or hosted growth)_. **Assessment:
-  useful integration, but not a core product goal.** HideMyEmail is
+  useful integration, but not a core product goal.** Cuttlepost is
   differentiated by serverless email aliases without a mail stack; federation
   does not improve that path, overlaps with the existing passkey login, adds
   another configuration and availability dependency, and creates substantial
@@ -148,7 +148,7 @@ is an experimental option without AWS or Docker. Next, in order:
     self-hosting default. It is valuable only if the official hosted service
     needs lower signup friction; each self-hoster otherwise has to register and
     maintain provider credentials, while users reveal to that provider that
-    they use HideMyEmail. If demand justifies it, evaluate in this order:
+    they use Cuttlepost. If demand justifies it, evaluate in this order:
     1. **Sign in with Apple:** best privacy and native-iOS fit, but requires an
        Apple developer setup and specialised client-secret/key handling.
     2. **Google:** broadest consumer reach and straightforward OIDC, but the

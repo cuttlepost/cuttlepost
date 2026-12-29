@@ -111,7 +111,7 @@ export function settingsRoutes() {
 
     const user = await c.env.DB.prepare("SELECT name FROM users WHERE id = ?").bind(userId).first<{ name: string | null }>();
     const account = user?.name || (userId === 1 ? "Admin" : `User ${userId}`);
-    const uri = makeTOTPUri(secret, "HideMyEmail", account);
+    const uri = makeTOTPUri(secret, "Cuttlepost", account);
 
     return c.json({ secret, uri });
   });
@@ -389,7 +389,7 @@ export function settingsRoutes() {
     const userName = user?.name || (userId === 1 ? "Admin" : `User ${userId}`);
 
     const options = await generateRegistrationOptions({
-      rpName: "HideMyEmail",
+      rpName: "Cuttlepost",
       rpID,
       userID: Uint8Array.from(new TextEncoder().encode(String(userId))),
       userName,

@@ -146,7 +146,7 @@ function Intro({ domain, compact }: { domain: string; compact: boolean }) {
   return (
     <div className={`login-panel-left${compact ? " is-compact" : ""}`}>
       <div className="login-layer login-brand-title">
-        hide<span className="brand-redact login-brand-mark">my</span>email
+        cuttle<span className="brand-redact login-brand-mark">post</span>
       </div>
 
       <div className="login-layer intro-body">

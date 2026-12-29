@@ -524,7 +524,7 @@ async function sendSystemNotification(db: D1Database, env: Env, to: string, subj
   const rawBase64 = buildNotificationEmail(to, subject, heading, bodyText, mainGlobalDomain);
   try {
     const mail = await getMailOutbound(env);
-    await mail.send({ from: `HideMyEmail <noreply@${mainGlobalDomain}>`, to, rawBase64 });
+    await mail.send({ from: `Cuttlepost <noreply@${mainGlobalDomain}>`, to, rawBase64 });
   } catch (err) {
     console.error("Failed to send system notification", err);
   }

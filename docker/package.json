@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Miniflare host that runs the hidemyemail Worker in a container.",
+  "description": "Miniflare host that runs the Cuttlepost Worker in a container.",
   "scripts": {
     "test": "node --test *.test.mjs"
   },

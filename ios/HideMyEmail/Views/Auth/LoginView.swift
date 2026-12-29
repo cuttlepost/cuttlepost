@@ -19,7 +19,7 @@ struct LoginView: View {
                     Image(systemName: "envelope.badge.shield.half.filled")
                         .font(.system(size: 44))
                         .foregroundStyle(Theme.accent)
-                    Text("HideMyEmail")
+                    Text("Cuttlepost")
                         .font(Theme.display(34, .bold))
                     Text(app.serverURLString)
                         .font(Theme.mono(12))

@@ -169,7 +169,7 @@ test("base64 messages from the system-mail builders are decoded for Cloudflare",
   await useMailProvider(DB(), "cloudflare");
   const binding = fakeEmailBinding();
   const raw = utf8(["From: n@alias.dev", "To: real@me.com", "Subject: S", "Message-ID: <1@alias.dev>", "", "body"].join("\r\n"));
-  await (await getMailOutbound({ ...env, EMAIL: binding } as any)).send({ from: "HideMyEmail <n@alias.dev>", to: "real@me.com", rawBase64: toBase64(raw) });
+  await (await getMailOutbound({ ...env, EMAIL: binding } as any)).send({ from: "Cuttlepost <n@alias.dev>", to: "real@me.com", rawBase64: toBase64(raw) });
   expect(new TextDecoder().decode(binding.sent[0]!.bytes)).toBe(new TextDecoder().decode(fromBase64(toBase64(raw))));
 });
 

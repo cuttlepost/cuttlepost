@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 #
-# hidemyemail.dev — self-host Docker image.
+# Self-host Docker image for Cuttlepost.
 #
 # Runs the Cloudflare Worker via Miniflare (workerd embedded in Node) so the
 # production code paths (D1, Assets binding, WebCrypto, fetch) work unchanged.

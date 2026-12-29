@@ -11,7 +11,7 @@ enum APIError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notConfigured:
-            return "No server is configured. Set your HideMyEmail server URL first."
+            return "No server is configured. Set your Cuttlepost server URL first."
         case .unauthorized:
             return "Your session has expired. Please sign in again."
         case .freshAuthRequired(let message):
