@@ -1,7 +1,7 @@
 # ios: the iPhone app
 
-One job: the native SwiftUI app. It is the reference design for mobile, and the owner
-wants its look kept. User instructions are in [README.md](README.md).
+One job: the native SwiftUI app. It is the reference design for mobile, so
+keep its look. User instructions are in [README.md](README.md).
 
 ## Inputs
 
@@ -18,8 +18,8 @@ wants its look kept. User instructions are in [README.md](README.md).
 - Passkey login requires a paid Apple team (Associated Domains). On a personal team,
   strip `CODE_SIGN_ENTITLEMENTS` locally to sideload, and never commit that strip.
 - `ios.yml` and `testflight.yml` use the default Xcode of an image with the iOS 27 SDK. Keep
-  the two the same. Pull request tests, betas and releases run on the smallest Namespace
-  Mac, billed by the minute. Fork pull requests use GitHub's free Macs.
+  the two the same. Each workflow's `runs-on` names its runner. Fork pull requests use a
+  GitHub-hosted Mac, so contributors need no runner of their own.
 - `testflight-distribute.yml` puts each uploaded build in the public TestFlight group. It
   finds the upload by the names of the TestFlight and Release workflows.
 

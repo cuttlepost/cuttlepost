@@ -20,7 +20,7 @@
 ## Patterns and Preferences
 
 **2026-10-06: Gateway image packaging**
-- Observation: The owner chose to track a dedicated gateway image as roadmap work, with Rspamd and ClamAV kept as separate Compose services rather than bundled processes.
+- Observation: A dedicated gateway image is roadmap work, with Rspamd and ClamAV kept as separate Compose services rather than bundled processes.
 - Action: Keep the current app-image gateway entrypoint until that work ships; the future image should exclude dashboard/Worker/Miniflare dependencies and follow app release tags and multi-architecture publication.
 - Confidence: high
 

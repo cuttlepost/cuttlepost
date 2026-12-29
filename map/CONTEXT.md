@@ -42,6 +42,8 @@ incorrectly" is useful. "Be careful with imports" is not. Leave out:
 - general best practice
 - machine-specific paths, device names, host quirks, or instructions tied to one
   agent's environment. Describe the tool versions needed and how to find them.
+- who runs the project, their accounts, what they pay, or their personal preferences.
+  Write a preference as a rule that anyone can follow, with its reason.
 
 When an entry becomes a rule everyone has to follow, move it to the contract or to
 `security.md` and delete the entry.

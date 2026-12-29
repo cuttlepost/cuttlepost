@@ -40,7 +40,7 @@
 ## Patterns and Preferences
 
 **2026-12-28: Wording and comments**
-- Observation: The owner wants visible text, docs and code comments checked against the antislop rules (github.com/miqdadbadjuber/anti-slop).
+- Observation: Visible text, docs and code comments follow one plain style, based on the antislop rules (github.com/miqdadbadjuber/anti-slop).
 - Action: Use no em dashes or banner comments, keep a comment to one or two lines, and leave API error strings alone because the native apps match them.
 - Confidence: high
 
@@ -49,19 +49,14 @@
 - Action: Write `{" "}` before inline tags in `.astro` files, and pass an empty `--env-file` in scripts that start a demo Worker.
 - Confidence: high
 
-**2026-10-06: External review integrations**
-- Observation: The external PR review app was removed, leaving its repository configuration and review guidance unused.
-- Action: Remove configuration for uninstalled review integrations; add app-specific files only while the corresponding integration is active.
+**2026-12-29: macOS runners that never arrive**
+- Observation: GitHub cancels a macOS job that gets no machine within 15 minutes, and a release waits on TestFlight.
+- Action: Keep iOS jobs on the runner their workflow names, once per change and with a time limit. Keep fork pull requests on GitHub-hosted runners.
 - Confidence: high
 
-**2026-12-29: Free Macs that never arrive**
-- Observation: GitHub cancels a macOS job that gets no machine within 15 minutes. That failed 4 iOS runs in two days, and a release waits on TestFlight.
-- Action: Run iOS pull request tests, betas and releases on Namespace's 4x7 Mac (US$0.06 a minute), once per change, with a time limit and no paid cache volume. Tests take about 1 minute and an upload about 2. Fork pull requests and everything else stay on free runners.
-- Confidence: high
-
-**2026-10-06: GitHub Actions runner cost**
-- Observation: Namespace runner usage costs more than the performance benefit for this public repository, including Android, CodeQL, Docker, iOS, and release jobs.
-- Action: Use GitHub-hosted runners for every workflow except iOS (see 2026-12-29); keep the Docker platform matrix native by pairing `ubuntu-latest` with `ubuntu-24.04-arm`.
+**2026-10-06: GitHub Actions runners**
+- Observation: GitHub-hosted runners are fast enough for the Android, CodeQL, Docker and release jobs.
+- Action: Use GitHub-hosted runners for every workflow except the iOS builds (see 2026-12-29); keep the Docker platform matrix native by pairing `ubuntu-latest` with `ubuntu-24.04-arm`.
 - Confidence: high
 
 **2026-09-28: Maintenance release preparation**
@@ -87,11 +82,6 @@
 **2026-09-15: Grouped dependency updates**
 - Observation: `@cloudflare/vitest-pool-workers` 0.22.0 requires Vitest 4.1, so a grouped Dependabot upgrade of the Worker to Vitest 5 makes `npm ci` fail before tests start even though standalone packages can use Vitest 5.
 - Action: Keep the Worker on Vitest 4.1 until the Cloudflare pool declares Vitest 5 compatibility; validate grouped updates with `npm ci` in every affected package.
-- Confidence: high
-
-**2026-09-08: Amp orb lifecycle hooks**
-- Observation: Amp's orb image provides the system `zip` and `unzip` commands required by the extension build, and this repository has no backing services to repair after resume.
-- Action: Rely on Amp's built-in tooling and resume behavior rather than maintaining repository hooks that only install those commands or print a no-op message.
 - Confidence: high
 
 **2026-08-03: Local PR-check parity**
