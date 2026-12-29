@@ -32,6 +32,7 @@ const description =
 
 const nav = [
   ["#features", "Features"],
+  ["#download", "Download"],
   ["#start", "Self-hosting"],
   ["#compare", "Compare"],
   [doc("getting-started"), "Docs"],
@@ -46,6 +47,13 @@ const features = [
   ["M12 4v8M7 6.5a7.5 7.5 0 1 0 10 0", "Off with one switch", "Turn off a single alias, or block a sender on one alias, a subdomain or your whole account."],
   ["M12 3l7 3v5c0 5-3 8-7 10c-4-2-7-5-7-10V6zM9 12l2 2 4-4", "Protected sign-in", "Passkeys, authenticator codes and one-time recovery codes. Your real address is encrypted in the database."],
   ["M9 11a3 3 0 1 0 0-6a3 3 0 0 0 0 6M3 19c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 14c2 .7 3 2.5 3 5", "Ready for a group", "Invite family or colleagues to your own server, with an admin panel, invite links and per-user limits."],
+];
+
+// Release files have the version in their names, so Android and the extension link to the release page.
+const downloads = [
+  { name: "iPhone", short: "iPhone", note: "Public beta, through TestFlight.", action: "Join the beta", href: TESTFLIGHT, icon: "M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2M11 18.5h2" },
+  { name: "Android", short: "Android", note: "An APK with each release.", action: "Get the APK", href: RELEASES, icon: "M5 17v-2a7 7 0 0 1 14 0v2zM8 8.8 6.3 6M16 8.8 17.7 6M9.5 13.5v.1M14.5 13.5v.1" },
+  { name: "Chrome, Edge and Brave", short: "Browser", note: "Offers an alias inside email fields.", guide: doc("browser-extension"), action: "Get the ZIP", href: RELEASES, icon: "M3 5h18v14H3zM3 9h18M6 7h.1M9 7h.1" },
 ];
 
 const disguises = [
@@ -213,28 +221,30 @@ const compare = [
         </div>
       </section>
 
-      <section class="wrap clients" id="apps">
+      <section class="wrap clients" id="download">
         <div>
-          <h2>Create an alias wherever you sign up</h2>
+          <h2>Download Cuttlepost</h2>
           <p class="intro">Every client works with the hosted app and with your own server.</p>
-          <dl>
-            <div>
-              <dt><a href={TESTFLIGHT}>iPhone</a></dt>
-              <dd>Native app, in public beta on TestFlight.</dd>
-            </div>
-            <div>
-              <dt><a href={RELEASES}>Android</a></dt>
-              <dd>Native app, as an APK with each release.</dd>
-            </div>
-            <div>
-              <dt><a href={doc("browser-extension")}>Chrome, Edge and Brave</a></dt>
-              <dd>An extension that offers an alias inside email fields. You install it by hand from the release ZIP.</dd>
-            </div>
-            <div>
-              <dt><a href={doc("api", "#bitwarden-setup")}>Bitwarden</a></dt>
-              <dd>Generate aliases from its username generator.</dd>
-            </div>
-          </dl>
+          <ul class="downloads">
+            {downloads.map(({ name, note, guide, action, href, icon }) => (
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
+                <div>
+                  <h3>{name}</h3>
+                  <p>{note}{guide && <Fragment>{" "}<a href={guide}>How to install it</a></Fragment>}</p>
+                </div>
+                <a class="btn btn-primary btn-small" href={href} aria-label={`${action}: ${name}`}>{action}</a>
+              </li>
+            ))}
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a4 4 0 1 0 0 8a4 4 0 0 0 0-8M11 12l8-8M16 7l3 3" /></svg>
+              <div>
+                <h3>Bitwarden</h3>
+                <p>Make aliases with its username generator.</p>
+              </div>
+              <a class="btn btn-small" href={doc("api", "#bitwarden-setup")} aria-label="Set it up: Bitwarden">Set it up</a>
+            </li>
+          </ul>
           <p class="small">Push notifications in the mobile apps need the hosted app.</p>
         </div>
         <Image
@@ -373,11 +383,16 @@ const compare = [
       <div>
         <a class="mark" href={`${base}/`} aria-label="Cuttlepost home"><img src={logo} alt="" width="30" height="30" />cuttle<span>post</span></a>
         <p class="small">Open-source email aliases. Formerly HideMyEmail.</p>
+        <nav class="get" aria-label="Download">
+          <h2>Download</h2>
+          {downloads.map(({ short, href, icon }) => (
+            <a href={href}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>{short}</a>
+          ))}
+        </nav>
       </div>
       <nav aria-label="Product">
         <h2>Product</h2>
         <a href={APP}>Hosted app</a>
-        <a href={RELEASES}>Downloads</a>
         <a href={doc("changelog")}>Changelog</a>
         <a href={doc("roadmap")}>Roadmap</a>
       </nav>
