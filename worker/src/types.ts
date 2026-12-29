@@ -4,6 +4,8 @@ export interface Env {
   ENVIRONMENT: string;
   BLOCKED_SUBDOMAINS?: string;
   DB: D1Database;
+  /** The dashboard's static files. */
+  ASSETS?: Fetcher;
   MAIL_OUTBOUND_PROVIDER?: string;
   MAIL_INBOUND_PROVIDER?: string;
   MAIL_HOSTNAME?: string;

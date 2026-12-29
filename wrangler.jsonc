@@ -13,7 +13,9 @@
   "observability": { "enabled": true },
   "assets": {
     "directory": "dashboard/dist",
-    "not_found_handling": "single-page-application",
+    "binding": "ASSETS",
+    // The Worker answers for missing files (notFound in worker/src/api/app.ts).
+    "not_found_handling": "none",
     "run_worker_first": ["/api/*", "/security-handoff", "/.well-known/apple-app-site-association", "/.well-known/assetlinks.json"]
   },
   "d1_databases": [

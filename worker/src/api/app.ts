@@ -268,5 +268,16 @@ export function createApp() {
     }
   });
 
+  // Requests that match no static file end up here. Dashboard addresses such as /recover get the
+  // page itself. A page file from another release must be a 404: files under /assets/ are cached for
+  // a year, so answering with the page would leave browsers with a broken copy.
+  app.notFound((c) => {
+    const url = new URL(c.req.url);
+    const isPage = ["GET", "HEAD"].includes(c.req.method) && !/^\/(api|internal|assets)\//.test(url.pathname);
+    if (isPage && c.env.ASSETS) return c.env.ASSETS.fetch(new Request(new URL("/", url), c.req.raw));
+    c.header("Cache-Control", "no-store");
+    return c.text("404 Not Found", 404);
+  });
+
   return app;
 }
