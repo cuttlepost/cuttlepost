@@ -50,7 +50,7 @@ body:
     id: version
     attributes:
       label: Version or image tag
-      placeholder: v1.6.0
+      placeholder: v1.6.1
     validations:
       required: true
   - type: input
