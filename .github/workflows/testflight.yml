@@ -30,8 +30,8 @@ jobs:
     name: Upload to TestFlight
     if: github.event_name != 'workflow_dispatch' || github.ref_name == 'main'
     # Apple requires the iOS 27 SDK from April 2027; macos-latest still has 26.
-    # Releases wait for this job, so they use a paid Mac. Betas from main can use a free one.
-    runs-on: ${{ github.event_name == 'push' && github.ref_type == 'branch' && 'xcode-27' || 'nscloud-macos-goldengate-arm64-4x7' }}
+    # Paid by the minute: GitHub's free Macs often don't arrive before it cancels the job.
+    runs-on: nscloud-macos-goldengate-arm64-4x7
     timeout-minutes: 20
     environment: production
     permissions:

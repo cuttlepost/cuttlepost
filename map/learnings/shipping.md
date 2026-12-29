@@ -46,8 +46,8 @@
 
 **2026-12-29: Free Macs that never arrive**
 - Observation: GitHub cancels a macOS job that gets no machine within 15 minutes. That failed 4 iOS runs in two days, and a release waits on TestFlight.
-- Action: Run iOS pull request tests and releases on Namespace's 4x7 Mac (US$0.06 a minute), once per change, with a time limit and no paid cache volume. Everything else stays on free runners.
-- Confidence: medium
+- Action: Run iOS pull request tests, betas and releases on Namespace's 4x7 Mac (US$0.06 a minute), once per change, with a time limit and no paid cache volume. Tests take about 1 minute and an upload about 2. Fork pull requests and everything else stay on free runners.
+- Confidence: high
 
 **2026-10-06: GitHub Actions runner cost**
 - Observation: Namespace runner usage costs more than the performance benefit for this public repository, including Android, CodeQL, Docker, iOS, and release jobs.
