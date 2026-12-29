@@ -96,6 +96,11 @@
 
 ## What Has Failed
 
+**2026-12-29: Moving the website to another domain**
+- Observation: DNS for cuttlepost.com pointed at GitHub Pages before the domain was set in the repository. The address showed a certificate error and lost its redirect.
+- Action: Set the custom domain in Settings → Pages first, then change DNS, then redirect the old domain once the new one answers over HTTPS.
+- Confidence: high
+
 **2026-12-28: Dependency batches**
 - Observation: `@cloudflare/vitest-pool-workers` pins the vitest major for the Worker, and Miniflare 5 needs a new `docker/server.mjs` config. postal-mime 4.1.4+ treats everything after a broken header line as body.
 - Action: Keep both majors ignored in `.github/dependabot.yml` until their blockers go, resolve lockfiles with npm 11, and pass `serializeMime(mime)` to PostalMime, never the raw bytes.

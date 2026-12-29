@@ -29,13 +29,13 @@ export default defineConfig({
         {
           icon: "github",
           label: "GitHub",
-          href: "https://github.com/tilianb/hidemyemail",
+          href: "https://github.com/cuttlepost/cuttlepost",
         },
       ],
       // Source of truth lives in the repo root, not in website/. The sync step
       // copies it into src/content/docs/, so "edit this page" points back there.
       editLink: {
-        baseUrl: "https://github.com/tilianb/hidemyemail/edit/main/",
+        baseUrl: "https://github.com/cuttlepost/cuttlepost/edit/main/",
       },
       sidebar: [
         {

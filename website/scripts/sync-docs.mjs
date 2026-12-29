@@ -15,8 +15,8 @@ import { BASE } from "../site.mjs";
 const WEBSITE_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
 const REPO_ROOT = dirname(WEBSITE_DIR);
 const OUT_DIR = join(WEBSITE_DIR, "src", "content", "docs");
-const BLOB = "https://github.com/tilianb/hidemyemail/blob/main";
-const RAW = "https://raw.githubusercontent.com/tilianb/hidemyemail/main";
+const BLOB = "https://github.com/cuttlepost/cuttlepost/blob/main";
+const RAW = "https://raw.githubusercontent.com/cuttlepost/cuttlepost/main";
 
 // Images served by the site itself: repo-relative prefix/file -> public path.
 const ASSETS_DIR = "docs/assets";
@@ -97,7 +97,7 @@ async function main() {
     const title = page.title || heading || page.slug;
     // "Edit page" must point at the real source in the repo, not the generated
     // (git-ignored) file under src/content/docs/.
-    const editUrl = `https://github.com/tilianb/hidemyemail/edit/main/${page.src}`;
+    const editUrl = `https://github.com/cuttlepost/cuttlepost/edit/main/${page.src}`;
     const frontmatter = `---\ntitle: ${yamlString(title)}\neditUrl: ${yamlString(editUrl)}\n---\n\n`;
     await writeFile(join(OUT_DIR, `${page.slug}.md`), frontmatter + rewritten + "\n");
     console.log(`synced ${page.src} -> ${page.slug}.md`);

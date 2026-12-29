@@ -17,7 +17,7 @@ final class SecurityFeatureTests: XCTestCase {
         override func stopLoading() {}
     }
 
-    private func client(baseURL: String = "https://app.hidemyemail.dev") -> APIClient {
+    private func client(baseURL: String = "https://app.cuttlepost.com") -> APIClient {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [URLStub.self]
         return APIClient(baseURL: URL(string: baseURL)!, token: "bearer", session: URLSession(configuration: config))
@@ -29,8 +29,8 @@ final class SecurityFeatureTests: XCTestCase {
         XCTAssertEqual(setup.secret, "ABC")
         let verified = try decoder.decode(MFAVerifyResponse.self, from: Data(#"{"ok":true,"backupCodes":["one","two"]}"#.utf8))
         XCTAssertEqual(verified.backupCodes, ["one", "two"])
-        let challenge = try decoder.decode(PasskeyRegistrationOptions.self, from: Data(#"{"challenge":"AQI","rp":{"id":"app.hidemyemail.dev","name":"HideMyEmail"},"user":{"id":"AwQ","name":"tilian","displayName":"Tilian"},"pubKeyCredParams":[{"type":"public-key","alg":-7}],"challengeToken":"signed"}"#.utf8))
-        XCTAssertEqual(challenge.rp.id, "app.hidemyemail.dev")
+        let challenge = try decoder.decode(PasskeyRegistrationOptions.self, from: Data(#"{"challenge":"AQI","rp":{"id":"app.cuttlepost.com","name":"HideMyEmail"},"user":{"id":"AwQ","name":"tilian","displayName":"Tilian"},"pubKeyCredParams":[{"type":"public-key","alg":-7}],"challengeToken":"signed"}"#.utf8))
+        XCTAssertEqual(challenge.rp.id, "app.cuttlepost.com")
         XCTAssertEqual(challenge.user.id, "AwQ")
         XCTAssertEqual(challenge.challengeToken, "signed")
     }
@@ -63,7 +63,7 @@ final class SecurityFeatureTests: XCTestCase {
             requests.append(request)
             let response = switch request.url!.path {
             case "/api/settings/reauth/passkey/challenge":
-                #"{"challenge":"AQI","rpId":"app.hidemyemail.dev","allowCredentials":[{"id":"AwQ"}],"passkey_token":"bound"}"#
+                #"{"challenge":"AQI","rpId":"app.cuttlepost.com","allowCredentials":[{"id":"AwQ"}],"passkey_token":"bound"}"#
             case "/api/settings/reauth/passkey/complete": #"{"fresh_auth":"elevated"}"#
             default: #"{"enabled":false,"backupCodesRemaining":0}"#
             }
@@ -152,8 +152,8 @@ final class SecurityFeatureTests: XCTestCase {
             case "/api/settings/mfa/setup": body = #"{"secret":"ABC","uri":"otpauth://x"}"#
             case "/api/settings/mfa/verify": body = #"{"ok":true,"backupCodes":["b1"]}"#
             case "/api/settings/mfa/backup-codes": body = #"{"backupCodes":["b2"]}"#
-            case "/api/settings/passkeys/challenge": body = #"{"challenge":"AQI","rp":{"id":"app.hidemyemail.dev","name":"HME"},"user":{"id":"AwQ","name":"u","displayName":"U"},"pubKeyCredParams":[],"challengeToken":"ct"}"#
-            case "/api/settings/security-handoff": body = #"{"url":"https://app.hidemyemail.dev/security-handoff?code=handoff"}"#
+            case "/api/settings/passkeys/challenge": body = #"{"challenge":"AQI","rp":{"id":"app.cuttlepost.com","name":"HME"},"user":{"id":"AwQ","name":"u","displayName":"U"},"pubKeyCredParams":[],"challengeToken":"ct"}"#
+            case "/api/settings/security-handoff": body = #"{"url":"https://app.cuttlepost.com/security-handoff?code=handoff"}"#
             default: body = #"{"ok":true}"#
             }
             return Self.response(request, body)
@@ -183,22 +183,22 @@ final class SecurityFeatureTests: XCTestCase {
     }
 
     func testNativeRegistrationSelectionRequiresExactOfficialCanonicalHost() throws {
-        XCTAssertTrue(SecurityRegistrationMode.forServer(try ServerOrigin("https://app.hidemyemail.dev")) == .native)
-        XCTAssertTrue(SecurityRegistrationMode.forServer(try ServerOrigin("https://APP.HIDEMYEMAIL.DEV:443")) == .native)
+        XCTAssertTrue(SecurityRegistrationMode.forServer(try ServerOrigin("https://app.cuttlepost.com")) == .native)
+        XCTAssertTrue(SecurityRegistrationMode.forServer(try ServerOrigin("https://APP.CUTTLEPOST.COM:443")) == .native)
         XCTAssertTrue(SecurityRegistrationMode.forServer(try ServerOrigin("https://self.example")) == .handoff)
-        XCTAssertTrue(SecurityRegistrationMode.forServer(try ServerOrigin("https://app.hidemyemail.dev:8443")) == .handoff)
+        XCTAssertTrue(SecurityRegistrationMode.forServer(try ServerOrigin("https://app.cuttlepost.com:8443")) == .handoff)
     }
 
     func testNativePasskeyRegistrationRequiresOfficialOriginAndExactRPID() throws {
-        let official = try ServerOrigin("https://app.hidemyemail.dev")
+        let official = try ServerOrigin("https://app.cuttlepost.com")
         let selfHosted = try ServerOrigin("https://self.example")
-        XCTAssertNoThrow(try NativePasskeyRegistration.validate(origin: official, rpID: "app.hidemyemail.dev"))
+        XCTAssertNoThrow(try NativePasskeyRegistration.validate(origin: official, rpID: "app.cuttlepost.com"))
 
-        for rpID in ["APP.HIDEMYEMAIL.DEV", "App.hidemyemail.dev", "app.hidemyemail.dev.evil.example"] {
+        for rpID in ["APP.CUTTLEPOST.COM", "App.cuttlepost.com", "app.cuttlepost.com.evil.example"] {
             XCTAssertThrowsError(try NativePasskeyRegistration.validate(origin: official, rpID: rpID), rpID)
         }
         XCTAssertThrowsError(try NativePasskeyRegistration.validate(
-            origin: selfHosted, rpID: "app.hidemyemail.dev"
+            origin: selfHosted, rpID: "app.cuttlepost.com"
         ))
     }
 
@@ -223,7 +223,7 @@ final class SecurityFeatureTests: XCTestCase {
             requests.append(request)
             let response = switch request.url!.path {
             case "/api/settings/mfa/passkey/challenge":
-                #"{"challenge":"AQI","rpId":"app.hidemyemail.dev","passkey_token":"signed"}"#
+                #"{"challenge":"AQI","rpId":"app.cuttlepost.com","passkey_token":"signed"}"#
             case "/api/settings/mfa/passkey/complete": #"{"ok":true,"backupCodes":["new-code"]}"#
             default: #"{"enabled":true,"backupCodesRemaining":1}"#
             }

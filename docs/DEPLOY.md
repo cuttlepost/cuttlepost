@@ -9,7 +9,7 @@ installation, follow [Getting started](GETTING_STARTED.md). For Docker, see
 | File | For | Commands run from |
 |---|---|---|
 | `wrangler.jsonc` | Your own instance | The repository root |
-| `worker/wrangler.jsonc` | The project's hosted instance, `app.hidemyemail.dev` | `worker/` |
+| `worker/wrangler.jsonc` | The project's hosted instance, `app.cuttlepost.com` | `worker/` |
 
 The root file has no account IDs. Wrangler finds the database by its name, and
 `npm run setup` creates it. To rename your instance, change `name` before setup.
@@ -66,6 +66,11 @@ The hosted instance uses the config in `worker/` and its own build script:
 `cf-build.sh` builds the dashboard and applies production migrations on `main`. It
 skips migrations on other branches, except `dev`, which it applies to the preview
 database.
+
+The Worker also answers at `app.hidemyemail.dev`, its address before the rename.
+Cloudflare forwards pages from there to `app.cuttlepost.com`, but not `/api/`, which
+Amazon SNS, older phone apps and saved extension settings still call. Keep both custom
+domains attached.
 
 To preview a short-lived branch, use a separate Workers Builds project with its own
 secrets and database:

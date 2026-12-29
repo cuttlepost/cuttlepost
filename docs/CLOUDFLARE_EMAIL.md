@@ -209,7 +209,7 @@ and Proton all qualify), and a second mailbox as the outside sender. Keep
     forwards in Cuttlepost and look for `rejected` messages.
 
 Please report what worked and what did not in a
-[GitHub issue](https://github.com/tilianb/hidemyemail/issues), without real addresses.
+[GitHub issue](https://github.com/cuttlepost/cuttlepost/issues), without real addresses.
 
 ## Go back to SES
 

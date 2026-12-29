@@ -35,7 +35,7 @@ the store password, key alias, and key password are read from the
 
 ### Pointing at a server
 
-The app defaults to `https://app.hidemyemail.dev`. Self-hosters can change the
+The app defaults to `https://app.cuttlepost.com`. Self-hosters can change the
 server URL from the **Server** button on the login screen (or Settings → Server
 once signed in). Remote servers must be a canonical HTTPS origin with no path,
 query, fragment, or credentials. HTTP is accepted only for loopback development.
@@ -98,7 +98,7 @@ setup, verification, one-time backup-code display, regeneration, and disable.
 Sensitive changes reauthenticate inline; the short-lived fresh-auth credential
 is held in memory only.
 
-The official `https://app.hidemyemail.dev` deployment enrolls passkeys natively
+The official `https://app.cuttlepost.com` deployment enrolls passkeys natively
 through Android Credential Manager. Its Worker must set `ANDROID_APP_ORIGINS`
 to the exact release signing-certificate origin and serve the corresponding
 Digital Asset Links response; see

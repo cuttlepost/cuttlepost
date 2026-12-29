@@ -43,7 +43,7 @@ class ApiClientSecurityTest {
 
     @Test fun generalPasskeyReauthUsesBoundTokenAndUpdatesOnlyFreshAuth() = runTest {
         client.freshAuth = "expired"
-        server.enqueue(json("""{"challenge":"abc","rpId":"app.hidemyemail.dev","userVerification":"required","passkey_token":"bound"}"""))
+        server.enqueue(json("""{"challenge":"abc","rpId":"app.cuttlepost.com","userVerification":"required","passkey_token":"bound"}"""))
         server.enqueue(json("""{"fresh_auth":"elevated"}"""))
 
         val challenge = client.freshAuthPasskeyChallenge()
@@ -103,12 +103,12 @@ class ApiClientSecurityTest {
     }
 
     @Test fun mfaPasskeyChallengeAndVerifyUseBoundTokenShapes() = runTest {
-        server.enqueue(json("""{"challenge":"abc","rpId":"app.hidemyemail.dev","allowCredentials":[],"passkey_token":"bound"}"""))
+        server.enqueue(json("""{"challenge":"abc","rpId":"app.cuttlepost.com","allowCredentials":[],"passkey_token":"bound"}"""))
         server.enqueue(json("""{"ok":true,"userId":2,"token":"bearer2","fresh_auth":"fresh2"}"""))
 
         val challenge = client.passkeyAuthenticationChallenge("mfa-token")
         assertFalse(json.parseToJsonElement(challenge.requestOptionsJson).jsonObject.containsKey("passkey_token"))
-        assertEquals("app.hidemyemail.dev", challenge.rpId)
+        assertEquals("app.cuttlepost.com", challenge.rpId)
         client.verifyPasskeyAuthentication("""{"id":"credential","response":{"signature":"sig"}}""", challenge.passkeyToken)
 
         val challengeRequest = server.takeRequest()
@@ -128,15 +128,15 @@ class ApiClientSecurityTest {
     }
 
     @Test fun passkeyChallengeAndHandoffUseNativeTokenMode() = runTest {
-        server.enqueue(json("""{"challenge":"abc","rp":{"id":"app.hidemyemail.dev","name":"HME"},"user":{"id":"u","name":"n","displayName":"N"},"pubKeyCredParams":[],"challengeToken":"ct"}"""))
+        server.enqueue(json("""{"challenge":"abc","rp":{"id":"app.cuttlepost.com","name":"HME"},"user":{"id":"u","name":"n","displayName":"N"},"pubKeyCredParams":[],"challengeToken":"ct"}"""))
         server.enqueue(json("""{"url":"${server.url("security-handoff?code=x")}"}"""))
 
         val challenge = client.passkeyChallenge()
         assertEquals("ct", challenge.challengeToken)
-        assertEquals("app.hidemyemail.dev", challenge.rpId)
+        assertEquals("app.cuttlepost.com", challenge.rpId)
         val options = json.parseToJsonElement(challenge.creationOptionsJson).jsonObject
         assertFalse(options.containsKey("challengeToken"))
-        assertEquals("app.hidemyemail.dev", options["rp"]?.jsonObject?.get("id")?.jsonPrimitive?.content)
+        assertEquals("app.cuttlepost.com", options["rp"]?.jsonObject?.get("id")?.jsonPrimitive?.content)
         client.securityHandoff()
 
         repeat(2) {
@@ -148,7 +148,7 @@ class ApiClientSecurityTest {
 
     @Test fun passkeyMfaRoundTripUsesCurrentAuthAndPreservesCredentials() = runTest {
         client.freshAuth = "current-fresh"
-        server.enqueue(json("""{"challenge":"abc","rpId":"app.hidemyemail.dev","userVerification":"required","passkey_token":"signed"}"""))
+        server.enqueue(json("""{"challenge":"abc","rpId":"app.cuttlepost.com","userVerification":"required","passkey_token":"signed"}"""))
         server.enqueue(json("""{"ok":true,"backupCodes":["NEW-CODE"]}"""))
 
         val challenge = client.passkeyMfaChallenge("backup-codes")
@@ -183,8 +183,8 @@ class ApiClientSecurityTest {
 
     @Test fun passkeyChallengeRequiresNonBlankStringTokenAndRpId() = runTest {
         val invalidResponses = listOf(
-            """{"challengeToken":123,"rp":{"id":"app.hidemyemail.dev"}}""",
-            """{"challengeToken":" ","rp":{"id":"app.hidemyemail.dev"}}""",
+            """{"challengeToken":123,"rp":{"id":"app.cuttlepost.com"}}""",
+            """{"challengeToken":" ","rp":{"id":"app.cuttlepost.com"}}""",
             """{"challengeToken":"ct","rp":{"id":true}}""",
             """{"challengeToken":"ct","rp":{"id":""}}""",
         )
@@ -255,25 +255,25 @@ class ApiClientSecurityTest {
 
 class SecurityOriginTest {
     @Test fun nativeChallengeRequiresOfficialServerAndExactLowercaseRpId() {
-        assertTrue(isValidNativePasskeyChallenge("https://app.hidemyemail.dev", "app.hidemyemail.dev"))
-        assertFalse(isValidNativePasskeyChallenge("https://app.hidemyemail.dev", "APP.HIDEMYEMAIL.DEV"))
-        assertFalse(isValidNativePasskeyChallenge("https://app.hidemyemail.dev", "login.app.hidemyemail.dev"))
-        assertFalse(isValidNativePasskeyChallenge("https://app.hidemyemail.dev", "hidemyemail.dev"))
-        assertFalse(isValidNativePasskeyChallenge("https://self.example", "app.hidemyemail.dev"))
+        assertTrue(isValidNativePasskeyChallenge("https://app.cuttlepost.com", "app.cuttlepost.com"))
+        assertFalse(isValidNativePasskeyChallenge("https://app.cuttlepost.com", "APP.CUTTLEPOST.COM"))
+        assertFalse(isValidNativePasskeyChallenge("https://app.cuttlepost.com", "login.app.cuttlepost.com"))
+        assertFalse(isValidNativePasskeyChallenge("https://app.cuttlepost.com", "hidemyemail.dev"))
+        assertFalse(isValidNativePasskeyChallenge("https://self.example", "app.cuttlepost.com"))
     }
 
     @Test fun nativePasskeysRequireExactOfficialHost() {
-        assertTrue(usesNativePasskeys("https://app.hidemyemail.dev"))
-        assertTrue(usesNativePasskeys("https://app.hidemyemail.dev/"))
-        assertFalse(usesNativePasskeys("http://app.hidemyemail.dev"))
-        assertFalse(usesNativePasskeys("https://evil.app.hidemyemail.dev"))
-        assertFalse(usesNativePasskeys("https://APP.HIDEMYEMAIL.DEV"))
-        assertFalse(usesNativePasskeys("https://app.hidemyemail.dev.evil.test"))
-        assertFalse(usesNativePasskeys("https://app.hidemyemail.dev:444"))
-        assertFalse(usesNativePasskeys("https://app.hidemyemail.dev:443"))
-        assertFalse(usesNativePasskeys("https://user@app.hidemyemail.dev"))
-        assertFalse(usesNativePasskeys("https://app.hidemyemail.dev/?x=1"))
-        assertFalse(usesNativePasskeys("https://app.hidemyemail.dev/#fragment"))
+        assertTrue(usesNativePasskeys("https://app.cuttlepost.com"))
+        assertTrue(usesNativePasskeys("https://app.cuttlepost.com/"))
+        assertFalse(usesNativePasskeys("http://app.cuttlepost.com"))
+        assertFalse(usesNativePasskeys("https://evil.app.cuttlepost.com"))
+        assertFalse(usesNativePasskeys("https://APP.CUTTLEPOST.COM"))
+        assertFalse(usesNativePasskeys("https://app.cuttlepost.com.evil.test"))
+        assertFalse(usesNativePasskeys("https://app.cuttlepost.com:444"))
+        assertFalse(usesNativePasskeys("https://app.cuttlepost.com:443"))
+        assertFalse(usesNativePasskeys("https://user@app.cuttlepost.com"))
+        assertFalse(usesNativePasskeys("https://app.cuttlepost.com/?x=1"))
+        assertFalse(usesNativePasskeys("https://app.cuttlepost.com/#fragment"))
     }
 
     @Test fun handoffMustMatchCanonicalServerOrigin() {

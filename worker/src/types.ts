@@ -43,7 +43,7 @@ export interface Env {
   TEST_MIGRATIONS?: unknown;
   DESTINATION_ENCRYPTION_KEY: string;
   ACTION_SECRET?: string;
-  // Web origin of the dashboard, e.g. https://app.hidemyemail.dev. Used as the
+  // Web origin of the dashboard, e.g. https://app.cuttlepost.com. Used as the
   // Canonical WebAuthn relying-party origin. Must be HTTPS except localhost.
   MAIN_GLOBAL_DOMAIN?: string;
   APP_ORIGIN?: string;

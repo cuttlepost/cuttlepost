@@ -31,6 +31,18 @@ final class CredentialSecurityTests: XCTestCase {
     }
 
     @MainActor
+    func testSavedServerFromBeforeTheRenameMovesToTheNewOne() {
+        let saved = UserDefaults.standard.string(forKey: "server_url")
+        defer { UserDefaults.standard.set(saved, forKey: "server_url") }
+
+        UserDefaults.standard.set("https://app.hidemyemail.dev", forKey: "server_url")
+        XCTAssertEqual(state(token: { _ in nil }, delete: {}).serverURLString, AppState.defaultServer)
+
+        UserDefaults.standard.set("https://mail.example.com", forKey: "server_url")
+        XCTAssertEqual(state(token: { _ in nil }, delete: {}).serverURLString, "https://mail.example.com")
+    }
+
+    @MainActor
     func testStaleBootstrapFailureDoesNotSignOutNewOrigin() async {
         var credential = (token: "", origin: "")
         var requestStarted: CheckedContinuation<Void, Never>?
@@ -184,7 +196,7 @@ final class CredentialSecurityTests: XCTestCase {
             case "/api/login":
                 return Self.response(request, #"{"mfa_required":true,"mfa_token":"mfa-challenge"}"#)
             case "/api/passkey/challenge":
-                return Self.response(request, #"{"challenge":"YWJj","rpId":"app.hidemyemail.dev","allowCredentials":[{"id":"Y3JlZGVudGlhbA"}]}"#)
+                return Self.response(request, #"{"challenge":"YWJj","rpId":"app.cuttlepost.com","allowCredentials":[{"id":"Y3JlZGVudGlhbA"}]}"#)
             default:
                 XCTFail("Unexpected request: \(request.url!.path)")
                 return Self.response(request, "{}")

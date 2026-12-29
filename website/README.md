@@ -1,6 +1,6 @@
 # Cuttlepost website
 
-The landing page and documentation at **<https://www.hidemyemail.dev/>**,
+The landing page and documentation at **<https://cuttlepost.com/>**,
 built with [Astro Starlight](https://starlight.astro.build/) and published to GitHub
 Pages.
 
@@ -86,11 +86,13 @@ Actions"**.
 
 ### Use a custom domain
 
-The site uses `www.hidemyemail.dev`, and `hidemyemail.dev` redirects to it. To set
+The site uses `cuttlepost.com`, and `hidemyemail.dev` redirects to it. To set
 this up again, or for a fork:
 
-1. In **Settings → Pages**, set the custom domain to the `www` name.
-2. Point `www` to `tilianb.github.io` with a `CNAME` record, and the bare domain to
+1. In **Settings → Pages**, set the custom domain. The site uses the name without
+   `www`. Do this before the DNS change, or the address shows a certificate error
+   until you do.
+2. Point `www` to `cuttlepost.github.io` with a `CNAME` record, and the bare domain to
    GitHub's [four `A` addresses](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site).
    On Cloudflare, set them to **DNS only**. Leave the `MX` records alone.
 3. Run the **Docs** workflow again. It asks GitHub for the site's address, so

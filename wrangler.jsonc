@@ -1,6 +1,6 @@
 // Configuration for your own instance, used by `npm run setup` and `npm run deploy` in this directory.
 //
-// worker/wrangler.jsonc deploys app.hidemyemail.dev. The names differ so this config can never touch it;
+// worker/wrangler.jsonc deploys app.cuttlepost.com. The names differ so this config can never touch it;
 // keep the runtime settings the same (docker/self-host.test.mjs checks).
 {
   "$schema": "worker/node_modules/wrangler/config-schema.json",

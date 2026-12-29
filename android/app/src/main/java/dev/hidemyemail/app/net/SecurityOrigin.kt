@@ -4,13 +4,13 @@ import java.net.URI
 
 fun usesNativePasskeys(serverUrl: String): Boolean = runCatching {
     val uri = URI(serverUrl)
-    uri.scheme == "https" && uri.host == "app.hidemyemail.dev" && uri.port == -1 &&
+    uri.scheme == "https" && uri.host == "app.cuttlepost.com" && uri.port == -1 &&
         (uri.rawPath.isNullOrEmpty() || uri.rawPath == "/") && uri.userInfo == null &&
         uri.rawQuery == null && uri.rawFragment == null
 }.getOrDefault(false)
 
 fun isValidNativePasskeyChallenge(serverUrl: String, rpId: String) =
-    usesNativePasskeys(serverUrl) && rpId == "app.hidemyemail.dev"
+    usesNativePasskeys(serverUrl) && rpId == "app.cuttlepost.com"
 
 fun isSafeSecurityHandoff(serverUrl: String, handoffUrl: String): Boolean = runCatching {
     val server = URI(serverUrl)

@@ -2,8 +2,8 @@ import { useState, type ReactNode } from "react";
 import { Cloud } from "lucide-react";
 import { CopyButton } from "../../ui";
 
-const TEMPLATE_URL = "https://github.com/tilianb/hidemyemail/blob/main/infra/aws/hidemyemail.yaml";
-const GUIDE_URL = "https://www.hidemyemail.dev/aws-ses-setup/";
+const TEMPLATE_URL = "https://github.com/cuttlepost/cuttlepost/blob/main/infra/aws/hidemyemail.yaml";
+const GUIDE_URL = "https://cuttlepost.com/aws-ses-setup/";
 
 function Command({ children }: { children: string }) {
   return (

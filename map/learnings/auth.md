@@ -2,6 +2,11 @@
 
 ## What Has Worked
 
+**2026-12-29: Moving the hosted app to another address**
+- Observation: `APP_ORIGIN` decides the passkey RP ID, the allowed `Origin` and the links in mail, and both phone apps pin the official address. SNS posts mail to the old address and does not follow a redirect safely.
+- Action: Change `APP_ORIGIN`, the phone pins, the entitlement and the extension default together, and map the old saved server to the new one. Redirect only pages, never `/api/`, and only after the deploy.
+- Confidence: medium
+
 **2026-09-06: Stale dashboard account binding**
 - Observation: Fresh-auth continuations checked the account only after a freshness error, allowing a stale tab's first action to run against a different account with fresh shared cookies. A profile preflight alone would still leave a race before the mutation.
 - Action: Bind dashboard requests to the loaded account with `X-Expected-User-ID` and compare it to the actual request's verified session before executing the route; reset the tab binding on explicit sign-in/out.

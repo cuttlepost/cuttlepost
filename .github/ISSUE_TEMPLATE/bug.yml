@@ -6,14 +6,14 @@ body:
     attributes:
       value: |
         This issue is public. Please replace real email addresses, domains you want to keep private, tokens and AWS account IDs before you post.
-        For a security problem, use [private reporting](https://github.com/tilianb/hidemyemail/security/advisories/new) instead.
+        For a security problem, use [private reporting](https://github.com/cuttlepost/cuttlepost/security/advisories/new) instead.
   - type: dropdown
     id: where
     attributes:
       label: Where does it happen?
       multiple: true
       options:
-        - Hosted app (app.hidemyemail.dev)
+        - Hosted app (app.cuttlepost.com)
         - Self-hosted on Cloudflare
         - Self-hosted with Docker
         - iOS app

@@ -10,8 +10,16 @@ HideMyEmail is now called Cuttlepost, with a cuttlefish as its logo.
 
 - Service emails now come from "Cuttlepost", and the "via" sender name format says
   "via Cuttlepost". Change any mail filter that looks for the old name.
-- Nothing needs to be moved or signed in again. Web addresses, Docker images, database
-  names, app IDs and the `X-HideMyEmail-` mail headers keep the old name.
+- Self-hosters have nothing to move. The Docker Hub image, database names, app IDs and
+  the `X-HideMyEmail-` mail headers keep the old name.
+- The hosted app is now at <https://app.cuttlepost.com>, and the old address forwards to
+  it. Sign in again with your passphrase, then add your passkeys again in **Settings**,
+  because a passkey only works at the address it was made for. Update the phone apps to
+  use passkeys there. Your aliases, API keys and the browser extension keep working.
+- The website is now <https://cuttlepost.com> and the source code is at
+  <https://github.com/cuttlepost/cuttlepost>. The old addresses forward to them.
+- Images on GHCR are now published as `ghcr.io/cuttlepost/cuttlepost`. If your `.env`
+  sets `IMAGE` to the old GHCR name, change it. Docker Hub stays the same.
 - The files attached to a release now start with `Cuttlepost-`.
 
 - The hosted app has a [privacy policy](docs/PRIVACY.md) and [terms](docs/TERMS.md).
@@ -754,18 +762,18 @@ encryption, deployment, and release safety for every installation.
 Pre-v1 baseline: core alias forwarding, reply-from-alias, MFA + passkeys,
 admin settings, Docker self-host, Cloudflare Workers deploy.
 
-[Unreleased]: https://github.com/tilianb/hidemyemail/compare/v1.5.1...HEAD
-[1.5.1]: https://github.com/tilianb/hidemyemail/compare/v1.5.0...v1.5.1
-[1.5.0]: https://github.com/tilianb/hidemyemail/compare/v1.4.2...v1.5.0
-[1.4.2]: https://github.com/tilianb/hidemyemail/compare/v1.4.1...v1.4.2
-[1.4.1]: https://github.com/tilianb/hidemyemail/compare/v1.4.0...v1.4.1
-[1.4.0]: https://github.com/tilianb/hidemyemail/compare/v1.3.0...v1.4.0
-[1.3.0]: https://github.com/tilianb/hidemyemail/compare/v1.2.1...v1.3.0
-[1.2.1]: https://github.com/tilianb/hidemyemail/compare/v1.2.0...v1.2.1
-[1.2.0]: https://github.com/tilianb/hidemyemail/compare/v1.1.1...v1.2.0
-[1.1.1]: https://github.com/tilianb/hidemyemail/compare/v1.1.0...v1.1.1
-[1.1.0]: https://github.com/tilianb/hidemyemail/compare/v1.0.2...v1.1.0
-[1.0.2]: https://github.com/tilianb/hidemyemail/compare/v1.0.1...v1.0.2
-[1.0.1]: https://github.com/tilianb/hidemyemail/compare/v1.0.0...v1.0.1
-[1.0.0]: https://github.com/tilianb/hidemyemail/compare/v0.9.2...v1.0.0
-[0.9.2]: https://github.com/tilianb/hidemyemail/releases/tag/v0.9.2
+[Unreleased]: https://github.com/cuttlepost/cuttlepost/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/cuttlepost/cuttlepost/compare/v1.5.0...v1.5.1
+[1.5.0]: https://github.com/cuttlepost/cuttlepost/compare/v1.4.2...v1.5.0
+[1.4.2]: https://github.com/cuttlepost/cuttlepost/compare/v1.4.1...v1.4.2
+[1.4.1]: https://github.com/cuttlepost/cuttlepost/compare/v1.4.0...v1.4.1
+[1.4.0]: https://github.com/cuttlepost/cuttlepost/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/cuttlepost/cuttlepost/compare/v1.2.1...v1.3.0
+[1.2.1]: https://github.com/cuttlepost/cuttlepost/compare/v1.2.0...v1.2.1
+[1.2.0]: https://github.com/cuttlepost/cuttlepost/compare/v1.1.1...v1.2.0
+[1.1.1]: https://github.com/cuttlepost/cuttlepost/compare/v1.1.0...v1.1.1
+[1.1.0]: https://github.com/cuttlepost/cuttlepost/compare/v1.0.2...v1.1.0
+[1.0.2]: https://github.com/cuttlepost/cuttlepost/compare/v1.0.1...v1.0.2
+[1.0.1]: https://github.com/cuttlepost/cuttlepost/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/cuttlepost/cuttlepost/compare/v0.9.2...v1.0.0
+[0.9.2]: https://github.com/cuttlepost/cuttlepost/releases/tag/v0.9.2

@@ -3,7 +3,7 @@
 Thanks for helping. Useful contributions, roughly in order of how much they help:
 
 1. **Trying to self-host it and telling us where you got stuck.** Use the
-   [self-hosting help form](https://github.com/tilianb/hidemyemail/issues/new/choose),
+   [self-hosting help form](https://github.com/cuttlepost/cuttlepost/issues/new/choose),
    even if you solved it yourself. Setup is the hardest part of this project.
 2. **Bug reports** with steps to reproduce.
 3. **Fixes and docs.** Small pull requests can go straight in.

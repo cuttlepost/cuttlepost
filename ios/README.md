@@ -62,7 +62,7 @@ ID must belong to the same Apple team.
 
 ### Pointing at a server
 
-The app defaults to `https://app.hidemyemail.dev`. Self-hosters can change the
+The app defaults to `https://app.cuttlepost.com`. Self-hosters can change the
 server URL from the **Server** button on the login screen (or Settings → Server
 once signed in). Remote servers must be a canonical HTTPS origin with no path,
 query, fragment, or credentials. HTTP is accepted only for loopback development.
@@ -111,12 +111,12 @@ Setup required for it to actually work (it cannot run on the unsigned simulator)
 
 1. **Worker:** deploy with the env vars from
    [`docs/CONFIGURATION.md`](../docs/CONFIGURATION.md): `APP_ORIGIN`
-   (the relying-party origin, e.g. `https://app.hidemyemail.dev`) and
+   (the relying-party origin, e.g. `https://app.cuttlepost.com`) and
    `APPLE_APP_ID` (`<TeamID>.dev.hidemyemail.app`). Confirm
    `https://<APP_ORIGIN host>/.well-known/apple-app-site-association` returns the
    `webcredentials` JSON.
 2. **App:** `HideMyEmail.entitlements` declares
-   `webcredentials:app.hidemyemail.dev`. The relying-party domain, `APP_ORIGIN`,
+   `webcredentials:app.cuttlepost.com`. The relying-party domain, `APP_ORIGIN`,
    and the AASA host must all match. Set a real `DEVELOPMENT_TEAM` and enable the
    **Associated Domains** capability on the App ID.
 3. **Enroll:** on the official associated origin, Settings → Security can

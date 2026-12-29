@@ -16,6 +16,8 @@ export default defineConfig({
           email: { send_email: [{ name: "SIMULATED_EMAIL" }] },
           bindings: { 
             TEST_MIGRATIONS: migrations,
+            // Not the hosted address from wrangler.jsonc. Tests that need one set their own.
+            APP_ORIGIN: "",
             SESSION_SECRET: "test-session-secret",
             ACTION_SECRET: "test-action-secret",
             DESTINATION_ENCRYPTION_KEY: "MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=" // 32-byte valid base64 key

@@ -115,7 +115,7 @@ queue + scan + auth         one recipient/message       private listener
 starts four services: the app, a standalone Cuttlepost gateway, Rspamd, and
 ClamAV. Both app and gateway use the named image
 `docker.io/tilianb/hidemyemail:${IMAGE_TAG:-latest}`. Set
-`IMAGE=ghcr.io/tilianb/hidemyemail` to use GHCR. Pin a validated release tag for
+`IMAGE=ghcr.io/cuttlepost/cuttlepost` to use GHCR. Pin a validated release tag for
 production; Rspamd and ClamAV already have version pins in the overlay.
 
 **The gateway needs v1.5.0 or later. Older images do not include

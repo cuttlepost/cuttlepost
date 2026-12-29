@@ -51,6 +51,7 @@ class AppViewModel(
     private val _serverUrl = MutableStateFlow(
         runCatching { ServerOrigin.parse(prefs.getString(SERVER_KEY, null) ?: DEFAULT_SERVER).value }
             .getOrDefault(DEFAULT_SERVER)
+            .let(::currentServer)
     )
     val serverUrl: StateFlow<String> = _serverUrl
 
@@ -324,7 +325,12 @@ class AppViewModel(
 
     companion object {
         private const val SERVER_KEY = "server_url"
-        const val DEFAULT_SERVER = "https://app.hidemyemail.dev"
+        const val DEFAULT_SERVER = "https://app.cuttlepost.com"
+
+        /** The hosted app's address before the rename. A phone that saved it moves to the new one. */
+        private const val FORMER_DEFAULT_SERVER = "https://app.hidemyemail.dev"
+
+        fun currentServer(server: String) = if (server == FORMER_DEFAULT_SERVER) DEFAULT_SERVER else server
     }
 
     private fun currentBinding() = serverUrl.value to generation

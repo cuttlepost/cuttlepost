@@ -10,7 +10,7 @@ enum AuthPhase: Equatable {
 @MainActor
 @Observable
 final class AppState {
-    /// The Cuttlepost server origin, e.g. https://app.hidemyemail.dev. Stored
+    /// The Cuttlepost server origin, e.g. https://app.cuttlepost.com. Stored
     /// so self-hosters can point the app at their own Worker deployment.
     private(set) var serverURLString: String {
         didSet { UserDefaults.standard.set(serverURLString, forKey: Self.serverKey) }
@@ -33,7 +33,9 @@ final class AppState {
     private let logoutPush: (APIClient?) async -> Void
 
     private static let serverKey = "server_url"
-    static let defaultServer = "https://app.hidemyemail.dev"
+    static let defaultServer = "https://app.cuttlepost.com"
+    /// The hosted app's address before the rename. A phone that saved it moves to the new one.
+    private static let formerDefaultServer = "https://app.hidemyemail.dev"
 
     init(
         loadToken: @escaping (String) -> String? = { KeychainStore.loadToken(origin: $0) },
@@ -43,7 +45,8 @@ final class AppState {
         logoutPush: @escaping (APIClient?) async -> Void = { await PushManager.shared.onLogout(client: $0) }
     ) {
         let saved = UserDefaults.standard.string(forKey: Self.serverKey)
-        let origin = (try? ServerOrigin(saved ?? Self.defaultServer).string) ?? Self.defaultServer
+        let parsed = (try? ServerOrigin(saved ?? Self.defaultServer).string) ?? Self.defaultServer
+        let origin = parsed == Self.formerDefaultServer ? Self.defaultServer : parsed
         self.serverURLString = origin
         self.binding = CredentialBinding(origin: origin)
         self.loadToken = loadToken
@@ -172,7 +175,7 @@ final class AppState {
             }
             return id
         }
-        let rp = opts.rpId ?? baseURL.host ?? "app.hidemyemail.dev"
+        let rp = opts.rpId ?? baseURL.host ?? "app.cuttlepost.com"
         try NativePasskey.validate(origin: ServerOrigin(snapshot.origin), rpID: rp)
 
         let assertion = try await PasskeyAuthenticator().assert(

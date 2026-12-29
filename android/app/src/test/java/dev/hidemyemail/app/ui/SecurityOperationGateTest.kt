@@ -61,8 +61,8 @@ class SecurityOperationGateTest {
     }
 
     @Test fun mfaPasskeyOptionRequiresCredentialAndOfficialHostedOrigin() {
-        assertTrue(canUsePasskeyForMfa(1, "https://app.hidemyemail.dev"))
-        assertFalse(canUsePasskeyForMfa(0, "https://app.hidemyemail.dev"))
+        assertTrue(canUsePasskeyForMfa(1, "https://app.cuttlepost.com"))
+        assertFalse(canUsePasskeyForMfa(0, "https://app.cuttlepost.com"))
         assertFalse(canUsePasskeyForMfa(1, "https://self.example"))
     }
 }
