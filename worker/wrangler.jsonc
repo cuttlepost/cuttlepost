@@ -62,6 +62,8 @@
       ],
       "vars": {
         "ENVIRONMENT": "preview",
+        // For mail only. Web requests use the address the preview is open on (src/index.ts).
+        "APP_ORIGIN": "https://hidemyemail-preview.cuttlepost.workers.dev",
         "APPLE_APP_ID": "3L2C79636P.dev.hidemyemail.app",
         // Sandbox APNs gateway — development-signed (Xcode) builds register here.
         "APNS_HOST": "api.sandbox.push.apple.com",
