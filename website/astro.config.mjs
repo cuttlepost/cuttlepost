@@ -10,6 +10,8 @@ const OG_IMAGE = `${SITE}${BASE}/assets/og.png`;
 export default defineConfig({
   site: SITE,
   base: BASE || "/",
+  // The README used to be published here.
+  redirects: { "/overview": `${BASE}/getting-started/` },
   integrations: [
     starlight({
       title: "HideMyEmail",
@@ -36,7 +38,6 @@ export default defineConfig({
         baseUrl: "https://github.com/tilianb/hidemyemail/edit/main/",
       },
       sidebar: [
-        { label: "Overview", slug: "overview" },
         {
           label: "Self-hosting",
           items: [

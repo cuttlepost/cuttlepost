@@ -12,8 +12,8 @@ Pages.
 | Screenshots and social image | `docs/assets/` in the repo root, see below |
 
 The landing page uses the dashboard's colours and typefaces. It loads nothing from
-other hosts and has no analytics; keep it that way. The comparison table appears both
-there and in the root `README.md`, so change both.
+other hosts and has no analytics; keep it that way. The comparison table is only
+there; the root `README.md` links to it.
 
 ## Single source of truth
 
@@ -23,7 +23,6 @@ keep in sync by hand:
 
 | Source | Page |
 |---|---|
-| `README.md` | Overview (`/overview/`) |
 | `docs/GETTING_STARTED.md` | Getting started |
 | `docs/DEPLOY.md` | Cloudflare deployment |
 | `docs/AWS_SES_SETUP.md` | AWS SES setup |
@@ -79,7 +78,7 @@ npm run dev      # runs sync-docs, then astro dev
 ## Deploy
 
 `.github/workflows/docs.yml` builds and publishes on every push to **`main`**
-that touches `website/`, `docs/`, `README.md`, `CHANGELOG.md`, or the workflow
+that touches `website/`, `docs/`, `CHANGELOG.md`, or the workflow
 itself. Publishing from `main` keeps the public site
 aligned with that branch; "Edit page" links also target `main`. Enable it once in
 **repo Settings → Pages → Source: "GitHub

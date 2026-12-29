@@ -1,7 +1,7 @@
 name: Docs
 
-# Builds the Astro Starlight site in website/ (content synced from docs/,
-# README, CHANGELOG, ROADMAP) and publishes it to GitHub Pages.
+# Builds the Astro Starlight site in website/ (content synced from docs/
+# and the changelog) and publishes it to GitHub Pages.
 # Enable once in repo Settings → Pages → Source: "GitHub Actions".
 
 on:
@@ -11,7 +11,6 @@ on:
     paths:
       - "website/**"
       - "docs/**"
-      - "README.md"
       - "CHANGELOG.md"
       - ".github/workflows/docs.yml"
 permissions: {}

@@ -2,6 +2,11 @@
 
 ## What Has Worked
 
+**2026-12-29: Rewriting published history**
+- Observation: A rewrite of `main` leaves tags, other branches, pull request refs and bot comments pointing at the old commits. Moving a release tag starts the Release workflow again.
+- Action: Rewrite every ref from one backup in the same run, pause the Release workflow while tags move, and check old and new trees differ only where intended.
+- Confidence: high
+
 **2026-12-29: Privacy claims**
 - Observation: Cloudflare Web Analytics can be on for a zone while the dashboard's CSP blocks its script, and server-rendered pages outside the dashboard loaded Google Fonts.
 - Action: Before writing "no tracking", check the zone's Web Analytics setting and search `worker/src` for external URLs, not only `dashboard/`.
