@@ -116,7 +116,7 @@ export function AccountCreated({ passphrase, recoveryCodes, username: initialUse
         <button
           type="button"
           className="btn btn-primary"
-          onClick={() => downloadText(`hidemyemail-${window.location.hostname}.txt`, text)}
+          onClick={() => downloadText(`cuttlepost-${window.location.hostname}.txt`, text)}
         >
           <Download size={15} /> Download as a file
         </button>

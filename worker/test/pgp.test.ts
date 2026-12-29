@@ -13,7 +13,7 @@ import { openPgpKey, readPublicKey, sealPgpKey } from "../src/lib/mail/pgp";
 import { resetDb } from "./helpers";
 
 const DB = () => env.DB as D1Database;
-const ALIAS = "shop@hidemyemail.dev";
+const ALIAS = "shop@cuttlepost.com";
 const INBOX = "real@me.com";
 const secret = () => (env as any).DESTINATION_ENCRYPTION_KEY as string;
 const DAY = 86_400_000;
@@ -35,7 +35,7 @@ let id: number;
 beforeEach(async () => {
   await resetDb(DB());
   await DB().prepare("DELETE FROM destinations").run();
-  await q.createDomain(DB(), "hidemyemail.dev", INBOX);
+  await q.createDomain(DB(), "cuttlepost.com", INBOX);
   await q.autoCreateAlias(DB(), 1, "shop", ALIAS);
   const row = await DB().prepare(
     "INSERT INTO destinations (user_id, email, email_hash, token, verified_at, created_at, is_default) VALUES (1, ?, ?, 't', 1, 1, 1) RETURNING id",
@@ -86,7 +86,7 @@ describe.each(["off", "on"])("PGP forwarding with inline actions %s", (pref) => 
     expect(wire!.split("\r\n").every((line) => line.length < 998)).toBe(true);
     // Delivery and replies still work from the outside.
     expect(decodeWords(getHeader(mime, "Subject")!)).toBe("Your order");
-    expect(getHeader(mime, "Reply-To")).toContain("shop+alice=store.com@hidemyemail.dev");
+    expect(getHeader(mime, "Reply-To")).toContain("shop+alice=store.com@cuttlepost.com");
 
     const mail = await decrypt(wire!);
     expect(mail.text).toContain("Order caf\u00e9 secret-text");

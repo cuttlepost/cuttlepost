@@ -75,7 +75,7 @@ test("auth mutations reject form-compatible content types", async () => {
 
 test("logout revokes a copied cookie session and enforces browser origin", async () => {
   const app = createApp();
-  const requestEnv = { ...testEnv, APP_ORIGIN: "https://app.hidemyemail.dev" };
+  const requestEnv = { ...testEnv, APP_ORIGIN: "https://app.cuttlepost.com" };
   const token = await (await import("../src/lib/auth/auth")).signSession("sek", 1, 3600);
   const cookie = `__Host-session=${token}`;
 
@@ -184,7 +184,7 @@ test("token mode is refused when a browser Origin is present (XSS guard)", async
   const res = await app.request("/api/login", {
     method: "POST",
     body: JSON.stringify({ password: "hunter2" }),
-    headers: { "Content-Type": "application/json", "X-Auth-Mode": "token", Origin: "https://app.hidemyemail.dev" },
+    headers: { "Content-Type": "application/json", "X-Auth-Mode": "token", Origin: "https://app.cuttlepost.com" },
   }, testEnv);
   expect(res.status).toBe(200);
   expect((await res.json() as any).token).toBeUndefined();
@@ -242,7 +242,7 @@ test("seeded per-alias rate limit matches fallback default", async () => {
 
 test("native passkey challenge echoes the challenge token; web does not", async () => {
   const app = createApp();
-  const appEnv = { ...testEnv, APP_ORIGIN: "https://app.hidemyemail.dev" };
+  const appEnv = { ...testEnv, APP_ORIGIN: "https://app.cuttlepost.com" };
 
   // Native: X-Auth-Mode token + no Origin → token in body so the cookieless
   // client can return it on verify.
@@ -259,7 +259,7 @@ test("native passkey challenge echoes the challenge token; web does not", async 
   // Web: Origin present → no token leaked into the body.
   const web = await app.request("/api/passkey/challenge", {
     method: "POST",
-    headers: { Origin: "https://app.hidemyemail.dev", "Content-Type": "application/json" },
+    headers: { Origin: "https://app.cuttlepost.com", "Content-Type": "application/json" },
     body: "{}",
   }, appEnv);
   expect(web.status).toBe(200);
@@ -288,7 +288,7 @@ test("passkey challenge fails with a controlled configuration error when APP_ORI
 test("account-bound passkey MFA challenge restricts credentials and rejects missing passkeys", async () => {
   const app = createApp();
   const db = env.DB as D1Database;
-  const requestEnv = { ...testEnv, APP_ORIGIN: "https://app.hidemyemail.dev" };
+  const requestEnv = { ...testEnv, APP_ORIGIN: "https://app.cuttlepost.com" };
   await db.prepare("UPDATE users SET active = 1, deleted_at = NULL, auth_version = 4 WHERE id = 1").run();
   await db.prepare("DELETE FROM mfa WHERE user_id = 1").run();
   await db.prepare("DELETE FROM passkey_credentials WHERE user_id = 1").run();
@@ -325,7 +325,7 @@ test("account-bound passkey MFA challenge restricts credentials and rejects miss
 test("bound passkey challenge rejects stale auth version and issues native token", async () => {
   const app = createApp();
   const db = env.DB as D1Database;
-  const requestEnv = { ...testEnv, APP_ORIGIN: "https://app.hidemyemail.dev" };
+  const requestEnv = { ...testEnv, APP_ORIGIN: "https://app.cuttlepost.com" };
   await db.prepare("UPDATE users SET active = 1, deleted_at = NULL, auth_version = 8 WHERE id = 1").run();
   await db.prepare("DELETE FROM mfa WHERE user_id = 1").run();
   await db.prepare("DELETE FROM passkey_credentials WHERE user_id = 1").run();
@@ -374,7 +374,7 @@ test("bound passkey verification rejects another account's credential before adm
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Auth-Mode": "token" },
     body: JSON.stringify({ id: "other-account-credential", passkey_token: token }),
-  }, { ...testEnv, APP_ORIGIN: "https://app.hidemyemail.dev" });
+  }, { ...testEnv, APP_ORIGIN: "https://app.cuttlepost.com" });
 
   expect(response.status).toBe(401);
   const body = await response.json() as Record<string, unknown>;
@@ -389,7 +389,7 @@ test("passkey completion keeps web and native challenge transports separate", as
     method: "POST",
     headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify({ id: "missing-credential", passkey_token: token }),
-  }, { ...testEnv, APP_ORIGIN: "https://app.hidemyemail.dev" });
+  }, { ...testEnv, APP_ORIGIN: "https://app.cuttlepost.com" });
 
   const native = await request({
     "X-Auth-Mode": "token",

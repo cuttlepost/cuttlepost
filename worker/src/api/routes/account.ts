@@ -142,7 +142,7 @@ export function accountRoutes() {
       status: 200,
       headers: {
         "Content-Type": "application/json",
-        "Content-Disposition": `attachment; filename="hidemyemail-export-${ts}.json"`,
+        "Content-Disposition": `attachment; filename="cuttlepost-export-${ts}.json"`,
         "Cache-Control": "private, no-store",
       },
     });

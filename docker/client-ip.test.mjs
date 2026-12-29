@@ -62,10 +62,10 @@ test("direct clients cannot spoof forwarding headers", () => {
     "CF-Connecting-IP": "203.0.113.9",
     "Forwarded": "for=203.0.113.9",
     "X-Forwarded-For": "203.0.113.9",
-    "X-HideMyEmail-Client-IP": "203.0.113.9",
+    "X-Cuttlepost-Client-IP": "203.0.113.9",
   }), "198.51.100.7", trustedProxySet());
 
-  assert.equal(headers.get("x-hidemyemail-client-ip"), "198.51.100.7");
+  assert.equal(headers.get("x-cuttlepost-client-ip"), "198.51.100.7");
   assert.equal(headers.has("forwarded"), false);
   assert.equal(headers.has("x-forwarded-for"), false);
   assert.equal(headers.has("cf-connecting-ip"), false);
@@ -74,26 +74,35 @@ test("direct clients cannot spoof forwarding headers", () => {
 test("only an explicitly trusted socket peer may supply the client IP", () => {
   const trusted = trustedProxySet("127.0.0.1, ::1");
   const headers = workerHeaders(
-    new Headers({ "X-HideMyEmail-Client-IP": "203.0.113.11" }),
+    new Headers({ "X-Cuttlepost-Client-IP": "203.0.113.11" }),
     "::ffff:127.0.0.1",
     trusted,
   );
-  assert.equal(headers.get("x-hidemyemail-client-ip"), "203.0.113.11");
+  assert.equal(headers.get("x-cuttlepost-client-ip"), "203.0.113.11");
+});
+
+test("a proxy set up before the rename still works, but a visitor cannot use the other name", () => {
+  const read = (values) => workerHeaders(new Headers(values), "127.0.0.1", trustedProxySet("127.0.0.1"));
+  const headers = read({ "X-HideMyEmail-Client-IP": "203.0.113.11" });
+  assert.equal(headers.get("x-cuttlepost-client-ip"), "203.0.113.11");
+  assert.equal(headers.has("x-hidemyemail-client-ip"), false);
+  assert.throws(() => read({ "X-HideMyEmail-Client-IP": "203.0.113.11", "X-Cuttlepost-Client-IP": "192.0.2.1" }), /one valid/);
+  assert.throws(() => read({}), /one valid/);
 });
 
 test("matches trusted proxies across equivalent IPv6 forms", () => {
   const headers = workerHeaders(
-    new Headers({ "X-HideMyEmail-Client-IP": "2001:0DB8:0:0:0:0:0:2" }),
+    new Headers({ "X-Cuttlepost-Client-IP": "2001:0DB8:0:0:0:0:0:2" }),
     "2001:0DB8:0:0:0:0:0:1",
     trustedProxySet("2001:db8::1"),
   );
-  assert.equal(headers.get("x-hidemyemail-client-ip"), "2001:db8::2");
+  assert.equal(headers.get("x-cuttlepost-client-ip"), "2001:db8::2");
 });
 
 test("trusted proxies must overwrite rather than append the client header", () => {
   assert.throws(
     () => workerHeaders(
-      new Headers({ "X-HideMyEmail-Client-IP": "203.0.113.11, 198.51.100.2" }),
+      new Headers({ "X-Cuttlepost-Client-IP": "203.0.113.11, 198.51.100.2" }),
       "127.0.0.1",
       trustedProxySet("127.0.0.1"),
     ),

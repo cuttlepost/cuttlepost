@@ -10,7 +10,7 @@ test("production deploy stops when its migration fails", async (t) => {
     new URL("../worker/package.json", import.meta.url),
     "utf8",
   ));
-  const directory = await mkdtemp(path.join(os.tmpdir(), "hidemyemail-deploy-"));
+  const directory = await mkdtemp(path.join(os.tmpdir(), "cuttlepost-deploy-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
 
   await writeFile(path.join(directory, "package.json"), JSON.stringify({

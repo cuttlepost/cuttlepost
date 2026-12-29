@@ -9,6 +9,7 @@ export const FORWARDING_HEADERS = [
   "x-forwarded-host",
   "x-forwarded-proto",
   "x-hide-my-email-client-ip",
+  "x-cuttlepost-client-ip",
   "x-hidemyemail-client-ip",
   "x-real-ip",
 ];
@@ -46,12 +47,16 @@ export function workerHeaders(incoming, socketAddress, trustedProxies) {
   const peerIp = normalizeIp(socketAddress);
   if (!peerIp) throw new Error("Request socket did not provide a valid peer IP");
 
-  const proxyIp = normalizeIp(incoming.get("x-hidemyemail-client-ip"));
+  // Proxies set up before the rename send the former name. If both arrive, one may come from the
+  // visitor, so they have to agree.
+  const claimed = ["x-cuttlepost-client-ip", "x-hidemyemail-client-ip"]
+    .map((name) => incoming.get(name)).filter((value) => value !== null).map(normalizeIp);
+  const proxyIp = claimed.every((ip) => ip === claimed[0]) ? claimed[0] : null;
   const clientIp = trustedProxies.has(peerIp) ? proxyIp : peerIp;
-  if (!clientIp) throw new Error("Trusted proxy did not provide one valid X-HideMyEmail-Client-IP value");
+  if (!clientIp) throw new Error("Trusted proxy did not provide one valid X-Cuttlepost-Client-IP value");
 
   const headers = new Headers(incoming);
   for (const name of FORWARDING_HEADERS) headers.delete(name);
-  headers.set("x-hidemyemail-client-ip", clientIp);
+  headers.set("x-cuttlepost-client-ip", clientIp);
   return headers;
 }

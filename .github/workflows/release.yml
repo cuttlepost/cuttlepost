@@ -120,7 +120,7 @@ jobs:
         run: npm ci && npm test && npm run zip
       - name: Verify packaged extension boundaries
         run: |
-          archive="extension/hidemyemail-extension.zip"
+          archive="extension/cuttlepost-extension.zip"
           test -f "$archive"
           mapfile -t entries < <(unzip -Z1 "$archive")
           printf '%s\n' "${entries[@]}" | grep -Eq '^manifest\.json$'

@@ -3,7 +3,9 @@ import { timingSafeEqual } from "node:crypto";
 import { SMTPServer } from "smtp-server";
 import { normalizeIp, trustedProxySet } from "./client-ip.mjs";
 
-const CONTROL = "x-hidemyemail-gateway-result";
+// Gateways set up before the rename send the former name.
+export const CONTROLS = new Set(["x-cuttlepost-gateway-result", "x-hidemyemail-gateway-result"]);
+const isControl = (line) => CONTROLS.has(line.slice(0, line.indexOf(":")).trim().toLowerCase());
 const ADDRESS = /^[^\s<>\r\n@]+@[^\s<>\r\n@]+$/;
 const VALUES = new Set(["PASS", "FAIL", "GRAY", "PROCESSING_FAILED", "DISABLED"]);
 
@@ -26,7 +28,7 @@ export function parseGatewayMessage(raw, gateway) {
     if (/^[ \t]/.test(line) && unfolded.length) unfolded[unfolded.length - 1] += ` ${line.trim()}`;
     else unfolded.push(line);
   }
-  const controls = unfolded.filter((line) => line.slice(0, line.indexOf(":")).trim().toLowerCase() === CONTROL);
+  const controls = unfolded.filter(isControl);
   if (controls.length !== 1) throw new Error("Exactly one trusted gateway result header is required");
   const entries = controls[0].slice(controls[0].indexOf(":") + 1).split(";").map((part) => {
     const [key, ...value] = part.trim().split("=");
@@ -42,7 +44,7 @@ export function parseGatewayMessage(raw, gateway) {
     if (!VALUES.has(fields[key])) throw new Error("Invalid gateway verdict");
     auth[key] = fields[key];
   }
-  const kept = unfolded.filter((line) => line.slice(0, line.indexOf(":")).trim().toLowerCase() !== CONTROL);
+  const kept = unfolded.filter((line) => !isControl(line));
   const bodyStart = end + (split < 0 ? 2 : separatorLength);
   const sanitized = Buffer.concat([Buffer.from(`${kept.join("\r\n")}\r\n\r\n`, "latin1"), raw.subarray(bodyStart)]);
   return { gateway, deliveryId: fields.id, auth, raw: sanitized };

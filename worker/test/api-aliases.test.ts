@@ -27,12 +27,12 @@ test("create domain, create + list + patch + delete alias", async () => {
   const encReal = await encryptDestination("real@me.com", testEnv.DESTINATION_ENCRYPTION_KEY);
   const hashReal = await hashDestination("real@me.com", testEnv.DESTINATION_ENCRYPTION_KEY);
   await (env.DB as D1Database).prepare(
-    "UPDATE settings SET value = 'hidemyemail.dev' WHERE key = 'main_global_domain'"
+    "UPDATE settings SET value = 'cuttlepost.com' WHERE key = 'main_global_domain'"
   ).run();
   // The POST /domains route requires the main global domain to exist with
   // allow_subdomain_aliases = 1 before any subdomain may be created.
   await (env.DB as D1Database).prepare(
-    "INSERT INTO domains (user_id, is_global, domain, allow_subdomain_aliases, active, verified_at, created_at) VALUES (1, 1, 'hidemyemail.dev', 1, 1, 123, ?)"
+    "INSERT INTO domains (user_id, is_global, domain, allow_subdomain_aliases, active, verified_at, created_at) VALUES (1, 1, 'cuttlepost.com', 1, 1, 123, ?)"
   ).bind(Date.now()).run();
   await (env.DB as D1Database).prepare("INSERT INTO destinations (user_id, email, email_hash, token, verified_at, created_at) VALUES (1, ?, ?, 'tok1', 123, 123)").bind(encReal, hashReal).run();
 
@@ -47,7 +47,7 @@ test("create domain, create + list + patch + delete alias", async () => {
   const ca = await app.request("/api/aliases", { method: "POST", headers: h, body: JSON.stringify({ domain_id: domainId, local_part: "shop", label: "shopping" }) }, testEnv);
   expect(ca.status).toBe(200);
   const alias = await ca.json<{ id: number; full_address: string; source: string }>();
-  expect(alias.full_address).toBe("shop@test-sub.hidemyemail.dev");
+  expect(alias.full_address).toBe("shop@test-sub.cuttlepost.com");
   expect(alias.source).toBe("dashboard");
 
   const list = await app.request("/api/aliases", { headers: { cookie } }, testEnv);
@@ -164,12 +164,12 @@ test("users only see and use active verified global domains", async () => {
   await db.prepare("INSERT INTO domains (id, user_id, is_global, domain, active, verified_at, created_at) VALUES (10, 1, 1, 'good.example', 1, 123, 123)").run();
   await db.prepare("INSERT INTO domains (id, user_id, is_global, domain, active, verified_at, created_at) VALUES (11, 1, 1, 'inactive.example', 0, 123, 123)").run();
   await db.prepare("INSERT INTO domains (id, user_id, is_global, domain, active, verified_at, created_at) VALUES (12, 1, 1, 'unverified.example', 1, NULL, 123)").run();
-  await db.prepare("INSERT INTO domains (id, user_id, is_global, domain, active, verified_at, created_at) VALUES (13, 2, 0, 'mine.hidemyemail.dev', 1, NULL, 123)").run();
+  await db.prepare("INSERT INTO domains (id, user_id, is_global, domain, active, verified_at, created_at) VALUES (13, 2, 0, 'mine.cuttlepost.com', 1, NULL, 123)").run();
 
   const list = await app.request("/api/domains", { headers: { cookie: userCookie } }, testEnv);
   expect(list.status).toBe(200);
   const domains = await list.json<any[]>();
-  expect(domains.map(d => d.domain)).toEqual(["good.example", "mine.hidemyemail.dev"]);
+  expect(domains.map(d => d.domain)).toEqual(["good.example", "mine.cuttlepost.com"]);
 
   const inactiveAlias = await app.request("/api/aliases", { method: "POST", headers: h, body: JSON.stringify({ domain_id: 11, local_part: "shop" }) }, testEnv);
   expect(inactiveAlias.status).toBe(400);
@@ -217,8 +217,8 @@ test("admin verify does not require wildcard MX when subdomain aliases are disab
     const url = new URL(String(input));
     const name = url.searchParams.get("name");
     const type = url.searchParams.get("type");
-    if (name === "_hidemyemail.hide.example" && type === "TXT") {
-      return Response.json({ Status: 0, Answer: [{ type: 16, data: "hidemyemail-verify=tok123" }] });
+    if (name === "_cuttlepost.hide.example" && type === "TXT") {
+      return Response.json({ Status: 0, Answer: [{ type: 16, data: "cuttlepost-verify=tok123" }] });
     }
     if (name === "hide.example" && type === "MX") {
       return Response.json({ Status: 0, Answer: [{ type: 15, data: "10 inbound-smtp.us-east-1.amazonaws.com." }] });
@@ -226,7 +226,7 @@ test("admin verify does not require wildcard MX when subdomain aliases are disab
     if (name === "hide.example" && type === "TXT") {
       return Response.json({ Status: 0, Answer: [{ type: 16, data: "v=spf1 include:amazonses.com ~all" }] });
     }
-    if (name === "_hidemyemail-probe.hide.example" && type === "MX") {
+    if (name === "_cuttlepost-probe.hide.example" && type === "MX") {
       return Response.json({ Status: 0, Answer: [] });
     }
     return Response.json({ Status: 3 });
@@ -238,6 +238,22 @@ test("admin verify does not require wildcard MX when subdomain aliases are disab
   const body = await res.json<{ verified: boolean; results: { wildcard_mx: boolean } }>();
   expect(body.verified).toBe(true);
   expect(body.results.wildcard_mx).toBe(true);
+});
+
+test("a domain verified before the rename keeps passing with its old record", async () => {
+  const db = env.DB as D1Database;
+  await db.prepare(
+    "INSERT INTO domains (id, user_id, is_global, domain, allow_subdomain_aliases, active, verification_token, created_at) VALUES (42, 1, 1, 'old.example', 0, 1, 'tok123', 123)"
+  ).run();
+  const verify = async (name: string, data: string) => {
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => new URL(String(input)).searchParams.get("name") === name
+      ? Response.json({ Status: 0, Answer: [{ type: 16, data }] }) : Response.json({ Status: 3 })) as any;
+    const res = await createApp().request("/api/admin/domains/42/verify", { method: "POST", headers: { cookie, "Content-Type": "application/json" } }, testEnv);
+    return (await res.json<{ verified: boolean }>()).verified;
+  };
+  expect(await verify("_hidemyemail.old.example", "hidemyemail-verify=tok123")).toBe(true);
+  expect(await verify("_hidemyemail.old.example", "hidemyemail-verify=other")).toBe(false);
+  expect(await verify("_hidemyemail.old.example", "cuttlepost-verify=tok123")).toBe(false);
 });
 
 test("custom DNS targets verify by exact MX and SPF matches", async () => {
@@ -254,10 +270,10 @@ test("custom DNS targets verify by exact MX and SPF matches", async () => {
     const url = new URL(String(input));
     const name = url.searchParams.get("name");
     const type = url.searchParams.get("type");
-    if (name === "_hidemyemail.custom.example" && type === "TXT") return Response.json({ Status: 0, Answer: [{ type: 16, data: "hidemyemail-verify=customtok" }] });
+    if (name === "_cuttlepost.custom.example" && type === "TXT") return Response.json({ Status: 0, Answer: [{ type: 16, data: "cuttlepost-verify=customtok" }] });
     if (name === "custom.example" && type === "MX") return Response.json({ Status: 0, Answer: [{ type: 15, data: "10 mx.gateway.example.evil." }, { type: 15, data: "20 mx.gateway.example." }] });
     if (name === "custom.example" && type === "TXT") return Response.json({ Status: 0, Answer: [{ type: 16, data: "v=spf1 include:spf.provider.example.evil -all" }, { type: 16, data: "v=spf1 include:spf.provider.example -all" }] });
-    if (name === "_hidemyemail-probe.custom.example" && type === "MX") return Response.json({ Status: 0, Answer: [{ type: 15, data: "10 mx.gateway.example.evil." }] });
+    if (name === "_cuttlepost-probe.custom.example" && type === "MX") return Response.json({ Status: 0, Answer: [{ type: 15, data: "10 mx.gateway.example.evil." }] });
     return Response.json({ Status: 3 });
   }) as any;
 

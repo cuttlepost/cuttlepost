@@ -4,7 +4,7 @@
 // keep the runtime settings the same (docker/self-host.test.mjs checks).
 {
   "$schema": "worker/node_modules/wrangler/config-schema.json",
-  "name": "my-hidemyemail",
+  "name": "my-cuttlepost",
   "main": "worker/src/index.ts",
   "compatibility_date": "2026-05-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -17,7 +17,7 @@
     "run_worker_first": ["/api/*", "/security-handoff", "/.well-known/apple-app-site-association", "/.well-known/assetlinks.json"]
   },
   "d1_databases": [
-    { "binding": "DB", "database_name": "my-hidemyemail", "migrations_dir": "worker/migrations" }
+    { "binding": "DB", "database_name": "my-cuttlepost", "migrations_dir": "worker/migrations" }
   ],
   // To send mail through Cloudflare instead of AWS SES (experimental), read
   // docs/CLOUDFLARE_EMAIL.md and add: "send_email": [{ "name": "EMAIL" }],

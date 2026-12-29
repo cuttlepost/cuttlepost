@@ -24,8 +24,8 @@ beforeEach(async () => {
   // resetDb leaves `settings` untouched; clear it so a setting written by one
   // test (e.g. events_retention_days = -1) can't leak into the next.
   await DB().prepare("DELETE FROM settings").run();
-  await q.createDomain(DB(), "hidemyemail.dev", "real@me.com");
-  await q.autoCreateAlias(DB(), 1, "shop", "shop@hidemyemail.dev");
+  await q.createDomain(DB(), "cuttlepost.com", "real@me.com");
+  await q.autoCreateAlias(DB(), 1, "shop", "shop@cuttlepost.com");
 });
 
 test("pruneOldEvents deletes events older than retention, keeps recent", async () => {

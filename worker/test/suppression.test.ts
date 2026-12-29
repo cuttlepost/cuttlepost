@@ -24,7 +24,7 @@ import { makeSignedSnsBody } from "./sns-signature";
 // --------------------------------------------------------------------------
 
 const ARN = "arn:aws:sns:ap-southeast-2:123:ses-notifs";
-const INBOUND_ARN = "arn:aws:sns:ap-southeast-2:123456789012:hidemyemail-inbound-notifications";
+const INBOUND_ARN = "arn:aws:sns:ap-southeast-2:123456789012:cuttlepost-inbound-notifications";
 
 const DB = () => env.DB as D1Database;
 
@@ -44,7 +44,7 @@ function inboundEnv(opts: { certPem?: string; raw?: string } = {}) {
   const sesSent: any[] = [];
   const raw = opts.raw ?? [
     "From: Alice <alice@store.com>",
-    "To: shop@test.hidemyemail.dev",
+    "To: shop@test.cuttlepost.com",
     "Subject: Order update",
     "MIME-Version: 1.0",
     "Content-Type: text/plain",
@@ -55,7 +55,7 @@ function inboundEnv(opts: { certPem?: string; raw?: string } = {}) {
   return {
     ...env,
     SNS_INBOUND_TOPIC_ARN: INBOUND_ARN,
-    S3_INBOUND_BUCKET: "hidemyemail-inbound-raw",
+    S3_INBOUND_BUCKET: "cuttlepost-inbound-raw",
     SES_ACCESS_KEY_ID: "AKIATEST",
     SES_SECRET_ACCESS_KEY: "testsecret",
     SES_REGION: "ap-southeast-2",
@@ -442,7 +442,7 @@ test("soft bounce threshold 0 disables transient suppression", async () => {
 test("inbound to suppressed destination → no SES send, reject event", async () => {
   // Insert a domain for inbound routing
   await DB().prepare(
-    "INSERT INTO domains (user_id, is_global, domain, default_destination, active, created_at) VALUES (1, 1, 'test.hidemyemail.dev', NULL, 1, ?)"
+    "INSERT INTO domains (user_id, is_global, domain, default_destination, active, created_at) VALUES (1, 1, 'test.cuttlepost.com', NULL, 1, ?)"
   ).bind(Date.now()).run();
 
   // Insert suppressed destination as is_default for user 1
@@ -453,12 +453,12 @@ test("inbound to suppressed destination → no SES send, reject event", async ()
   // Set this destination as the domain default using the encrypted value
   const enc = await encryptDestination("global", env.DESTINATION_ENCRYPTION_KEY);
   // The domain default_destination points to "global" (resolves to is_default destination)
-  await DB().prepare("UPDATE domains SET default_destination = ? WHERE domain = 'test.hidemyemail.dev'")
+  await DB().prepare("UPDATE domains SET default_destination = ? WHERE domain = 'test.cuttlepost.com'")
     .bind(enc).run();
 
   const e = inboundEnv();
   const app = createApp();
-  const signed = await signedInbound("shop@test.hidemyemail.dev");
+  const signed = await signedInbound("shop@test.cuttlepost.com");
   const res = await app.request("/api/ses/inbound", {
     method: "POST",
     headers: { "Content-Type": "text/plain" },

@@ -12,7 +12,7 @@ import { createSmtpIngress, parseGatewayMessage } from "./smtp-ingress.mjs";
 
 test("gateway removes forged folded control headers and preserves binary MIME", () => {
   const raw = Buffer.concat([
-    Buffer.from("From: sender@example.net\r\nX-HideMyEmail-Gateway-Result: v=1; id=forged\r\n spam=PASS\r\nx-hidemyemail-gateway-result: forged-again\r\nSubject: keep\r\n\r\n"),
+    Buffer.from("From: sender@example.net\r\nX-Cuttlepost-Gateway-Result: v=1; id=forged\r\n spam=PASS\r\nx-hidemyemail-gateway-result: forged-again\r\nSubject: keep\r\n\r\n"),
     Buffer.from([0, 255, 13, 10, 128]),
   ]);
   const auth = { spf: "FAIL", dmarc: "GRAY", spam: "FAIL", virus: "PASS" };
@@ -89,7 +89,7 @@ test("public gateway queues, scans, and hands off through authenticated verified
   const client = nodemailer.createTransport({ host: "127.0.0.1", port: gateway.server.server.address().port, ignoreTLS: true });
   t.after(() => client.close());
   const message = { envelope: { from: "sender@sender.invalid", to: ["alias@aliases.invalid"] },
-    raw: Buffer.from("From: sender@sender.invalid\r\nX-HideMyEmail-Gateway-Result: forged\r\nSubject: test\r\n\r\nprivate body") };
+    raw: Buffer.from("From: sender@sender.invalid\r\nX-Cuttlepost-Gateway-Result: forged\r\nSubject: test\r\n\r\nprivate body") };
   await assert.rejects(client.sendMail({ ...message, envelope: { ...message.envelope, from: "" } }), error => error.responseCode === 550);
   await assert.rejects(client.sendMail({ ...message, envelope: { ...message.envelope, to: ["alias@other.invalid"] } }), error => error.responseCode === 550);
   assert.equal((await gateway.queue.status()).inbound, 0);

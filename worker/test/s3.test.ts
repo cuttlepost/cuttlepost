@@ -7,7 +7,7 @@ test("returns bytes from S3 object", async () => {
   const mockFetch = async (_req: Request) => new Response(expected);
   const result = await fetchS3Object(
     { accessKeyId: "AKIATEST", secretAccessKey: "testsecret", region: "ap-southeast-2" },
-    "hidemyemail-inbound-raw",
+    "cuttlepost-inbound-raw",
     "abc123-message-id",
     mockFetch as unknown as typeof fetch
   );
@@ -22,11 +22,11 @@ test("URL uses virtual-hosted S3 path", async () => {
   };
   await fetchS3Object(
     { accessKeyId: "AKIATEST", secretAccessKey: "testsecret", region: "ap-southeast-2" },
-    "hidemyemail-inbound-raw",
+    "cuttlepost-inbound-raw",
     "my-message-id",
     mockFetch as unknown as typeof fetch
   );
-  expect(capturedUrl).toContain("hidemyemail-inbound-raw.s3.ap-southeast-2.amazonaws.com");
+  expect(capturedUrl).toContain("cuttlepost-inbound-raw.s3.ap-southeast-2.amazonaws.com");
   expect(capturedUrl).toContain("my-message-id");
 });
 
@@ -38,7 +38,7 @@ test("request has SigV4 Authorization header", async () => {
   };
   await fetchS3Object(
     { accessKeyId: "AKIATEST", secretAccessKey: "testsecret", region: "ap-southeast-2" },
-    "hidemyemail-inbound-raw",
+    "cuttlepost-inbound-raw",
     "my-message-id",
     mockFetch as unknown as typeof fetch
   );
@@ -50,7 +50,7 @@ test("throws on non-OK S3 response", async () => {
   await expect(
     fetchS3Object(
       { accessKeyId: "AKIATEST", secretAccessKey: "testsecret", region: "ap-southeast-2" },
-      "hidemyemail-inbound-raw",
+      "cuttlepost-inbound-raw",
       "missing-key",
       mockFetch as unknown as typeof fetch
     )
@@ -69,7 +69,7 @@ test("oversized non-OK response is an ordinary bounded S3 fetch error", async ()
 
   const error = await fetchS3Object(
     { accessKeyId: "AKIATEST", secretAccessKey: "testsecret", region: "ap-southeast-2" },
-    "hidemyemail-inbound-raw",
+    "cuttlepost-inbound-raw",
     "unavailable",
     mockFetch as unknown as typeof fetch,
   ).catch((caught: unknown) => caught);
@@ -92,7 +92,7 @@ test("stops streaming an S3 object once the configured byte limit is exceeded", 
 
   await expect(fetchS3Object(
     { accessKeyId: "AKIATEST", secretAccessKey: "testsecret", region: "ap-southeast-2" },
-    "hidemyemail-inbound-raw", "large", mockFetch as typeof fetch, 10,
+    "cuttlepost-inbound-raw", "large", mockFetch as typeof fetch, 10,
   )).rejects.toThrow("exceeds 10 bytes");
   expect(cancelled).toBe(true);
 });

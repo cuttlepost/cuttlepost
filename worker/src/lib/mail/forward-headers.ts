@@ -9,7 +9,8 @@ const ANSWER_TO = new Set([
 // Mail services read these from a raw message as commands: extra recipients,
 // routing, tracking, tags or dedup keys. A sender must not be able to set them.
 const COMMANDS = new Set(["resend-idempotency-key", "x-smtpapi"]);
-const COMMAND_PREFIXES = ["x-ses-", "x-mc-", "x-mailgun-"];
+// Our own headers from before the rename are only ever read, so a sender could forge them.
+const COMMAND_PREFIXES = ["x-ses-", "x-mc-", "x-mailgun-", "x-hidemyemail-"];
 
 /** True when an inbound header must be dropped. */
 export function isUnsafeForwardHeader(name: string): boolean {

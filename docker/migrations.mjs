@@ -13,7 +13,7 @@ export async function applyMigrations(db, migrationsDir) {
   for (const file of files) {
     if (applied.has(file)) continue;
     const sql = await readFile(path.join(migrationsDir, file), "utf8");
-    console.log(`[hidemyemail] Applying migration ${file}`);
+    console.log(`[cuttlepost] Applying migration ${file}`);
     const statements = splitSqlStatements(sql)
       .map((statement) => statement.trim())
       .filter(Boolean)

@@ -37,7 +37,7 @@ the region where it was created. If they are far apart, every query crosses that
 distance. Check the region with:
 
 ```bash
-npx wrangler d1 info my-hidemyemail
+npx wrangler d1 info my-cuttlepost
 ```
 
 Then tell Cloudflare to run the Worker near it, by adding a nearby cloud region to
@@ -176,7 +176,7 @@ encryption off. Mail rejected in the meantime is not sent again.
 - A gateway `530` means STARTTLS is required, `535` means authentication failed,
   `550` means the recipient or trusted verdict metadata was rejected, and `451`
   means the gateway should retain the message and retry.
-- The gateway must add exactly one valid `X-HideMyEmail-Gateway-Result` header.
+- The gateway must add exactly one valid `X-Cuttlepost-Gateway-Result` header.
   See [Mail providers](MAIL_PROVIDERS.md#2-add-the-gateway-verdict-header).
 - For the reference stack, include `-f docker-compose.yml -f docker-compose.gateway.yml`
   in Compose commands. Check `logs gateway rspamd clamav`; the gateway reports

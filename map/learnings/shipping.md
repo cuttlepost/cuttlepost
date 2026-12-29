@@ -2,6 +2,11 @@
 
 ## What Has Worked
 
+**2026-12-29: Renaming identifiers**
+- Observation: A trusted header read under two names can be forged: a proxy that overwrites only the old name lets a visitor send the new one. Names that locate data, such as a volume, a Miniflare database or a key alias, open an empty store when they change.
+- Action: Write the new name and read both, reject values that disagree, and leave names that locate data alone.
+- Confidence: high
+
 **2026-12-29: Rewriting published history**
 - Observation: A rewrite of `main` leaves tags, other branches, pull request refs and bot comments pointing at the old commits. Moving a release tag starts the Release workflow again.
 - Action: Rewrite every ref from one backup in the same run, pause the Release workflow while tags move, and check old and new trees differ only where intended.

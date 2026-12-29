@@ -5,8 +5,8 @@ Description: >-
 
 # Walkthrough: docs/AWS_SES_SETUP.md
 #
-#   aws cloudformation deploy --stack-name hidemyemail \
-#     --template-file infra/aws/hidemyemail.yaml \
+#   aws cloudformation deploy --stack-name cuttlepost \
+#     --template-file infra/aws/cuttlepost.yaml \
 #     --capabilities CAPABILITY_IAM --region YOUR-SES-REGION \
 #     --parameter-overrides Domain=example.com
 #

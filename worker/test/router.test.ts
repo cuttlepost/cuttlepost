@@ -8,9 +8,9 @@ test("routes reverse-alias to reply, else inbound", async () => {
     handleReply: async (_m: any, _e: any, p: any) => { calls.push(`reply:${p.aliasLocal}:${p.externalSender}`); },
     handleAction: async (_m: any, _e: any, t: any, p: any) => { calls.push(`action:${t}:${p}`); },
   };
-  await routeEmail({ to: "shop+alice=store.com@hidemyemail.dev" } as any, {} as any, deps);
-  await routeEmail({ to: "action+disable=123_abc@hidemyemail.dev" } as any, {} as any, deps);
-  await routeEmail({ to: "shop@hidemyemail.dev" } as any, {} as any, deps);
+  await routeEmail({ to: "shop+alice=store.com@cuttlepost.com" } as any, {} as any, deps);
+  await routeEmail({ to: "action+disable=123_abc@cuttlepost.com" } as any, {} as any, deps);
+  await routeEmail({ to: "shop@cuttlepost.com" } as any, {} as any, deps);
   expect(calls).toEqual(["reply:shop:alice@store.com", "action:disable:123_abc", "inbound"]);
 });
 
@@ -21,6 +21,6 @@ test("threads SES auth verdicts into handleReply", async () => {
     handleReply: async (_m: any, _e: any, _p: any, auth: any) => { seen = auth; },
     handleAction: async () => {},
   };
-  await routeEmail({ to: "shop+alice=store.com@hidemyemail.dev" } as any, {} as any, deps, { spf: "PASS" });
+  await routeEmail({ to: "shop+alice=store.com@cuttlepost.com" } as any, {} as any, deps, { spf: "PASS" });
   expect(seen).toEqual({ spf: "PASS" });
 });

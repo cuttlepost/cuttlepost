@@ -185,7 +185,7 @@ and Proton all qualify), and a second mailbox as the outside sender. Keep
    mailbox gets one copy, from the sender, and none from the alias.
 4. **Attachment.** Send a 10 MB attachment. It opens intact.
 5. **Verdict header.** In a forwarded message view the source and find
-   `X-HideMyEmail-Authentication-Results`. It starts with `mx.cloudflare.net;`
+   `X-Cuttlepost-Authentication-Results`. It starts with `mx.cloudflare.net;`
    and contains `dmarc=`.
 6. **Forged header.** Send mail to the alias's reply address
    (`alias+outside=example.com@yourdomain`) from a mailbox that is *not* yours,

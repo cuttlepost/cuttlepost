@@ -9,7 +9,7 @@ import { resetDb } from "./helpers";
 const DB = () => env.DB as D1Database;
 const OWNER = "real.person@home-mail.example";
 const EXTERNAL = "boss@store.com";
-const TO = "shop+boss=store.com@hidemyemail.dev";
+const TO = "shop+boss=store.com@cuttlepost.com";
 
 async function reply(headers: string[], body = "my reply\r\n"): Promise<string> {
   const raw = `${headers.join("\r\n")}\r\n\r\n${body}`;
@@ -31,8 +31,8 @@ const BASE = [`From: Real Person <${OWNER}>`, `To: ${TO}`, "Subject: Re: Hi", "D
 
 beforeEach(async () => {
   await resetDb(DB());
-  await q.createDomain(DB(), "hidemyemail.dev", OWNER);
-  await q.autoCreateAlias(DB(), 1, "shop", "shop@hidemyemail.dev");
+  await q.createDomain(DB(), "cuttlepost.com", OWNER);
+  await q.autoCreateAlias(DB(), 1, "shop", "shop@cuttlepost.com");
   await q.recordContact(DB(), 1, EXTERNAL, Date.now());
 });
 
@@ -72,9 +72,9 @@ test("replies carry only allowlisted headers, whatever the receiving hop and mai
   expect(names(raw).sort()).toEqual([
     "content-transfer-encoding", "content-type", "date", "from", "message-id", "mime-version", "subject", "to",
   ]);
-  expect(header(raw, "From")).toBe("shop@hidemyemail.dev");
+  expect(header(raw, "From")).toBe("shop@cuttlepost.com");
   expect(header(raw, "To")).toBe(EXTERNAL);
-  expect(header(raw, "Message-ID")).toMatch(/^<[0-9a-f-]+@hidemyemail\.dev>$/);
+  expect(header(raw, "Message-ID")).toMatch(/^<[0-9a-f-]+@cuttlepost\.com>$/);
   expect(header(raw, "Subject")).toBe("Re: Hi");
   expect(raw).toContain("\r\n\r\nmy reply\r\n");
 });
@@ -89,9 +89,9 @@ test("Cc and Bcc never reach the external sender", async () => {
 
 test("threading headers survive, minus message ids minted by the owner's own mail domain", async () => {
   const raw = await reply([...BASE, "In-Reply-To: <orig-1@store.com>",
-    "References: <orig-0@store.com>\r\n <mine@Home-Mail.example>\r\n\t<sent@hidemyemail.dev> <orig-1@store.com>"]);
+    "References: <orig-0@store.com>\r\n <mine@Home-Mail.example>\r\n\t<sent@cuttlepost.com> <orig-1@store.com>"]);
   expect(header(raw, "In-Reply-To")).toBe("<orig-1@store.com>");
-  expect(header(raw, "References")).toBe("<orig-0@store.com> <sent@hidemyemail.dev> <orig-1@store.com>");
+  expect(header(raw, "References")).toBe("<orig-0@store.com> <sent@cuttlepost.com> <orig-1@store.com>");
   expect(raw.toLowerCase()).not.toContain("home-mail");
 });
 

@@ -80,7 +80,7 @@ export function sanitizeHeaders(headers: Header[], senderDomain: string): Header
     h.name.toLowerCase() !== "list-unsubscribe-post" || (httpsUnsubscribe && h.value === "List-Unsubscribe=One-Click"));
 
   // Spend the budget on headers with meaning before a sender's tracking X-*.
-  const rank = (h: Header) => /^x-(hidemyemail-|spam-flag$)/i.test(h.name) ? 0 : /^x-/i.test(h.name) ? 2 : 1;
+  const rank = (h: Header) => /^x-(cuttlepost-|spam-flag$)/i.test(h.name) ? 0 : /^x-/i.test(h.name) ? 2 : 1;
   const kept = new Set<Header>();
   let nonX = 0;
   let total = 0;

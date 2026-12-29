@@ -10,7 +10,7 @@ receipt rule and the inbound topic, but you still need the domain identity, the
 bounce topic and the sender DNS records.
 
 [Getting started](GETTING_STARTED.md) covers the normal setup, using the
-CloudFormation template in [`infra/aws/hidemyemail.yaml`](../infra/aws/hidemyemail.yaml).
+CloudFormation template in [`infra/aws/cuttlepost.yaml`](../infra/aws/cuttlepost.yaml).
 This page is the reference: what the template does, and how to do it by hand.
 
 ## The template
@@ -67,12 +67,15 @@ without a name.
 
 ## Add another domain
 
+If your stack is older than the rename, its names start with `hidemyemail` instead of
+`cuttlepost`. Keep using them, because a new stack name creates a second stack.
+
 The receipt rule covers every verified domain in the region, so another domain
 only needs an identity and DNS records:
 
 ```bash
 aws sesv2 create-email-identity --region YOUR-SES-REGION \
-  --email-identity YOUR-DOMAIN --configuration-set-name hidemyemail-outbound
+  --email-identity YOUR-DOMAIN --configuration-set-name cuttlepost-outbound
 
 aws sesv2 put-email-identity-feedback-attributes --region YOUR-SES-REGION \
   --email-identity YOUR-DOMAIN --no-email-forwarding-enabled
@@ -174,8 +177,8 @@ days. Then allow SES to write to it:
 ### 3. Create two topics
 
 ```bash
-aws sns create-topic --name hidemyemail-inbound --region YOUR-SES-REGION
-aws sns create-topic --name hidemyemail-outbound --region YOUR-SES-REGION
+aws sns create-topic --name cuttlepost-inbound --region YOUR-SES-REGION
+aws sns create-topic --name cuttlepost-outbound --region YOUR-SES-REGION
 ```
 
 Set `SNS_INBOUND_TOPIC_ARN` and `SNS_ALLOWED_TOPIC_ARN` on the Worker to the two
@@ -185,9 +188,9 @@ of every request, so there is no shared secret to set.
 ### 4. Create the receipt rule
 
 ```bash
-aws ses create-receipt-rule-set --rule-set-name hidemyemail-inbound --region YOUR-SES-REGION
+aws ses create-receipt-rule-set --rule-set-name cuttlepost-inbound --region YOUR-SES-REGION
 
-aws ses create-receipt-rule --rule-set-name hidemyemail-inbound --region YOUR-SES-REGION \
+aws ses create-receipt-rule --rule-set-name cuttlepost-inbound --region YOUR-SES-REGION \
   --rule '{
     "Name": "store-and-notify",
     "Enabled": true,
@@ -197,7 +200,7 @@ aws ses create-receipt-rule --rule-set-name hidemyemail-inbound --region YOUR-SE
     ]
   }'
 
-aws ses set-active-receipt-rule-set --rule-set-name hidemyemail-inbound --region YOUR-SES-REGION
+aws ses set-active-receipt-rule-set --rule-set-name cuttlepost-inbound --region YOUR-SES-REGION
 ```
 
 Three details matter:
@@ -229,15 +232,15 @@ harms your SES reputation.
 
 ```bash
 aws sesv2 create-configuration-set --region YOUR-SES-REGION \
-  --configuration-set-name hidemyemail-outbound
+  --configuration-set-name cuttlepost-outbound
 
 aws sesv2 create-configuration-set-event-destination --region YOUR-SES-REGION \
-  --configuration-set-name hidemyemail-outbound \
+  --configuration-set-name cuttlepost-outbound \
   --event-destination-name bounces-and-complaints \
   --event-destination '{"Enabled":true,"MatchingEventTypes":["BOUNCE","COMPLAINT"],"SnsDestination":{"TopicArn":"YOUR-OUTBOUND-TOPIC-ARN"}}'
 
 aws sesv2 put-email-identity-configuration-set-attributes --region YOUR-SES-REGION \
-  --email-identity YOUR-DOMAIN --configuration-set-name hidemyemail-outbound
+  --email-identity YOUR-DOMAIN --configuration-set-name cuttlepost-outbound
 
 aws sesv2 put-email-identity-feedback-attributes --region YOUR-SES-REGION \
   --email-identity YOUR-DOMAIN --no-email-forwarding-enabled

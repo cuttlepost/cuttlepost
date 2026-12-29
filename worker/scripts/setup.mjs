@@ -2,7 +2,7 @@
 // Sets up a new deployment: generates the secrets, hashes the admin passphrase and stores the AWS settings.
 //
 // From the repository root (your own instance, ./wrangler.jsonc):
-//   npm run setup -- --stack hidemyemail   # read AWS settings from the stack
+//   npm run setup -- --stack cuttlepost   # read AWS settings from the stack
 //   npm run setup                          # type them in, or skip them
 //
 // From worker/ (worker/wrangler.jsonc):
@@ -12,7 +12,7 @@
 //   node worker/scripts/setup.mjs --print [--stack NAME] >> docker/.env
 //
 // Options:
-//   --stack NAME    CloudFormation stack made from infra/aws/hidemyemail.yaml.
+//   --stack NAME    CloudFormation stack made from infra/aws/cuttlepost.yaml.
 //                   Needs a signed-in AWS CLI. Offers to create the access key.
 //   --region NAME   AWS region of the stack, if it isn't the CLI's default
 //   --config PATH   Wrangler config to use; also creates its D1 database
@@ -138,7 +138,7 @@ function ensureDatabase() {
   console.error("  Created.");
 }
 
-console.error("hidemyemail setup: NEW DEPLOYMENTS ONLY.\n");
+console.error("cuttlepost setup: NEW DEPLOYMENTS ONLY.\n");
 console.error("Never use this command to repair or upgrade an existing deployment.");
 console.error("It generates a new DESTINATION_ENCRYPTION_KEY; replacing the existing key makes stored encrypted data unreadable.\n");
 const newDeployment = (await ask("Confirm this is a new deployment with no stored data. Continue? [y/N] ")).trim().toLowerCase();
@@ -206,7 +206,7 @@ if (stackOutputs) {
   for (const [name, , output] of prompts) {
     if (!output) continue;
     if (!stackOutputs[output]) {
-      console.error(`error: the stack has no ${output} output. Was it made from infra/aws/hidemyemail.yaml?`);
+      console.error(`error: the stack has no ${output} output. Was it made from infra/aws/cuttlepost.yaml?`);
       process.exit(1);
     }
     secrets[name] = stackOutputs[output];

@@ -297,7 +297,7 @@ export const api = {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `hidemyemail-export-${Date.now()}.json`;
+    a.download = `cuttlepost-export-${Date.now()}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();

@@ -11,7 +11,7 @@ const DELIVERY_ID = /^[A-Za-z0-9._:-]{1,200}$/;
 const VERDICTS = new Set(["PASS", "FAIL", "GRAY", "PROCESSING_FAILED", "DISABLED"]);
 
 async function authorized(request: Request, secret?: string): Promise<boolean> {
-  const supplied = request.headers.get("x-hidemyemail-internal-secret") ?? "";
+  const supplied = request.headers.get("x-cuttlepost-internal-secret") ?? "";
   if (!secret || !supplied) return false;
   const [a, b] = await Promise.all([secret, supplied].map((value) =>
     crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))));

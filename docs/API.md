@@ -32,7 +32,7 @@ In Bitwarden's generator, choose **Username → Forwarded email alias**:
 | --- | --- |
 | Service | `addy.io` |
 | API access token | your `hme_…` key |
-| Domain | one of your instance's domains (e.g. `hidemyemail.dev`) |
+| Domain | one of your instance's domains (e.g. `cuttlepost.com`) |
 | Self-host server URL | your instance origin (e.g. `https://app.cuttlepost.com`) |
 
 Generated aliases forward to your **default verified destination**. Set one
@@ -63,7 +63,7 @@ part. Clients should only offer the `custom` format for those domains.
 
 ```json
 {
-  "domain": "hidemyemail.dev",        // optional: defaults to the main global domain
+  "domain": "cuttlepost.com",        // optional: defaults to the main global domain
   "description": "Website: example.com", // optional: stored as the alias label
   "format": "random_characters",      // optional: random_characters (default) | uuid | custom
   "local_part": "shop",               // required when format is "custom"
@@ -77,9 +77,9 @@ Response `201`:
 {
   "data": {
     "id": "42",
-    "email": "x7k2p9qa@hidemyemail.dev",
+    "email": "x7k2p9qa@cuttlepost.com",
     "local_part": "x7k2p9qa",
-    "domain": "hidemyemail.dev",
+    "domain": "cuttlepost.com",
     "active": true,
     "description": "Website: example.com",
     "emails_forwarded": 0,

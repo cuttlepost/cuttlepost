@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { afterAll, expect, test } from "vitest";
 
 const root = resolve(import.meta.dirname, "..");
-const archive = resolve(root, "hidemyemail-extension.zip");
+const archive = resolve(root, "cuttlepost-extension.zip");
 const hash = () => createHash("sha256").update(readFileSync(archive)).digest("hex");
 
 test("secret-consuming popup controls start disabled", () => {

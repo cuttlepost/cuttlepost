@@ -27,14 +27,14 @@ test("toBase64url produces URL-safe characters only", () => {
 // ── getRpFromOrigin ────────────────────────────────────────────────────────
 
 test("getRpFromOrigin extracts hostname correctly", () => {
-  const { rpID, expectedOrigin } = getRpFromOrigin("https://hidemyemail.dev");
-  expect(rpID).toBe("hidemyemail.dev");
-  expect(expectedOrigin).toBe("https://hidemyemail.dev");
+  const { rpID, expectedOrigin } = getRpFromOrigin("https://cuttlepost.com");
+  expect(rpID).toBe("cuttlepost.com");
+  expect(expectedOrigin).toBe("https://cuttlepost.com");
 });
 
 test("getRpFromOrigin handles preview URLs", () => {
-  const { rpID } = getRpFromOrigin("https://hidemyemail-preview.example.workers.dev");
-  expect(rpID).toBe("hidemyemail-preview.example.workers.dev");
+  const { rpID } = getRpFromOrigin("https://cuttlepost-preview.example.workers.dev");
+  expect(rpID).toBe("cuttlepost-preview.example.workers.dev");
 });
 
 test("getRpFromOrigin requires a configured origin", () => {

@@ -24,11 +24,16 @@ Switching files would create a second, empty instance.
 Back up first, then deploy the new version:
 
 ```bash
-npx wrangler d1 export my-hidemyemail --remote --output backup.sql
+npx wrangler d1 export my-cuttlepost --remote --output backup.sql
 git pull
 npm run build
 npm run deploy
 ```
+
+If you deployed before the rename, your Worker and database are called
+`my-hidemyemail`. After `git pull`, set `name` and `database_name` in `wrangler.jsonc`
+back to that. Otherwise the deploy creates a second, empty instance and leaves the old
+one running.
 
 `npm run deploy` applies database migrations and then publishes the Worker. If a
 migration fails, nothing is published. If publishing fails, the old version keeps

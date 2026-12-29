@@ -1,12 +1,12 @@
 {
-  "name": "hidemyemail-extension",
+  "name": "cuttlepost-extension",
   "version": "1.5.1",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",
-    "zip": "npm run build && rm -f hidemyemail-extension.zip && find dist -type f -exec touch -t 198001010000 {} + && cd dist && find . -type f | LC_ALL=C sort | zip -X -q ../hidemyemail-extension.zip -@"
+    "zip": "npm run build && rm -f cuttlepost-extension.zip && find dist -type f -exec touch -t 198001010000 {} + && cd dist && find . -type f | LC_ALL=C sort | zip -X -q ../cuttlepost-extension.zip -@"
   },
   "devDependencies": {
     "@types/chrome": "^0.3.10",

@@ -12,8 +12,8 @@ import { Users, Trash2, Globe, Edit3, Key, CheckCircle, XCircle, AlertTriangle }
 
 function verificationRecords(domain: Domain, mxHost: string, spfMechanism: string) {
   return {
-    txtHost: `_hidemyemail.${domain.domain}`,
-    txtValue: `hidemyemail-verify=${domain.verification_token ?? ""}`,
+    txtHost: `_cuttlepost.${domain.domain}`,
+    txtValue: `cuttlepost-verify=${domain.verification_token ?? ""}`,
     mxHost: domain.domain,
     mxValue: mxHost,
     spfHost: domain.domain,

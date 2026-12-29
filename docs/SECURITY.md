@@ -109,7 +109,7 @@ SPF, DKIM, DMARC, spam, and virus results with the bundled scanners.
 External-gateway mode accepts verdicts only through a private SMTP listener
 protected by verified TLS, dedicated authentication, and an optional exact-peer
 allowlist. The gateway must strip sender-supplied control headers before adding
-one trusted `X-HideMyEmail-Gateway-Result`. SMTP AUTH never implies an SPF,
+one trusted `X-Cuttlepost-Gateway-Result`. SMTP AUTH never implies an SPF,
 DMARC, spam, or virus pass. Keep the listener off the public MX interface.
 
 The reference gateway uses a separate encrypted queue and `GATEWAY_QUEUE_KEY`,

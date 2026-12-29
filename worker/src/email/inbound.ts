@@ -178,8 +178,8 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
   const rawBytes = await streamToBytes(message.raw, maxInboundBytes);
   let mime = parseMime(rawBytes);
   // Every alias a message has passed through is listed in our own header. Seeing
-  // this one again means its destination leads back here.
-  const hops = mime.headers.filter((h) => h.name.toLowerCase() === "x-hidemyemail-forwarded-to")
+  // this one again means its destination leads back here. Older servers use the former name.
+  const hops = mime.headers.filter((h) => /^x-(cuttlepost|hidemyemail)-forwarded-to$/i.test(h.name))
     .flatMap((h) => h.value.split(",")).map((hop) => hop.trim().toLowerCase()).filter(Boolean);
   const discard = async (detail: string) => {
     await q.releaseMailQuota(db, reservationId, reservationToken);
@@ -216,17 +216,17 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
     // our own name — recipients must never trust a foreign Authentication-Results.
     const origAuthResults = getHeader(mime, "Authentication-Results");
     mime = removeHeaders(mime, ["DKIM-Signature", "ARC-Seal", "ARC-Message-Signature", "ARC-Authentication-Results", "Authentication-Results", "Return-Path", "Sender", ...mime.headers.map((h) => h.name).filter(isUnsafeForwardHeader)]);
-    if (origAuthResults) mime = setHeader(mime, "X-HideMyEmail-Authentication-Results", origAuthResults);
+    if (origAuthResults) mime = setHeader(mime, "X-Cuttlepost-Authentication-Results", origAuthResults);
     if (flagSpam) mime = setHeader(mime, "X-Spam-Flag", "YES");
-    if (flagVirus) mime = setHeader(mime, "X-HideMyEmail-Virus", "detected");
-    // Internal-only forwarding metadata. Prefixed with X-HideMyEmail- so
+    if (flagVirus) mime = setHeader(mime, "X-Cuttlepost-Virus", "detected");
+    // Internal-only forwarding metadata. Prefixed with X-Cuttlepost- so
     // recipient spam filters don't recognise these as the generic forwarder
     // / open-relay headers (X-Reinjected, X-Forwarded-For, X-Original-From)
     // that classifiers learn to penalise. X-Reinjected is dropped entirely:
     // nothing in the router uses it for loop detection.
-    mime = setHeader(mime, "X-HideMyEmail-Forwarded-For", message.from);
-    mime = setHeader(mime, "X-HideMyEmail-Forwarded-To", forwardedTo);
-    mime = setHeader(mime, "X-HideMyEmail-Original-From", origFrom);
+    mime = setHeader(mime, "X-Cuttlepost-Forwarded-For", message.from);
+    mime = setHeader(mime, "X-Cuttlepost-Forwarded-To", forwardedTo);
+    mime = setHeader(mime, "X-Cuttlepost-Original-From", origFrom);
 
     // List-Unsubscribe on person-to-person mail makes it look like bulk mail
     // to spam filters, so "bulk_only" (default) only replaces an unsubscribe
@@ -312,7 +312,7 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
     if (key === "authentication-results") {
       // Same rationale as the no-toolbar path: keep for debugging, never
       // re-emit a foreign Authentication-Results under its trusted name.
-      msg.setHeader("X-HideMyEmail-Authentication-Results", h.value);
+      msg.setHeader("X-Cuttlepost-Authentication-Results", h.value);
       continue;
     }
     // Content-* describes the original body, which is rebuilt below.
@@ -321,7 +321,7 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
     }
   }
   if (flagSpam) msg.setHeader("X-Spam-Flag", "YES");
-  if (flagVirus) msg.setHeader("X-HideMyEmail-Virus", "detected");
+  if (flagVirus) msg.setHeader("X-Cuttlepost-Virus", "detected");
 
   if (parsedEmail.to?.length) {
     const list = displayRecipients(parsedEmail.to);
@@ -356,7 +356,7 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
 
     const subject = parsedEmail.subject || "";
     msg.setHeader("Subject", `[OVER QUOTA] ${subject}`);
-    msg.setHeader("X-HideMyEmail-Warning", "Alias auto-created but you are over your quota.");
+    msg.setHeader("X-Cuttlepost-Warning", "Alias auto-created but you are over your quota.");
   } else {
     // mimetext refuses to build a message that has no Subject at all.
     msg.setHeader("Subject", parsedEmail.subject || " ");
@@ -383,7 +383,7 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
       finalHtml = toolbarHtml;
     }
     finalText = (finalText ?? "") + toolbarText;
-    msg.setHeader("X-HideMyEmail-Actions", toolbarPosition);
+    msg.setHeader("X-Cuttlepost-Actions", toolbarPosition);
   }
 
   const origFrom = parsedEmail.from?.address || message.from;
@@ -395,9 +395,9 @@ export async function handleInbound(message: ForwardableEmailMessage, env: Env, 
   msg.setSender({ name: sanitize(display), addr: alias.full_address });
   msg.setHeader("Reply-To", new Mailbox({ addr: reverseAddr }));
   // See parallel block above for rationale on these header names.
-  msg.setHeader("X-HideMyEmail-Forwarded-For", message.from);
-  msg.setHeader("X-HideMyEmail-Forwarded-To", forwardedTo);
-  msg.setHeader("X-HideMyEmail-Original-From", origFrom);
+  msg.setHeader("X-Cuttlepost-Forwarded-For", message.from);
+  msg.setHeader("X-Cuttlepost-Forwarded-To", forwardedTo);
+  msg.setHeader("X-Cuttlepost-Original-From", origFrom);
 
   if (addOwnUnsubscribe) {
     const { signAction } = await import("./action");

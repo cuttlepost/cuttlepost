@@ -129,10 +129,10 @@ production; Rspamd and ClamAV already have version pins in the overlay.
    GATEWAY_HOSTNAME=mx.example.com
    GATEWAY_DOMAINS=example.com,aliases.example.net
    GATEWAY_QUEUE_KEY=<output-of-openssl-rand-base64-32>
-   SMTP_INBOUND_USERNAME=hidemyemail-gateway
+   SMTP_INBOUND_USERNAME=cuttlepost-gateway
    SMTP_INBOUND_PASSWORD=<output-of-openssl-rand-hex-32>
    SMTP_INBOUND_GATEWAY_ID=reference-1
-   IMAGE=hidemyemail-gateway-local
+   IMAGE=cuttlepost-gateway-local
    IMAGE_TAG=review
    PULL_POLICY=never
    ```
@@ -223,7 +223,7 @@ SMTP_INBOUND_ENABLED=true
 SMTP_INBOUND_HOST=0.0.0.0
 SMTP_INBOUND_PORT=2525
 SMTP_INBOUND_TLS=starttls
-SMTP_INBOUND_USERNAME=hidemyemail-gateway
+SMTP_INBOUND_USERNAME=cuttlepost-gateway
 SMTP_INBOUND_PASSWORD=replace-with-a-long-random-value
 SMTP_INBOUND_GATEWAY_ID=stalwart-1
 SMTP_INBOUND_MAX_BYTES=26214400
@@ -276,14 +276,14 @@ addresses, not CIDR ranges.
 
 Before relaying, the gateway must:
 
-1. Remove every sender-supplied `X-HideMyEmail-Gateway-Result` header.
+1. Remove every sender-supplied `X-Cuttlepost-Gateway-Result` header.
 2. Check SPF against the SMTP envelope sender and DMARC against the message
    `From` header.
 3. Run spam and virus scanning.
 4. Add exactly one header with these six fields:
 
    ```text
-   X-HideMyEmail-Gateway-Result: v=1; id=<queue-id>; spf=PASS; dmarc=PASS; spam=PASS; virus=PASS
+   X-Cuttlepost-Gateway-Result: v=1; id=<queue-id>; spf=PASS; dmarc=PASS; spam=PASS; virus=PASS
    ```
 
 The `id` must be the durable queue item's stable, unique ID. It may contain 1
@@ -337,7 +337,7 @@ documentation rather than pasting an old flat configuration:
 1. Create a public SMTP listener on port 25 for the alias domains. Enable SPF,
    DMARC, spam, and malware checks during inbound processing.
 2. Add a trusted DATA-stage Sieve system script that removes
-   `X-HideMyEmail-Gateway-Result` before any trusted hook adds it.
+   `X-Cuttlepost-Gateway-Result` before any trusted hook adds it.
 3. Add the contract header from a DATA-stage MTA hook or filter. Generate the
    durable queue ID before Stalwart queues the modified message. A Sieve-only
    setup cannot meet the contract unless the installed Stalwart release exposes

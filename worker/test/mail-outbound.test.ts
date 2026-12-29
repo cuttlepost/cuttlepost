@@ -74,9 +74,9 @@ describe("Cloudflare header filter", () => {
   test("drops headers Cloudflare would reject the whole message for", () => {
     const out = head([
       ...BASE, "Received: from x by y", "Bcc: secret@x.com", "DKIM-Signature: v=1", "Delivered-To: me", "List-Owner: <mailto:o@x.com>",
-      "X-Mailer: Foo", "X-Bad.Name: 1", "In-Reply-To: <0@store.com>", "X-HideMyEmail-Forwarded-To: shop@alias.dev",
+      "X-Mailer: Foo", "X-Bad.Name: 1", "In-Reply-To: <0@store.com>", "X-Cuttlepost-Forwarded-To: shop@alias.dev",
     ]);
-    expect(out).toBe([...BASE, "X-Mailer: Foo", "In-Reply-To: <0@store.com>", "X-HideMyEmail-Forwarded-To: shop@alias.dev", "", ""].join("\r\n"));
+    expect(out).toBe([...BASE, "X-Mailer: Foo", "In-Reply-To: <0@store.com>", "X-Cuttlepost-Forwarded-To: shop@alias.dev", "", ""].join("\r\n"));
   });
 
   test("keeps only one of each header and adds a missing Message-ID", () => {

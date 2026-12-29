@@ -255,8 +255,9 @@ export function adminRoutes() {
     if (!row) return c.json({ error: "Domain not found" }, 404);
     if (!row.verification_token) return c.json({ error: "No verification token" }, 400);
 
-    const tokenRecord = `hidemyemail-verify=${row.verification_token}`;
-    const checkDomain = `_hidemyemail.${row.domain}`;
+    // Domains verified before the rename still publish the record under the old name.
+    const [checkDomain, formerCheckDomain] = [`_cuttlepost.${row.domain}`, `_hidemyemail.${row.domain}`];
+    const tokenRecords = [`cuttlepost-verify=${row.verification_token}`, `hidemyemail-verify=${row.verification_token}`];
     const { inboundMxHost, outboundSpfMechanism } = await getMailDnsTargets(db, c.env);
     
     try {
@@ -266,24 +267,24 @@ export function adminRoutes() {
           .catch(() => null);
 
       // Probe subdomain to detect wildcard MX expansion for *.domain
-      const wildcardProbe = `_hidemyemail-probe.${row.domain}`;
-      const [dnsTxt, dnsMx, dnsSpf, dnsWildcardMx] = await Promise.all([
+      const wildcardProbe = `_cuttlepost-probe.${row.domain}`;
+      const [dnsTxt, dnsFormerTxt, dnsMx, dnsSpf, dnsWildcardMx] = await Promise.all([
         dohFetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(checkDomain)}&type=TXT`),
+        dohFetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(formerCheckDomain)}&type=TXT`),
         dohFetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(row.domain)}&type=MX`),
         dohFetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(row.domain)}&type=TXT`),
         dohFetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(wildcardProbe)}&type=MX`),
       ]);
 
-      if (!dnsTxt && !dnsMx && !dnsSpf && !dnsWildcardMx) throw new Error("All DNS queries failed");
+      if (!dnsTxt && !dnsFormerTxt && !dnsMx && !dnsSpf && !dnsWildcardMx) throw new Error("All DNS queries failed");
 
       let verifyTxtOk = false;
       let mxOk = false;
       let spfOk = false;
       let wildcardMxOk = row.allow_subdomain_aliases !== 1;
 
-      if (dnsTxt?.Status === 0 && dnsTxt.Answer) {
-        verifyTxtOk = dnsTxt.Answer.some((a: any) => a.type === 16 && a.data.replace(/"/g, "") === tokenRecord);
-      }
+      verifyTxtOk = [dnsTxt, dnsFormerTxt].some((dns, i) => dns?.Status === 0 &&
+        dns.Answer?.some((a: any) => a.type === 16 && a.data.replace(/"/g, "") === tokenRecords[i]));
 
       if (dnsMx?.Status === 0 && dnsMx.Answer) {
         mxOk = dnsMx.Answer.some((a: any) => a.type === 15 && mxRecordAccepted(a.data, inboundMxHost));

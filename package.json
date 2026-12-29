@@ -1,5 +1,5 @@
 {
-  "name": "hidemyemail-self-host",
+  "name": "cuttlepost-self-host",
   "description": "Commands for deploying your own instance with ./wrangler.jsonc. Each app has its own package.json.",
   "license": "MIT",
   "private": true,

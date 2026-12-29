@@ -136,8 +136,8 @@ the original encryption key from your secure backup:
 ```bash
 cd worker
 umask 077
-backup_dir="$(mktemp -d "$HOME/hidemyemail-backup.XXXXXX")"
-npx wrangler d1 export DB --remote --output "$backup_dir/hidemyemail-v1.2.1-backup.sql"
+backup_dir="$(mktemp -d "$HOME/cuttlepost-backup.XXXXXX")"
+npx wrangler d1 export DB --remote --output "$backup_dir/cuttlepost-v1.2.1-backup.sql"
 ```
 
 Keep this protected backup directory outside the repository and outside version
@@ -297,7 +297,7 @@ apply. Save listener changes, then restart the Docker service to activate them.
 
 Run a public MTA such as [Stalwart](https://stalw.art/docs/mta/overview/) on MX
 port 25. It must queue retries durably, validate SPF and DMARC, scan spam and
-malware, strip sender-supplied `X-HideMyEmail-Gateway-Result`, add the exact
+malware, strip sender-supplied `X-Cuttlepost-Gateway-Result`, add the exact
 contract documented in the [mail provider guide](MAIL_PROVIDERS.md#2-add-the-gateway-verdict-header), and
 relay one envelope recipient per transaction to Cuttlepost with dedicated
 AUTH and TLS. Cuttlepost waits for processing before `250`; a 4xx leaves the
