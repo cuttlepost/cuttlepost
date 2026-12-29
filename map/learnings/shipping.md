@@ -2,6 +2,11 @@
 
 ## What Has Worked
 
+**2026-12-29: Public TestFlight link**
+- Observation: Uploading a build does not add it to an external group. The public link turned testers away because its group had no builds, while every upload job was green.
+- Action: Check the public link itself after a release, and that the TestFlight public beta run succeeded.
+- Confidence: high
+
 **2026-12-29: Renaming identifiers**
 - Observation: A trusted header read under two names can be forged: a proxy that overwrites only the old name lets a visitor send the new one. Names that locate data, such as a volume, a Miniflare database or a key alias, open an empty store when they change.
 - Action: Write the new name and read both, reject values that disagree, and leave names that locate data alone.

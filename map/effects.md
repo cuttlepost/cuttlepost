@@ -36,6 +36,7 @@ First-order effects only. Each row names the files that have to move together.
 |---|---|
 | a Worker entry point (`fetch`, `scheduled`, `email`, `queue`) | [index.ts](../worker/src/index.ts), [server.mjs](../docker/server.mjs), which supports only `fetch` and `scheduled` |
 | a workflow file | [client-ip.test.mjs](../docker/client-ip.test.mjs) and [validate-release.test.mjs](../worker/test/validate-release.test.mjs), which check workflow contents |
+| the name of the TestFlight or Release workflow, or the build number format | [testflight-distribute.yml](../.github/workflows/testflight-distribute.yml), [testflight-distribute.mjs](../worker/scripts/testflight-distribute.mjs) |
 | the version | everything [validate-release.mjs](../worker/scripts/validate-release.mjs) compares, listed in [shipping.md](shipping.md) |
 | the `sharp` version | the overrides in both [worker](../worker/package.json) and [docker](../docker/package.json) |
 | what is stored, how long, or which company receives it | [PRIVACY.md](../docs/PRIVACY.md) and [STORE_LISTING.md](../extension/STORE_LISTING.md) |
