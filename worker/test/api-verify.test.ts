@@ -6,6 +6,9 @@ import { signSession } from "../src/lib/auth/auth";
 import { resetDb } from "./helpers";
 
 let testEnv: any; let cookie: string;
+// Opening a page or email from us must not tell another company about it.
+const EXTERNAL_LOAD = /<link\b|<script\b|<img\b|@import|url\(["']?https?:|fonts\.g/i;
+
 beforeAll(async () => {
   testEnv = { ...env, SESSION_SECRET: "sek" };
   cookie = "__Host-session=" + (await signSession("sek", 1, 3600));
@@ -44,6 +47,7 @@ test("GET and POST /api/verify email verification flow", async () => {
   expect(getHtml).toContain("Verify");
   expect(getHtml).toContain("Destination");
   expect(getHtml).toContain("Confirm Verification");
+  expect(getHtml).not.toMatch(EXTERNAL_LOAD);
   expect(getHtml).toContain(email);
   expect(getHtml).toContain(`<input type="hidden" name="token" value="${token}" />`);
 
@@ -214,6 +218,7 @@ test("POST /api/destinations/:id/resend sends the existing verification token to
   const parsed = await PostalMime.parse(rawBytes);
   expect(parsed.text).toContain(`/api/verify?token=${token}`);
   expect(parsed.html).toContain(`/api/verify?token=${token}`);
+  expect(parsed.html).not.toMatch(EXTERNAL_LOAD);
   const stored = await (env.DB as D1Database).prepare("SELECT email, token, verified_at FROM destinations WHERE id = ?")
     .bind(inserted!.id).first<{ email: string; token: string; verified_at: number | null }>();
   expect(stored).toEqual({ email: encryptedEmail, token, verified_at: null });
@@ -424,4 +429,19 @@ test("admin test email rejects invalid type and destination", async () => {
     body: JSON.stringify({ type: "unknown", to: "operator@example.com" }),
   }, testEnv);
   expect(invalidType.status).toBe(400);
+});
+
+test("service emails load nothing from other companies", async () => {
+  const { buildRecoveryEmail, buildMfaEmail, buildNotificationEmail } = await import("../src/lib/mail/emails");
+  const emails = [
+    buildRecoveryEmail("a@example.com", "https://app.example.com/recover"),
+    buildMfaEmail("a@example.com", "123456"),
+    buildNotificationEmail("a@example.com", "Subject", "Heading", "Body"),
+  ];
+  for (const raw of emails) {
+    const bytes = Uint8Array.from(atob(raw), (char) => char.charCodeAt(0));
+    const { html } = await PostalMime.parse(bytes);
+    expect(html).toContain("</html>");
+    expect(html).not.toMatch(EXTERNAL_LOAD);
+  }
 });
