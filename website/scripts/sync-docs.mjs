@@ -85,6 +85,9 @@ function stripFirstH1(content) {
   return { body: lines.join("\n"), heading };
 }
 
+// Right after a release the changelog's Unreleased section has nothing in it.
+const dropEmptyUnreleased = (content) => content.replace(/^## \[Unreleased\]\s*(?=^## \[)/m, "");
+
 const yamlString = (s) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 
 async function main() {
@@ -94,7 +97,7 @@ async function main() {
   for (const page of PAGES) {
     const raw = await readFile(join(REPO_ROOT, page.src), "utf8");
     const { body, heading } = stripFirstH1(raw);
-    const rewritten = rewriteLinks(page.src, body).trimStart();
+    const rewritten = rewriteLinks(page.src, dropEmptyUnreleased(body)).trimStart();
     const title = page.title || heading || page.slug;
     // "Edit page" must point at the real source in the repo, not the generated
     // (git-ignored) file under src/content/docs/.

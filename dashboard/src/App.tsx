@@ -3,12 +3,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "./auth";
 import { Login } from "./pages/Login";
 import { UnsavedCredentialsNotice } from "./components/UnsavedCredentialsNotice";
-import { hasSignedInBefore } from "./lib/browser-state";
+import { hasPasskeyHere, hasSignedInBefore } from "./lib/browser-state";
 import { captureInvite, clearInvite } from "./lib/invite";
 import { lazyPage } from "./lib/lazyPage";
 import { prefetchTabs } from "./queries/resources";
 import { friendlyError } from "./lib/errors";
 import { api } from "./api";
+import { keepPasskeyHint } from "./security/passkeySignIn";
 import { Globe, Mail, Ban, BarChart3, LogOut, Send, Shield, Settings as SettingsIcon } from "lucide-react";
 import { useToast } from "./ui";
 import { LoadingScreen } from "./components/Mascot";
@@ -115,7 +116,9 @@ export function App() {
 
   const logout = async () => {
     try {
+      const passkeyHere = hasPasskeyHere();
       await api.logout();
+      keepPasskeyHint(passkeyHere);
       setAuthed(false);
     } catch (err) {
       toast(friendlyError(err, "Couldn't sign you out. Try again in a moment."), "error");
