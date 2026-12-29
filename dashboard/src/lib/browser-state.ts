@@ -18,6 +18,10 @@ const session = () => window.sessionStorage;
 export const hasSignedInBefore = () => read(local, "hme:returning") === "1";
 export const markSignedIn = () => write(local, "hme:returning", "1");
 
+/** Has a passkey stored on this device worked here? Only then may sign-in open the passkey prompt by itself. */
+export const hasPasskeyHere = () => read(local, "hme:passkey") === "1";
+export const setPasskeyHere = (here: boolean) => write(local, "hme:passkey", here ? "1" : null);
+
 /** Remembers that this server is invite-only, so the "Create account" tab does not flash up while loading. */
 export const wasSignUpClosed = () => read(local, "hme:signup-closed") === "1";
 export const rememberSignUpClosed = (closed: boolean) => write(local, "hme:signup-closed", closed ? "1" : null);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Fingerprint } from "lucide-react";
 import { api, isFreshAuthRequired } from "../api";
+import { rememberPasskey } from "../security/passkeySignIn";
 import { downloadText } from "../lib/clipboard";
 import { friendlyError } from "../lib/errors";
 import { setUnsavedCredentials } from "../lib/browser-state";
@@ -196,6 +197,7 @@ function PasskeyStep({ headingRef, onDone }: { headingRef: React.RefObject<HTMLH
       const { startRegistration } = await import("@simplewebauthn/browser");
       const response = await startRegistration({ optionsJSON: options as unknown as Parameters<typeof startRegistration>[0]["optionsJSON"] });
       await api.passkeyRegister({ response, deviceName: name.trim() || undefined });
+      rememberPasskey(response);
       await onDone();
     } catch (err) {
       const kind = (err as { name?: string } | null)?.name;

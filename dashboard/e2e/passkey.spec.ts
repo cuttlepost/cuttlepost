@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // A passkey needs a real domain name, so not 127.0.0.1.
 test.use({ baseURL: "http://localhost:4173" });
 
-test("a saved passkey is offered on the sign-in page without pressing the button", async ({ page, context }) => {
+for (const usedBefore of [false, true]) test(`a saved passkey is ${usedBefore ? "prompted for" : "offered on the field"} without pressing the button`, async ({ page, context }) => {
   let signedIn = false;
   await context.route("**/api/**", async route => {
     const path = new URL(route.request().url()).pathname;
@@ -25,8 +25,15 @@ test("a saved passkey is offered on the sign-in page without pressing the button
     pubKeyCredParams: [{ type: "public-key", alg: -7 }], authenticatorSelection: { residentKey: "required", userVerification: "required" },
   } }).then(() => undefined));
 
+  await page.evaluate(used => { if (used) localStorage.setItem("hme:passkey", "1"); }, usedBefore);
+  await page.addInitScript(() => {
+    const get = navigator.credentials.get.bind(navigator.credentials);
+    navigator.credentials.get = options => { sessionStorage.setItem("mediation", options?.mediation ?? "prompt"); return get(options); };
+  });
+
   const verified = page.waitForRequest("**/api/passkey/verify");
   await page.goto("/");
   await verified;
   await expect(page.getByRole("button", { name: "Sign out" }).first()).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("mediation"))).toBe(usedBefore ? "prompt" : "conditional");
 });

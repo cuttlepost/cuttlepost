@@ -9,7 +9,7 @@ import { friendlyError } from "../lib/errors";
 import { captureInvite, checkInviteOnce, clearInvite, pendingInvite } from "../lib/invite";
 import { contactHref } from "../lib/links";
 import { generatePassphrase } from "../lib/passphrase";
-import { signInWithPasskey, usePasskeyAutofill } from "../security/passkeySignIn";
+import { signInWithPasskey, usePasskeyOffer, verifyPasskey } from "../security/passkeySignIn";
 import { Skeleton } from "../ui";
 import logo from "../assets/logo.svg";
 
@@ -236,9 +236,9 @@ function SignInForm({ signUpClosed, contact, onMfa, onDone }: SignInProps) {
   const input = useRef<HTMLInputElement>(null);
 
   // This page can appear before the session check ends; someone already signed in needs no offer.
-  usePasskeyAutofill(!loading && busy === null, response => {
+  usePasskeyOffer(!loading && busy === null, response => {
     setBusy("verifying");
-    void finishPasskey(() => api.passkeyLoginVerify(response));
+    void finishPasskey(() => verifyPasskey(response));
   });
 
   async function signIn() {
