@@ -3,9 +3,9 @@ import nodemailer from "nodemailer";
 import { createBuiltinIngress } from "./builtin-ingress.mjs";
 import { createMailQueue } from "./mail-queue.mjs";
 import { scanMail, clamScan } from "./mail-scanner.mjs";
+import { CONTROLS } from "./smtp-ingress.mjs";
 import { smtpTransportConfig } from "./smtp-transport.mjs";
 
-const CONTROL = "x-hidemyemail-gateway-result";
 const VERDICTS = new Set(["PASS", "FAIL", "GRAY", "PROCESSING_FAILED", "DISABLED"]);
 
 export function gatewayRecipient(to, domains) {
@@ -24,10 +24,10 @@ export function gatewayMessage(raw, id, auth) {
   const kept = [];
   let remove = false;
   for (const line of raw.subarray(0, end).toString("latin1").split("\r\n")) {
-    if (!/^[ \t]/.test(line)) remove = line.slice(0, line.indexOf(":")).trim().toLowerCase() === CONTROL;
+    if (!/^[ \t]/.test(line)) remove = CONTROLS.has(line.slice(0, line.indexOf(":")).trim().toLowerCase());
     if (!remove) kept.push(line);
   }
-  kept.push(`X-HideMyEmail-Gateway-Result: v=1; id=${id}; spf=${auth.spf}; dmarc=${auth.dmarc}; spam=${auth.spam}; virus=${auth.virus}`);
+  kept.push(`X-Cuttlepost-Gateway-Result: v=1; id=${id}; spf=${auth.spf}; dmarc=${auth.dmarc}; spam=${auth.spam}; virus=${auth.virus}`);
   return Buffer.concat([Buffer.from(`${kept.join("\r\n")}\r\n\r\n`, "latin1"), raw.subarray(end + 4)]);
 }
 

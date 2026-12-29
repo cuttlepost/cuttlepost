@@ -14,7 +14,7 @@ if (file("google-services.json").exists()) {
 }
 
 android {
-    namespace = "dev.hidemyemail.app"
+    namespace = "com.cuttlepost.app"
     compileSdk = 35
 
     defaultConfig {

@@ -6,10 +6,10 @@ import * as q from "../src/db/queries";
 import { makeSignedSnsBody } from "./sns-signature";
 import { fetchS3Object } from "../src/lib/aws/s3";
 
-const INBOUND_ARN = "arn:aws:sns:ap-southeast-2:123456789012:hidemyemail-inbound-notifications";
+const INBOUND_ARN = "arn:aws:sns:ap-southeast-2:123456789012:cuttlepost-inbound-notifications";
 const RAW_EMAIL = [
   "From: Alice <alice@store.com>",
-  "To: shop@test.hidemyemail.dev",
+  "To: shop@test.cuttlepost.com",
   "Subject: Order update",
   "MIME-Version: 1.0",
   "Content-Type: text/plain",
@@ -24,7 +24,7 @@ function testEnv(opts: { s3Throws?: boolean; raw?: string; certPem?: string; con
   return {
     ...env,
     SNS_INBOUND_TOPIC_ARN: INBOUND_ARN,
-    S3_INBOUND_BUCKET: "hidemyemail-inbound-raw",
+    S3_INBOUND_BUCKET: "cuttlepost-inbound-raw",
     SES_ACCESS_KEY_ID: "AKIATEST",
     SES_SECRET_ACCESS_KEY: "testsecret",
     SES_REGION: "ap-southeast-2",
@@ -40,7 +40,7 @@ function testEnv(opts: { s3Throws?: boolean; raw?: string; certPem?: string; con
 }
 
 function snsMessage(
-  to = "shop@test.hidemyemail.dev", messageId = "msg-001-test",
+  to = "shop@test.cuttlepost.com", messageId = "msg-001-test",
   opts: { source?: string; spf?: string; dmarc?: string } = {},
 ) {
   return JSON.stringify({
@@ -55,7 +55,7 @@ function snsMessage(
 }
 
 async function snsNotification(
-  to = "shop@test.hidemyemail.dev", messageId = "msg-001-test",
+  to = "shop@test.cuttlepost.com", messageId = "msg-001-test",
   opts: { source?: string; spf?: string; dmarc?: string; topicArn?: string } = {},
 ) {
   return makeSignedSnsBody({
@@ -66,12 +66,12 @@ async function snsNotification(
 
 beforeEach(async () => {
   await resetDb(env.DB as D1Database);
-  await q.createDomain(env.DB as D1Database, "test.hidemyemail.dev", "real@me.com");
+  await q.createDomain(env.DB as D1Database, "test.cuttlepost.com", "real@me.com");
 });
 
 test("wrong TopicArn → 403", async () => {
   const app = createApp();
-  const signed = await snsNotification("shop@test.hidemyemail.dev", "msg-wrong", { topicArn: "arn:aws:sns:ap-southeast-2:999:wrong" });
+  const signed = await snsNotification("shop@test.cuttlepost.com", "msg-wrong", { topicArn: "arn:aws:sns:ap-southeast-2:999:wrong" });
   const res = await app.request("/api/ses/inbound", {
     method: "POST",
     headers: { "Content-Type": "text/plain" },
@@ -102,7 +102,7 @@ test("SubscriptionConfirmation → 200", async () => {
 test("tampered signed notification → 401", async () => {
   const app = createApp();
   const signed = await snsNotification();
-  signed.body.Message = snsMessage("evil@test.hidemyemail.dev", "msg-tampered");
+  signed.body.Message = snsMessage("evil@test.cuttlepost.com", "msg-tampered");
   const res = await app.request("/api/ses/inbound", {
     method: "POST",
     headers: { "Content-Type": "text/plain" },
@@ -114,7 +114,7 @@ test("tampered signed notification → 401", async () => {
 test("allowed_topic query no longer expands accepted topics", async () => {
   const app = createApp();
   const wrongTopic = "arn:aws:sns:ap-southeast-2:999:wrong";
-  const signed = await snsNotification("shop@test.hidemyemail.dev", "msg-wrong-query", { topicArn: wrongTopic });
+  const signed = await snsNotification("shop@test.cuttlepost.com", "msg-wrong-query", { topicArn: wrongTopic });
   const res = await app.request(`/api/ses/inbound?allowed_topic=${encodeURIComponent(wrongTopic)}`, {
     method: "POST",
     headers: { "Content-Type": "text/plain" },
@@ -135,7 +135,7 @@ test("valid Received → S3 fetched, inbound forwarded, SES sends, 200", async (
   expect(res.status).toBe(200);
   expect(e._sesSent.length).toBe(1);
   // addy-style Reply-To with the sender encoded inline
-  expect(atob(e._sesSent[0].rawBase64)).toContain("Reply-To: shop+alice=store.com@test.hidemyemail.dev");
+  expect(atob(e._sesSent[0].rawBase64)).toContain("Reply-To: shop+alice=store.com@test.cuttlepost.com");
 });
 
 test("completed SES message replay returns 200 without a second send", async () => {
@@ -154,8 +154,8 @@ test("completed SES message replay returns 200 without a second send", async () 
 test("same SES message under a new SNS MessageId is not sent twice", async () => {
   const e = testEnv();
   const app = createApp();
-  const first = await snsNotification("shop@test.hidemyemail.dev", "semantic-replay");
-  const second = await snsNotification("shop@test.hidemyemail.dev", "semantic-replay");
+  const first = await snsNotification("shop@test.cuttlepost.com", "semantic-replay");
+  const second = await snsNotification("shop@test.cuttlepost.com", "semantic-replay");
   const send = (signed: Awaited<ReturnType<typeof snsNotification>>) => app.request("/api/ses/inbound", {
     method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(signed.body),
   }, { ...e, __snsCertFetch: async () => new Response(signed.certPem) });
@@ -165,7 +165,7 @@ test("same SES message under a new SNS MessageId is not sent twice", async () =>
 });
 
 test("terminal oversized S3 object is completed and immediately acknowledged", async () => {
-  const signed = await snsNotification("shop@test.hidemyemail.dev", "too-large");
+  const signed = await snsNotification("shop@test.cuttlepost.com", "too-large");
   const e = { ...testEnv(), __s3Fetch: async () => { throw new (await import("../src/lib/bytes")).BodyTooLargeError("too large"); } } as any;
   const request = () => createApp().request("/api/ses/inbound", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(signed.body) }, { ...e, __snsCertFetch: async () => new Response(signed.certPem) });
   expect((await request()).status).toBe(200);
@@ -175,7 +175,7 @@ test("terminal oversized S3 object is completed and immediately acknowledged", a
 test("oversized S3 error response stays retryable and a valid retry is processed", async () => {
   const messageId = "oversized-s3-error";
   const deliveryId = `ses:${messageId}`;
-  const signed = await snsNotification("shop@test.hidemyemail.dev", messageId);
+  const signed = await snsNotification("shop@test.cuttlepost.com", messageId);
   let s3Response = () => new Response("x".repeat(4097), { status: 503 });
   const e = {
     ...testEnv(),
@@ -205,14 +205,14 @@ test("oversized public SNS body is rejected before certificate fetch", async () 
 });
 
 test("reply to reverse alias routes to handleReply, not a re-wrapped inbound", async () => {
-  const alias = await q.autoCreateAlias(env.DB as D1Database, 1, "shop", "shop@test.hidemyemail.dev");
+  const alias = await q.autoCreateAlias(env.DB as D1Database, 1, "shop", "shop@test.cuttlepost.com");
   // First-contact rule: model the prior inbound from alice@store.com this is a reply to.
   // The reply gate reads the durable `contacts` table; a real forward writes both.
   await q.insertEvent(env.DB as D1Database, { alias_id: alias!.id, type: "forward", external_sender: "alice@store.com", ts: Date.now() });
   await q.recordContact(env.DB as D1Database, alias!.id, "alice@store.com", Date.now());
   const replyRaw = [
     "From: Me <real@me.com>",
-    "To: shop+alice=store.com@test.hidemyemail.dev",
+    "To: shop+alice=store.com@test.cuttlepost.com",
     "Subject: Re: Order update",
     "",
     "Thanks, got it.",
@@ -220,7 +220,7 @@ test("reply to reverse alias routes to handleReply, not a re-wrapped inbound", a
   ].join("\r\n");
   const e = testEnv({ raw: replyRaw });
   const app = createApp();
-  const signed = await snsNotification("shop+alice=store.com@test.hidemyemail.dev", "msg-reply", { source: "real@me.com", spf: "PASS" });
+  const signed = await snsNotification("shop+alice=store.com@test.cuttlepost.com", "msg-reply", { source: "real@me.com", spf: "PASS" });
   const res = await app.request("/api/ses/inbound", {
     method: "POST",
     headers: { "Content-Type": "text/plain" },
@@ -229,21 +229,21 @@ test("reply to reverse alias routes to handleReply, not a re-wrapped inbound", a
   expect(res.status).toBe(200);
   expect(e._sesSent.length).toBe(1);
   // Sent AS the alias, TO the original external sender — no doubled token.
-  expect(e._sesSent[0].from).toBe("shop@test.hidemyemail.dev");
+  expect(e._sesSent[0].from).toBe("shop@test.cuttlepost.com");
   expect(e._sesSent[0].to).toBe("alice@store.com");
   expect(atob(e._sesSent[0].rawBase64)).not.toContain("=store.com=");
 });
 
 test("reply retry resumes an SES-accepted delivery without muting or sending twice", async () => {
-  const alias = await q.autoCreateAlias(env.DB as D1Database, 1, "shop", "shop@test.hidemyemail.dev");
+  const alias = await q.autoCreateAlias(env.DB as D1Database, 1, "shop", "shop@test.cuttlepost.com");
   await q.recordContact(env.DB as D1Database, alias!.id, "alice@store.com", Date.now());
   await (env.DB as D1Database).prepare("UPDATE settings SET value='1' WHERE key='reply_distinct_recipient_cap'").run();
   await (env.DB as D1Database).prepare(
     "CREATE TRIGGER fail_reply_event BEFORE INSERT ON events WHEN NEW.type='reply' BEGIN SELECT RAISE(FAIL, 'bookkeeping failed'); END"
   ).run();
-  const replyRaw = "From: Me <real@me.com>\r\nTo: shop+alice=store.com@test.hidemyemail.dev\r\nSubject: Re: Order\r\n\r\nThanks\r\n";
+  const replyRaw = "From: Me <real@me.com>\r\nTo: shop+alice=store.com@test.cuttlepost.com\r\nSubject: Re: Order\r\n\r\nThanks\r\n";
   const e = testEnv({ raw: replyRaw });
-  const signed = await snsNotification("shop+alice=store.com@test.hidemyemail.dev", "msg-reply-retry", { source: "real@me.com", spf: "PASS" });
+  const signed = await snsNotification("shop+alice=store.com@test.cuttlepost.com", "msg-reply-retry", { source: "real@me.com", spf: "PASS" });
   const request = () => createApp().request("/api/ses/inbound", {
     method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(signed.body),
   }, { ...e, __snsCertFetch: async () => new Response(signed.certPem) });
@@ -254,8 +254,8 @@ test("reply retry resumes an SES-accepted delivery without muting or sending twi
   expect((await request()).status).toBe(200);
 
   expect(e._sesSent).toHaveLength(1);
-  expect((await q.getAlias(env.DB as D1Database, "shop@test.hidemyemail.dev"))?.muted_until).toBeNull();
-  expect((await q.getAlias(env.DB as D1Database, "shop@test.hidemyemail.dev"))?.reply_count).toBe(1);
+  expect((await q.getAlias(env.DB as D1Database, "shop@test.cuttlepost.com"))?.muted_until).toBeNull();
+  expect((await q.getAlias(env.DB as D1Database, "shop@test.cuttlepost.com"))?.reply_count).toBe(1);
   expect((await (env.DB as D1Database).prepare("SELECT COUNT(*) n FROM events WHERE type='reply'").first<{ n: number }>())?.n).toBe(1);
 });
 
@@ -264,7 +264,7 @@ test("inbound retry resumes an SES-accepted delivery without sending twice", asy
     "CREATE TRIGGER fail_forward_event BEFORE INSERT ON events WHEN NEW.type='forward' BEGIN SELECT RAISE(FAIL, 'bookkeeping failed'); END"
   ).run();
   const e = testEnv();
-  const signed = await snsNotification("shop@test.hidemyemail.dev", "msg-forward-retry");
+  const signed = await snsNotification("shop@test.cuttlepost.com", "msg-forward-retry");
   const request = () => createApp().request("/api/ses/inbound", {
     method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(signed.body),
   }, { ...e, __snsCertFetch: async () => new Response(signed.certPem) });
@@ -275,7 +275,7 @@ test("inbound retry resumes an SES-accepted delivery without sending twice", asy
   expect((await request()).status).toBe(200);
 
   expect(e._sesSent).toHaveLength(1);
-  expect((await q.getAlias(env.DB as D1Database, "shop@test.hidemyemail.dev"))?.fwd_count).toBe(1);
+  expect((await q.getAlias(env.DB as D1Database, "shop@test.cuttlepost.com"))?.fwd_count).toBe(1);
   expect((await (env.DB as D1Database).prepare("SELECT COUNT(*) n FROM events WHERE type='forward'").first<{ n: number }>())?.n).toBe(1);
 });
 
@@ -284,8 +284,8 @@ test("new SNS id resumes accepted semantic delivery bookkeeping without a second
     "CREATE TRIGGER fail_forward_event BEFORE INSERT ON events WHEN NEW.type='forward' BEGIN SELECT RAISE(FAIL, 'bookkeeping failed'); END"
   ).run();
   const e = testEnv();
-  const first = await snsNotification("shop@test.hidemyemail.dev", "semantic-takeover");
-  const replacement = await snsNotification("shop@test.hidemyemail.dev", "semantic-takeover");
+  const first = await snsNotification("shop@test.cuttlepost.com", "semantic-takeover");
+  const replacement = await snsNotification("shop@test.cuttlepost.com", "semantic-takeover");
   const send = (signed: Awaited<ReturnType<typeof snsNotification>>) => createApp().request("/api/ses/inbound", {
     method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(signed.body),
   }, { ...e, __snsCertFetch: async () => new Response(signed.certPem) });
@@ -297,12 +297,12 @@ test("new SNS id resumes accepted semantic delivery bookkeeping without a second
 
   expect((await send(replacement)).status).toBe(200);
   expect(e._sesSent).toHaveLength(1);
-  expect((await q.getAlias(env.DB as D1Database, "shop@test.hidemyemail.dev"))?.fwd_count).toBe(1);
+  expect((await q.getAlias(env.DB as D1Database, "shop@test.cuttlepost.com"))?.fwd_count).toBe(1);
 });
 
 test("transient SES timeout keeps the send fence and retry before deadline cannot send again", async () => {
   const e = testEnv();
-  const signed = await snsNotification("shop@test.hidemyemail.dev", "timeout-fence");
+  const signed = await snsNotification("shop@test.cuttlepost.com", "timeout-fence");
   let sends = 0;
   e.__sesSend = async () => {
     sends++;
@@ -322,7 +322,7 @@ test("transient SES timeout keeps the send fence and retry before deadline canno
 
 test("replacement waits while the original SES send remains in flight", async () => {
   const e = testEnv();
-  const signed = await snsNotification("shop@test.hidemyemail.dev", "msg-lease-takeover");
+  const signed = await snsNotification("shop@test.cuttlepost.com", "msg-lease-takeover");
   const deliveryId = "ses:msg-lease-takeover";
   let sendStarted!: () => void;
   let finishSend!: () => void;
@@ -351,15 +351,15 @@ test("replacement waits while the original SES send remains in flight", async ()
   finishSend();
   expect((await original).status).toBe(200);
   expect((await (env.DB as D1Database).prepare("SELECT COUNT(*) n FROM events WHERE type='forward'").first<{ n: number }>())?.n).toBe(1);
-  expect((await q.getAlias(env.DB as D1Database, "shop@test.hidemyemail.dev"))?.fwd_count).toBe(1);
+  expect((await q.getAlias(env.DB as D1Database, "shop@test.cuttlepost.com"))?.fwd_count).toBe(1);
   expect((await (env.DB as D1Database).prepare("SELECT state FROM mail_deliveries WHERE external_id=?").bind(deliveryId).first<{ state: string }>())?.state).toBe("completed");
 });
 
 test("reply with SPF fail → no SES send (anti-spoof)", async () => {
-  await q.autoCreateAlias(env.DB as D1Database, 1, "shop", "shop@test.hidemyemail.dev");
+  await q.autoCreateAlias(env.DB as D1Database, 1, "shop", "shop@test.cuttlepost.com");
   const e = testEnv({ raw: "From: x\r\nTo: y\r\n\r\nz\r\n" });
   const app = createApp();
-  const signed = await snsNotification("shop+alice=store.com@test.hidemyemail.dev", "msg-spoof", { source: "real@me.com", spf: "FAIL", dmarc: "FAIL" });
+  const signed = await snsNotification("shop+alice=store.com@test.cuttlepost.com", "msg-spoof", { source: "real@me.com", spf: "FAIL", dmarc: "FAIL" });
   const res = await app.request("/api/ses/inbound", {
     method: "POST",
     headers: { "Content-Type": "text/plain" },
@@ -420,9 +420,9 @@ test("a message addressed to several aliases is forwarded once per alias", async
   const e = testEnv();
   let fetches = 0;
   e.__s3Fetch = async () => { fetches++; return new TextEncoder().encode(RAW_EMAIL); };
-  const send = await multiRecipient(["shop@test.hidemyemail.dev", "Bank@test.hidemyemail.dev", "SHOP@test.hidemyemail.dev"], "multi-ok");
+  const send = await multiRecipient(["shop@test.cuttlepost.com", "Bank@test.cuttlepost.com", "SHOP@test.cuttlepost.com"], "multi-ok");
   expect((await send(e)).status).toBe(200);
-  expect(e._sesSent.map((m: any) => m.from.match(/<(.+)>/)[1])).toEqual(["shop@test.hidemyemail.dev", "bank@test.hidemyemail.dev"]);
+  expect(e._sesSent.map((m: any) => m.from.match(/<(.+)>/)[1])).toEqual(["shop@test.cuttlepost.com", "bank@test.cuttlepost.com"]);
   expect(fetches).toBe(1);
   expect((await send(e)).status).toBe(200);
   expect(e._sesSent).toHaveLength(2);
@@ -437,12 +437,12 @@ test("a retry after one recipient failed does not repeat the others", async () =
     if (failing && m.from.includes("<shop@")) throw new Error("Delivery lease lost");
     return "mid";
   };
-  const send = await multiRecipient(["shop@test.hidemyemail.dev", "bank@test.hidemyemail.dev"], "multi-retry");
+  const send = await multiRecipient(["shop@test.cuttlepost.com", "bank@test.cuttlepost.com"], "multi-retry");
   expect((await send(e)).status).toBe(500);
-  expect(attempts).toEqual(["shop@test.hidemyemail.dev", "bank@test.hidemyemail.dev"]);
+  expect(attempts).toEqual(["shop@test.cuttlepost.com", "bank@test.cuttlepost.com"]);
 
   failing = false;
   await (env.DB as D1Database).prepare("UPDATE mail_quota_reservations SET expires_at=0, send_deadline=0").run();
   expect((await send(e)).status).toBe(200);
-  expect(attempts).toEqual(["shop@test.hidemyemail.dev", "bank@test.hidemyemail.dev", "shop@test.hidemyemail.dev"]);
+  expect(attempts).toEqual(["shop@test.cuttlepost.com", "bank@test.cuttlepost.com", "shop@test.cuttlepost.com"]);
 });

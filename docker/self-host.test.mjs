@@ -34,14 +34,14 @@ const OUTPUTS = {
 };
 
 test("the template has every output that setup reads", async () => {
-  const template = await read("infra/aws/hidemyemail.yaml");
+  const template = await read("infra/aws/cuttlepost.yaml");
   const outputs = template.slice(template.indexOf("\nOutputs:"));
   for (const name of Object.keys(OUTPUTS)) assert.match(outputs, new RegExp(`^  ${name}:`, "m"));
   assert.doesNotMatch(template, /AWS::IAM::AccessKey|SecretAccessKey/);
 });
 
 async function runSetup(t, args, input) {
-  const directory = await mkdtemp(path.join(os.tmpdir(), "hidemyemail-setup-"));
+  const directory = await mkdtemp(path.join(os.tmpdir(), "cuttlepost-setup-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const log = path.join(directory, "aws.log");
   await writeFile(log, "");

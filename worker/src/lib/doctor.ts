@@ -678,7 +678,7 @@ async function checkMx(ctx: DoctorContext): Promise<DoctorOutcome> {
   const isOurs = (record: string) => record.toLowerCase().replace(/\.$/, "").endsWith(` ${expected}`);
   const [apex, wildcard] = await Promise.all([
     ctx.dns(main.domain, "MX"),
-    main.subdomains ? ctx.dns(`_hidemyemail-probe.${main.domain}`, "MX") : Promise.resolve(null),
+    main.subdomains ? ctx.dns(`_cuttlepost-probe.${main.domain}`, "MX") : Promise.resolve(null),
   ]);
   if (!apex) return DNS_FAILED;
   const fix = `Add an MX record on ${main.domain}: 10 ${expected}.`;

@@ -129,13 +129,13 @@ test("source IP headers are isolated by deployment mode with a shared fallback",
   app.get("/", (c) => c.text(sourceIp(c)));
   const headers = {
     "cf-connecting-ip": "203.0.113.10",
-    "x-hidemyemail-client-ip": "192.0.2.20",
+    "x-cuttlepost-client-ip": "192.0.2.20",
     "x-forwarded-for": "198.51.100.30",
   };
 
   expect(await (await app.request("/", { headers }, { ...testEnv, ENVIRONMENT: "production" })).text()).toBe("203.0.113.10");
   expect(await (await app.request("/", { headers }, { ...testEnv, ENVIRONMENT: "self-hosted" })).text()).toBe("192.0.2.20");
-  expect(await (await app.request("/", { headers: { "x-hidemyemail-client-ip": "192.0.2.20" } }, { ...testEnv, ENVIRONMENT: "production" })).text()).toBe("unknown");
+  expect(await (await app.request("/", { headers: { "x-cuttlepost-client-ip": "192.0.2.20" } }, { ...testEnv, ENVIRONMENT: "production" })).text()).toBe("unknown");
   expect(await (await app.request("/", { headers: { "cf-connecting-ip": "203.0.113.10" } }, { ...testEnv, ENVIRONMENT: "self-hosted" })).text()).toBe("unknown");
   expect(await (await app.request("/", { headers: { "x-forwarded-for": "198.51.100.30" } }, { ...testEnv, ENVIRONMENT: "production" })).text()).toBe("unknown");
 });

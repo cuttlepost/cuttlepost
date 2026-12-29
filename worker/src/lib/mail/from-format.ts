@@ -54,7 +54,7 @@ export function buildForwardedFromDisplay(senderName: string, senderEmail: strin
       return safeEmail;
     case "address_only_at":
       return senderEmail;
-    case "via_hidemyemail":
+    case "via_cuttlepost":
       return `${name} via Cuttlepost`;
     case "name_address_parens":
     default:

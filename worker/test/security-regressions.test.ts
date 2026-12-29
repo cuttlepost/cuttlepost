@@ -74,13 +74,13 @@ test("no guarded route runs without an identity, whatever the path contains", as
 });
 
 test("a reply keeps an unencoded UTF-8 subject", async () => {
-  await q.createDomain(DB(), "hidemyemail.dev", "real@me.com");
-  await q.autoCreateAlias(DB(), (await q.getDomain(DB(), "hidemyemail.dev"))!.id, "shop", "shop@hidemyemail.dev");
-  const alias = (await q.getAlias(DB(), "shop@hidemyemail.dev"))!;
+  await q.createDomain(DB(), "cuttlepost.com", "real@me.com");
+  await q.autoCreateAlias(DB(), (await q.getDomain(DB(), "cuttlepost.com"))!.id, "shop", "shop@cuttlepost.com");
+  const alias = (await q.getAlias(DB(), "shop@cuttlepost.com"))!;
   await q.recordContact(DB(), alias.id, "boss@store.com", Date.now());
   const raw = utf8("From: real@me.com\r\nSubject: Re: Grüße 你好\r\n\r\nhi\r\n");
   const sent: any[] = [];
-  await handleReply({ from: "real@me.com", to: "shop+boss=store.com@hidemyemail.dev", headers: new Headers(), raw: new Response(raw as any).body!, rawSize: raw.length,
+  await handleReply({ from: "real@me.com", to: "shop+boss=store.com@cuttlepost.com", headers: new Headers(), raw: new Response(raw as any).body!, rawSize: raw.length,
     setReject: vi.fn(), forward: vi.fn(), reply: vi.fn() } as unknown as ForwardableEmailMessage,
     { ...testEnv, SES_ACCESS_KEY_ID: "A", SES_SECRET_ACCESS_KEY: "s", SES_REGION: "us-east-1", __sesSend: async (_c: unknown, m: any) => { sent.push(m); return "mid"; } },
     { aliasLocal: "shop", externalSender: "boss@store.com" }, { spf: "PASS" });

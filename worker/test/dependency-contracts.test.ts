@@ -15,7 +15,7 @@ const KEY = "MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=";
 beforeEach(async () => {
   await resetDb(DB());
   await DB().prepare("INSERT INTO domains (domain, default_destination, active, created_at) VALUES (?,?,1,?)")
-    .bind("hidemyemail.dev", await encryptDestination("real@me.com", KEY), Date.now()).run();
+    .bind("cuttlepost.com", await encryptDestination("real@me.com", KEY), Date.now()).run();
   await DB().prepare("UPDATE users SET inline_actions_pref = 'on' WHERE id = 1").run();
 });
 
@@ -23,7 +23,7 @@ beforeEach(async () => {
 async function rebuild(raw: string): Promise<string> {
   const sent: any[] = [];
   const message = {
-    from: "x@y.com", to: "shop@hidemyemail.dev", headers: new Headers(), raw: new Response(raw).body!,
+    from: "x@y.com", to: "shop@cuttlepost.com", headers: new Headers(), raw: new Response(raw).body!,
     rawSize: utf8(raw).length, setReject: vi.fn(), forward: vi.fn(), reply: vi.fn(),
   } as unknown as ForwardableEmailMessage;
   await handleInbound(message, {
@@ -32,13 +32,13 @@ async function rebuild(raw: string): Promise<string> {
   } as any);
   expect(sent).toHaveLength(1);
   const decoded = atob(sent[0].rawBase64);
-  expect(decoded).toContain("X-HideMyEmail-Actions: ");
+  expect(decoded).toContain("X-Cuttlepost-Actions: ");
   return decoded;
 }
 
 test("postal-mime: whitespace before the colon cannot smuggle a header past the rebuild filter", async () => {
   const decoded = await rebuild([
-    "From: x@y.com", "To: shop@hidemyemail.dev", "Subject: Hi",
+    "From: x@y.com", "To: shop@cuttlepost.com", "Subject: Hi",
     "From : ceo@bank.example", "DKIM-Signature : v=1; d=bank.example",
     "Authentication-Results : mx.example; dkim=pass", "", "hello", "",
   ].join("\r\n"));
@@ -50,7 +50,7 @@ test("postal-mime: whitespace before the colon cannot smuggle a header past the 
 
 test("postal-mime: an encoded attachment filename cannot inject MIME part headers", async () => {
   const decoded = await rebuild([
-    "From: x@y.com", "To: shop@hidemyemail.dev", "Subject: Hi", "MIME-Version: 1.0",
+    "From: x@y.com", "To: shop@cuttlepost.com", "Subject: Hi", "MIME-Version: 1.0",
     "Content-Type: multipart/mixed; boundary=B", "",
     "--B", "Content-Type: text/plain", "", "hello",
     "--B", "Content-Type: application/pdf",

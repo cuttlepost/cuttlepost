@@ -75,7 +75,7 @@ export const SETTING_DEFINITIONS = {
   sns_inbound_topic_arn: { default: "", env: "SNS_INBOUND_TOPIC_ARN" },
   forwarded_from_format: { default: "name_address_parens", validate: oneOf([
     "name_address_parens", "name_address_parens_at", "name_address_dash", "name_address_dash_at",
-    "name_only", "address_only", "address_only_at", "via_hidemyemail",
+    "name_only", "address_only", "address_only_at", "via_cuttlepost",
   ], "invalid format") },
   main_global_domain: { default: "", env: "MAIN_GLOBAL_DOMAIN" },
   max_total_aliases: { default: "10", validate: integerAtLeast(-1, "must be a number greater than or equal to -1") },

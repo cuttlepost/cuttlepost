@@ -29,7 +29,7 @@ test("all Worker migrations can be applied with comments ignored", async (t) => 
 });
 
 test("a failed multi-statement migration rolls back and can be retried", async (t) => {
-  const migrationsDir = await mkdtemp(path.join(os.tmpdir(), "hidemyemail-migrations-"));
+  const migrationsDir = await mkdtemp(path.join(os.tmpdir(), "cuttlepost-migrations-"));
   const mf = new Miniflare({
     modules: true,
     script: "export default { fetch() { return new Response('ok') } }",

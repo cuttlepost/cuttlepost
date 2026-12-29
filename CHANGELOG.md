@@ -10,8 +10,21 @@ HideMyEmail is now called Cuttlepost, with a cuttlefish as its logo.
 
 - Service emails now come from "Cuttlepost", and the "via" sender name format says
   "via Cuttlepost". Change any mail filter that looks for the old name.
-- Self-hosters have nothing to move. The Docker Hub image, database names, app IDs and
-  the `X-HideMyEmail-` mail headers keep the old name.
+- Forwarded mail now carries `X-Cuttlepost-` headers instead of `X-HideMyEmail-`. Change
+  any mail filter that looks for them.
+- New domains are verified with a `_cuttlepost` TXT record. Domains you verified with
+  `_hidemyemail` stay verified.
+- **Before you upgrade on Cloudflare:** the example `wrangler.jsonc` now uses the name
+  `my-cuttlepost`. Set `name` and `database_name` back to `my-hidemyemail` before you
+  deploy, or you get a second, empty instance.
+- **AWS:** the template is now `infra/aws/cuttlepost.yaml`. Keep using your own stack name
+  when you update a stack.
+- **Docker:** `X-HideMyEmail-Client-IP` and `X-HideMyEmail-Gateway-Result` still work next
+  to their `X-Cuttlepost-` names. If you run the separate gateway, upgrade the app first.
+  The container is now called `cuttlepost`. `S3_INBOUND_BUCKET` no longer has a default.
+- The Docker Hub image, the Docker data volume and the phone app IDs keep the old name,
+  so your data and sign-ins stay where they are.
+- Migration `0039_rename_via_format.sql` updates one saved setting, if you use it.
 - The hosted app is now at <https://app.cuttlepost.com>, and the old address forwards to
   it. Sign in again with your passphrase, then add your passkeys again in **Settings**,
   because a passkey only works at the address it was made for. Update the phone apps to

@@ -25,7 +25,7 @@ services:
       context: ..
       dockerfile: docker/Dockerfile
     pull_policy: ${PULL_POLICY:-missing}
-    container_name: hidemyemail
+    container_name: cuttlepost
     restart: unless-stopped
     # Security invariant: publish only on loopback. Terminate public TLS at the
     # documented trusted reverse-proxy boundary.

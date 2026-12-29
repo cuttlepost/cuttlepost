@@ -1,6 +1,6 @@
 export interface Env {
   // In self-hosted mode the deployment wrapper must overwrite
-  // X-HideMyEmail-Client-IP from its trusted socket/proxy boundary.
+  // X-Cuttlepost-Client-IP from its trusted socket/proxy boundary.
   ENVIRONMENT: string;
   BLOCKED_SUBDOMAINS?: string;
   DB: D1Database;

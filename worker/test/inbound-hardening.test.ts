@@ -12,7 +12,7 @@ import { decodeWords } from "postal-mime";
 import { resetDb } from "./helpers";
 
 const DB = () => env.DB as D1Database;
-const ALIAS = "shop@hidemyemail.dev";
+const ALIAS = "shop@cuttlepost.com";
 
 function mkMessage(raw: string | Uint8Array<ArrayBuffer>, from = "alice@store.com", to = ALIAS) {
   return { from, to, headers: new Headers(), raw: new Response(raw).body!, rawSize: raw.length,
@@ -29,7 +29,7 @@ const headersOf = (sent: any) => parseMime(utf8(atob(sent.rawBase64))).headers;
 
 beforeEach(async () => {
   await resetDb(DB());
-  await q.createDomain(DB(), "hidemyemail.dev", "real@me.com");
+  await q.createDomain(DB(), "cuttlepost.com", "real@me.com");
   await q.autoCreateAlias(DB(), 1, "shop", ALIAS);
 });
 
@@ -50,7 +50,7 @@ describe.each(["off", "on"])("forwarding with inline actions %s", (pref) => {
     for (const name of ["disposition-notification-to", "return-receipt-to", "x-confirm-reading-to", "generate-delivery-report",
       "errors-to", "mail-reply-to", "mail-followup-to", "resent-reply-to"]) expect(names).not.toContain(name);
     expect(names).toContain("x-custom");
-    expect(headersOf(sent).filter((h) => h.name.toLowerCase() === "reply-to").map((h) => h.value).join()).toContain("shop+alice=store.com@hidemyemail.dev");
+    expect(headersOf(sent).filter((h) => h.name.toLowerCase() === "reply-to").map((h) => h.value).join()).toContain("shop+alice=store.com@cuttlepost.com");
   });
 
   test("headers that mail services obey as commands are removed", async () => {
@@ -161,15 +161,24 @@ describe.each(["off", "on"])("forwarding with inline actions %s", (pref) => {
   });
 
   test("a message that comes back to the same alias is dropped, through any number of aliases", async () => {
-    await q.autoCreateAlias(DB(), 1, "bank", "bank@hidemyemail.dev");
+    await q.autoCreateAlias(DB(), 1, "bank", "bank@cuttlepost.com");
     const first = await forward(`From: a@x.com\r\nTo: ${ALIAS}\r\nSubject: Hi\r\n\r\nhello\r\n`);
-    const second = await forward(atob(first[0].rawBase64), ALIAS, "bank@hidemyemail.dev");
+    const second = await forward(atob(first[0].rawBase64), ALIAS, "bank@cuttlepost.com");
     expect(second).toHaveLength(1);
-    expect(headersOf(second[0]).filter((h) => h.name.toLowerCase() === "x-hidemyemail-forwarded-to").map((h) => h.value))
-      .toEqual([`${ALIAS}, bank@hidemyemail.dev`]);
-    expect(await forward(atob(second[0].rawBase64), "bank@hidemyemail.dev", ALIAS)).toHaveLength(0);
+    expect(headersOf(second[0]).filter((h) => h.name.toLowerCase() === "x-cuttlepost-forwarded-to").map((h) => h.value))
+      .toEqual([`${ALIAS}, bank@cuttlepost.com`]);
+    expect(await forward(atob(second[0].rawBase64), "bank@cuttlepost.com", ALIAS)).toHaveLength(0);
     expect(await lastEvent()).toMatchObject({ type: "reject", detail: "loop" });
     expect((await DB().prepare("SELECT COUNT(*) n FROM mail_quota_reservations WHERE state='reserved'").first<{ n: number }>())?.n).toBe(0);
+  });
+
+  test("loop headers from before the rename still count, and are not passed on", async () => {
+    const old = (hop: string) => `From: a@x.com\r\nTo: ${ALIAS}\r\nX-HideMyEmail-Forwarded-To: ${hop}\r\nX-HideMyEmail-Virus: forged\r\nSubject: Hi\r\n\r\nhello\r\n`;
+    const [sent] = await forward(old("bank@cuttlepost.com"));
+    const headers = headersOf(sent);
+    expect(headers.find((h) => h.name === "X-Cuttlepost-Forwarded-To")?.value).toBe(`bank@cuttlepost.com, ${ALIAS}`);
+    expect(headers.filter((h) => /^x-hidemyemail-/i.test(h.name))).toEqual([]);
+    expect(await forward(old(ALIAS))).toHaveLength(0);
   });
 
   test("SES error text is stored without the destination address", async () => {
@@ -204,7 +213,7 @@ test("the rebuilt message does not inherit part headers or unsafe attachment nam
 test("headers that are not rewritten are forwarded byte for byte", async () => {
   await DB().prepare("UPDATE users SET inline_actions_pref='off' WHERE id=1").run();
   const kept = [
-    "Subject: Grüße 你好", "X-Folded: one;\r\n\t two=\"zwei\";\r\n   three", "To: Jörg <shop@hidemyemail.dev>",
+    "Subject: Grüße 你好", "X-Folded: one;\r\n\t two=\"zwei\";\r\n   three", "To: Jörg <shop@cuttlepost.com>",
   ].map((h) => utf8(h));
   const legacy = Uint8Array.from("X-Latin1: caf\xe9 \x80", (ch) => ch.charCodeAt(0));
   const raw = [...[utf8("From: a@x.com"), ...kept, legacy].flatMap((h) => [...h, 13, 10]), 13, 10, ...utf8("hello\r\n")];
@@ -236,7 +245,7 @@ test("over-quota notices go to the user's default destination, not to the word '
   expect(await forward(raw)).toEqual([]); // cooldown
 
   await DB().prepare("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES ('max_total_aliases','0',1), ('alias_quota_buffer_enabled','false',1), ('catch_all_auto_create','true',1)").run();
-  expect((await forward(raw, undefined, "new@hidemyemail.dev")).map((m) => m.to)).toEqual(["me@home.example"]);
+  expect((await forward(raw, undefined, "new@cuttlepost.com")).map((m) => m.to)).toEqual(["me@home.example"]);
   await DB().prepare("DELETE FROM destinations").run();
 });
 

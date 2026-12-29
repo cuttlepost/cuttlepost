@@ -15,7 +15,7 @@ let testEnv: any;
 beforeAll(async () => {
   const { saltHex, hashHex } = await hashPassword("hunter2");
   testEnv = { ...env, SESSION_SECRET: "sek", AUTH_PASSWORD_SALT: saltHex, AUTH_PASSWORD_HASH: hashHex };
-  testEnv.APP_ORIGIN = "https://app.hidemyemail.dev";
+  testEnv.APP_ORIGIN = "https://app.cuttlepost.com";
 });
 
 beforeEach(async () => {
@@ -51,7 +51,7 @@ test("authorization rejects missing and cross-origin form submissions", async ()
   const app = createApp();
   const cookie = await loginCookie(app);
   const challenge = await sha256Base64url(VERIFIER);
-  for (const origin of [undefined, "https://evil.hidemyemail.dev"]) {
+  for (const origin of [undefined, "https://evil.cuttlepost.com"]) {
     const response = await app.request("/api/app-auth/authorize", {
       method: "POST",
       headers: { cookie, ...(origin ? { Origin: origin } : {}), "Content-Type": "application/x-www-form-urlencoded" },
@@ -182,7 +182,7 @@ test("exchange refuses browser requests (Origin present)", async () => {
   // the POST — the exchange must refuse to convert it into a bearer token.
   const exchange = await app.request("/api/app-auth/exchange", {
     method: "POST",
-    headers: { "Content-Type": "application/json", Origin: "https://app.hidemyemail.dev" },
+    headers: { "Content-Type": "application/json", Origin: "https://app.cuttlepost.com" },
     body: JSON.stringify({ code, verifier: VERIFIER }),
   }, testEnv);
   expect(exchange.status).toBe(403);

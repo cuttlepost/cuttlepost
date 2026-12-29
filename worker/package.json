@@ -1,5 +1,5 @@
 {
-  "name": "hidemyemail-worker",
+  "name": "cuttlepost-worker",
   "version": "1.5.1",
   "description": "Cloudflare Worker for Cuttlepost alias service",
   "author": "tilianb",

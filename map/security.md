@@ -16,7 +16,7 @@ Read the sections your change touches. The public explanation is in
   on BOTH paths, and mail that cannot be encrypted is never sent.
 - The setup doctor never returns secrets, addresses or raw AWS error text, and reports
   missing permission as "skipped". A new AWS call needs the permission in
-  `infra/aws/hidemyemail.yaml` and the docs.
+  `infra/aws/cuttlepost.yaml` and the docs.
 
 ## Sign-in and accounts
 
@@ -86,5 +86,5 @@ Read the sections your change touches. The public explanation is in
   separate `GATEWAY_QUEUE_KEY`, strips sender control headers, and relays only completed
   spam/virus scans with a stable durable queue ID. Its app handoff requires
   authenticated, verified STARTTLS and stays unpublished.
-- Docker trusts `X-HideMyEmail-Client-IP` only from an exact socket peer listed in
+- Docker trusts `X-Cuttlepost-Client-IP` only from an exact socket peer listed in
   `TRUSTED_PROXY_IPS`; the proxy must overwrite, never append, that header.

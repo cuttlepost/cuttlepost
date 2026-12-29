@@ -25,11 +25,11 @@ merge-hostile). `project.yml` is the source of truth.
 
 ```bash
 cd ios
-xcodegen generate          # writes HideMyEmail.xcodeproj
-open HideMyEmail.xcodeproj  # then ⌘R in Xcode
+xcodegen generate          # writes Cuttlepost.xcodeproj
+open Cuttlepost.xcodeproj  # then ⌘R in Xcode
 ```
 
-In Xcode, select the **HideMyEmail** target → Signing & Capabilities and set
+In Xcode, select the **Cuttlepost** target → Signing & Capabilities and set
 your development team (or edit `DEVELOPMENT_TEAM` in `project.yml`).
 
 ## TestFlight from `dev`
@@ -72,7 +72,7 @@ creates a client for the replacement server.
 ## Architecture
 
 ```
-HideMyEmail/
+Cuttlepost/
   App/            App entry point (@main)
   Models/         Codable types mirroring the Worker JSON contract
   Networking/     APIClient (async/await actor), APIError, Keychain token store
@@ -115,7 +115,7 @@ Setup required for it to actually work (it cannot run on the unsigned simulator)
    `APPLE_APP_ID` (`<TeamID>.dev.hidemyemail.app`). Confirm
    `https://<APP_ORIGIN host>/.well-known/apple-app-site-association` returns the
    `webcredentials` JSON.
-2. **App:** `HideMyEmail.entitlements` declares
+2. **App:** `Cuttlepost.entitlements` declares
    `webcredentials:app.cuttlepost.com`. The relying-party domain, `APP_ORIGIN`,
    and the AASA host must all match. Set a real `DEVELOPMENT_TEAM` and enable the
    **Associated Domains** capability on the App ID.
@@ -147,7 +147,7 @@ Setup required for delivery (the Worker no-ops without it; registration still
 works, nothing is sent):
 
 1. **Capability:** the `aps-environment` entitlement is declared in
-   `HideMyEmail.entitlements`. Enable the **Push Notifications** capability on
+   `Cuttlepost.entitlements`. Enable the **Push Notifications** capability on
    the App ID and use a provisioning profile that includes it (device only;
    the simulator can register but won't deliver remote pushes).
 2. **Worker:** set the APNs token-auth credentials from

@@ -1,0 +1,340 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Cuttlepost mail backend. Receives mail with SES, stores it briefly in S3,
+  notifies the Worker over SNS, and sends forwards through SES.
+
+# Walkthrough: docs/AWS_SES_SETUP.md
+#
+#   aws cloudformation deploy --stack-name cuttlepost \
+#     --template-file infra/aws/cuttlepost.yaml \
+#     --capabilities CAPABILITY_IAM --region YOUR-SES-REGION \
+#     --parameter-overrides Domain=example.com
+#
+# CloudFormation can't do two things, so they are separate commands:
+#   - activate the receipt rule set (ActivateRuleSetCommand output)
+#   - create the IAM access key (CreateAccessKeyCommand output), because a key
+#     made here would be readable in the stack's outputs
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label: { default: Your domain }
+        Parameters: [Domain, CreateDomainIdentity, MailFromSubdomain]
+      - Label: { default: Connect the Worker (second deploy) }
+        Parameters: [WorkerUrl]
+      - Label: { default: Optional }
+        Parameters: [RawMailRetentionDays, ExistingRuleSetName]
+
+Parameters:
+  Domain:
+    Type: String
+    Description: Domain your aliases live on, for example example.com
+    AllowedPattern: "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+    ConstraintDescription: must be a lowercase domain name such as example.com
+  WorkerUrl:
+    Type: String
+    Default: ""
+    Description: >-
+      Address of your deployed Worker, for example https://aliases.example.com.
+      Leave empty the first time. SNS confirms each subscription by calling the
+      Worker, so the Worker has to be running with this stack's outputs first.
+    AllowedPattern: "^$|^https://[A-Za-z0-9.-]+(:[0-9]+)?$"
+    ConstraintDescription: must be an https address with no path or trailing slash
+  CreateDomainIdentity:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: Choose false if this domain is already an identity in SES in this region
+  MailFromSubdomain:
+    Type: String
+    Default: bounce
+    AllowedPattern: "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"
+    Description: Subdomain that receives bounces (custom MAIL FROM). Don't use it for aliases.
+  RawMailRetentionDays:
+    Type: Number
+    Default: 7
+    MinValue: 2
+    MaxValue: 30
+    Description: Days to keep the raw copy of each incoming email in S3
+  ExistingRuleSetName:
+    Type: String
+    Default: ""
+    AllowedPattern: "^$|^[A-Za-z0-9]([A-Za-z0-9_.-]{0,62}[A-Za-z0-9])?$"
+    Description: >-
+      Add the rule to this receipt rule set instead of creating one. Use it if SES
+      already receives other mail here, because only one rule set can be active.
+
+Conditions:
+  HasWorkerUrl: !Not [!Equals [!Ref WorkerUrl, ""]]
+  CreateIdentity: !Equals [!Ref CreateDomainIdentity, "true"]
+  CreateRuleSet: !Equals [!Ref ExistingRuleSetName, ""]
+
+Resources:
+  # Incoming mail storage
+  InboundBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-raw-mail
+            Status: Enabled
+            ExpirationInDays: !Ref RawMailRetentionDays
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+
+  InboundBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref InboundBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowSesFromThisAccount
+            Effect: Allow
+            Principal:
+              Service: ses.amazonaws.com
+            Action: s3:PutObject
+            Resource: !Sub "${InboundBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+          - Sid: DenyPlainHttp
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource:
+              - !GetAtt InboundBucket.Arn
+              - !Sub "${InboundBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  # Notifications to the Worker
+  InboundTopic:
+    Type: AWS::SNS::Topic
+
+  OutboundTopic:
+    Type: AWS::SNS::Topic
+
+  TopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref InboundTopic, !Ref OutboundTopic]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowSesFromThisAccount
+            Effect: Allow
+            Principal:
+              Service: ses.amazonaws.com
+            Action: sns:Publish
+            Resource: [!Ref InboundTopic, !Ref OutboundTopic]
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+
+  # SNS gives up on an HTTPS endpoint after about a minute by default. These retries cover roughly 45,
+  # which outlasts a short outage or the Worker's five-minute send fence.
+  InboundSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasWorkerUrl
+    Properties:
+      TopicArn: !Ref InboundTopic
+      Protocol: https
+      Endpoint: !Sub "${WorkerUrl}/api/ses/inbound"
+      DeliveryPolicy:
+        healthyRetryPolicy:
+          numRetries: 15
+          numNoDelayRetries: 0
+          numMinDelayRetries: 3
+          numMaxDelayRetries: 6
+          minDelayTarget: 20
+          maxDelayTarget: 300
+          backoffFunction: exponential
+
+  OutboundSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasWorkerUrl
+    Properties:
+      TopicArn: !Ref OutboundTopic
+      Protocol: https
+      Endpoint: !Sub "${WorkerUrl}/api/ses/notification"
+      DeliveryPolicy:
+        healthyRetryPolicy:
+          numRetries: 15
+          numNoDelayRetries: 0
+          numMinDelayRetries: 3
+          numMaxDelayRetries: 6
+          minDelayTarget: 20
+          maxDelayTarget: 300
+          backoffFunction: exponential
+
+  # Receiving
+  RuleSet:
+    Type: AWS::SES::ReceiptRuleSet
+    Condition: CreateRuleSet
+    Properties:
+      RuleSetName: !Sub "${AWS::StackName}-inbound"
+
+  # No Recipients: the rule then covers every verified domain and its subdomains, including later ones.
+  # The topic belongs on the S3 action: a separate SNSAction bounces every message over 150 KB.
+  ReceiptRule:
+    Type: AWS::SES::ReceiptRule
+    DependsOn: [InboundBucketPolicy, TopicPolicy]
+    Properties:
+      RuleSetName: !If [CreateRuleSet, !Ref RuleSet, !Ref ExistingRuleSetName]
+      Rule:
+        Name: !Sub "${AWS::StackName}-store-and-notify"
+        Enabled: true
+        ScanEnabled: true
+        TlsPolicy: Optional
+        Actions:
+          - S3Action:
+              BucketName: !Ref InboundBucket
+              TopicArn: !Ref InboundTopic
+
+  # Sending
+  ConfigurationSet:
+    Type: AWS::SES::ConfigurationSet
+    Properties:
+      Name: !Sub "${AWS::StackName}-outbound"
+      ReputationOptions:
+        ReputationMetricsEnabled: true
+
+  FeedbackEvents:
+    Type: AWS::SES::ConfigurationSetEventDestination
+    DependsOn: TopicPolicy
+    Properties:
+      ConfigurationSetName: !Ref ConfigurationSet
+      EventDestination:
+        Name: bounces-and-complaints
+        Enabled: true
+        MatchingEventTypes: [bounce, complaint]
+        SnsDestination:
+          TopicARN: !Ref OutboundTopic
+
+  DomainIdentity:
+    Type: AWS::SES::EmailIdentity
+    Condition: CreateIdentity
+    DependsOn: FeedbackEvents
+    Properties:
+      EmailIdentity: !Ref Domain
+      ConfigurationSetAttributes:
+        ConfigurationSetName: !Ref ConfigurationSet
+      DkimAttributes:
+        SigningEnabled: true
+      DkimSigningAttributes:
+        NextSigningKeyLength: RSA_2048_BIT
+      # Feedback goes to the topic above. Left on, SES would also email it to
+      # the sending alias, which would forward it to the user as new mail.
+      FeedbackAttributes:
+        EmailForwardingEnabled: false
+      MailFromAttributes:
+        MailFromDomain: !Sub "${MailFromSubdomain}.${Domain}"
+        BehaviorOnMxFailure: USE_DEFAULT_VALUE
+
+  # Credentials for the Worker
+  WorkerPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: What the Cuttlepost Worker calls. Read-only checks are for the setup doctor.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          # The API v2 SendEmail call with raw content is authorised as either
+          # action. SES also checks the identity's default configuration set.
+          - Sid: SendForwardsAndReplies
+            Effect: Allow
+            Action: [ses:SendEmail, ses:SendRawEmail]
+            Resource:
+              - !Sub "arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/*"
+              - !Sub "arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:configuration-set/*"
+          # No s3:ListBucket: without it, a leaked key can't enumerate stored mail.
+          - Sid: ReadIncomingMail
+            Effect: Allow
+            Action: s3:GetObject
+            Resource: !Sub "${InboundBucket.Arn}/*"
+          - Sid: SetupDoctorIdentity
+            Effect: Allow
+            Action: ses:GetEmailIdentity
+            Resource: !Sub "arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/*"
+          # These two actions don't support resource-level permissions.
+          - Sid: SetupDoctorAccount
+            Effect: Allow
+            Action: [ses:GetAccount, ses:DescribeActiveReceiptRuleSet]
+            Resource: "*"
+
+  WorkerUser:
+    Type: AWS::IAM::User
+    Properties:
+      ManagedPolicyArns: [!Ref WorkerPolicy]
+
+Outputs:
+  # `npm run setup -- --stack NAME` reads the first five.
+  SesRegion:
+    Description: SES_REGION
+    Value: !Ref AWS::Region
+  S3InboundBucket:
+    Description: S3_INBOUND_BUCKET
+    Value: !Ref InboundBucket
+  SnsInboundTopicArn:
+    Description: SNS_INBOUND_TOPIC_ARN
+    Value: !Ref InboundTopic
+  SnsAllowedTopicArn:
+    Description: SNS_ALLOWED_TOPIC_ARN
+    Value: !Ref OutboundTopic
+  WorkerUserName:
+    Description: IAM user the Worker signs in as
+    Value: !Ref WorkerUser
+  CreateAccessKeyCommand:
+    Description: Prints SES_ACCESS_KEY_ID and SES_SECRET_ACCESS_KEY once. The setup script can run this for you.
+    Value: !Sub "aws iam create-access-key --user-name ${WorkerUser}"
+  ActivateRuleSetCommand:
+    Description: Run once to start receiving. It replaces whichever rule set is active in this region.
+    Value: !Sub
+      - "aws ses set-active-receipt-rule-set --region ${AWS::Region} --rule-set-name ${Name}"
+      - Name: !If [CreateRuleSet, !Ref RuleSet, !Ref ExistingRuleSetName]
+  DnsMx:
+    Description: DNS record 1 of 9
+    Value: !Sub "${Domain} MX 10 inbound-smtp.${AWS::Region}.amazonaws.com"
+  DnsWildcardMx:
+    Description: DNS record 2 of 9 (only needed for subdomain aliases)
+    Value: !Sub "*.${Domain} MX 10 inbound-smtp.${AWS::Region}.amazonaws.com"
+  DnsSpf:
+    Description: DNS record 3 of 9
+    Value: !Sub "${Domain} TXT v=spf1 include:amazonses.com ~all"
+  DnsDmarc:
+    Description: DNS record 4 of 9
+    Value: !Sub "_dmarc.${Domain} TXT v=DMARC1; p=quarantine"
+  DnsMailFromMx:
+    Condition: CreateIdentity
+    Description: DNS record 5 of 9
+    Value: !Sub "${MailFromSubdomain}.${Domain} MX 10 feedback-smtp.${AWS::Region}.amazonses.com"
+  DnsMailFromSpf:
+    Condition: CreateIdentity
+    Description: DNS record 6 of 9
+    Value: !Sub "${MailFromSubdomain}.${Domain} TXT v=spf1 include:amazonses.com ~all"
+  DnsDkim1:
+    Condition: CreateIdentity
+    Description: DNS record 7 of 9
+    Value: !Sub "${DomainIdentity.DkimDNSTokenName1} CNAME ${DomainIdentity.DkimDNSTokenValue1}"
+  DnsDkim2:
+    Condition: CreateIdentity
+    Description: DNS record 8 of 9
+    Value: !Sub "${DomainIdentity.DkimDNSTokenName2} CNAME ${DomainIdentity.DkimDNSTokenValue2}"
+  DnsDkim3:
+    Condition: CreateIdentity
+    Description: DNS record 9 of 9
+    Value: !Sub "${DomainIdentity.DkimDNSTokenName3} CNAME ${DomainIdentity.DkimDNSTokenValue3}"

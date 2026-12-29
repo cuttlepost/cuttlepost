@@ -27,7 +27,7 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 hash_script="$script_dir/../worker/scripts/hash-password.mjs"
 
 if [ ! -f "$hash_script" ]; then
-  echo "error: $hash_script not found — run from a hidemyemail checkout" >&2
+  echo "error: $hash_script not found — run from a cuttlepost checkout" >&2
   exit 1
 fi
 

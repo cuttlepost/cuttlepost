@@ -2,8 +2,8 @@ import { expect, test } from "vitest";
 import { reverseAddress, parseReverse } from "../src/lib/mail/reverse";
 
 test("reverseAddress encodes alias + external sender (addy style)", () => {
-  expect(reverseAddress("shop", "alice@store.com", "hidemyemail.dev"))
-    .toBe("shop+alice=store.com@hidemyemail.dev");
+  expect(reverseAddress("shop", "alice@store.com", "cuttlepost.com"))
+    .toBe("shop+alice=store.com@cuttlepost.com");
 });
 
 test("parseReverse decodes alias + external sender", () => {

@@ -38,9 +38,9 @@ git clone https://github.com/cuttlepost/cuttlepost.git
 cd cuttlepost
 
 aws cloudformation deploy \
-  --stack-name hidemyemail \
+  --stack-name cuttlepost \
   --region us-east-1 \
-  --template-file infra/aws/hidemyemail.yaml \
+  --template-file infra/aws/cuttlepost.yaml \
   --capabilities CAPABILITY_IAM \
   --parameter-overrides Domain=example.com
 ```
@@ -53,7 +53,7 @@ and a restricted IAM user. If SES already handles mail in this AWS account, read
 
 ```bash
 npx wrangler login
-npm run setup -- --stack hidemyemail --region us-east-1
+npm run setup -- --stack cuttlepost --region us-east-1
 ```
 
 This asks for an admin passphrase, generates the encryption and signing keys, and
@@ -86,9 +86,9 @@ to confirm the connection, which is why the Worker has to be running first.
 
 ```bash
 aws cloudformation deploy \
-  --stack-name hidemyemail \
+  --stack-name cuttlepost \
   --region us-east-1 \
-  --template-file infra/aws/hidemyemail.yaml \
+  --template-file infra/aws/cuttlepost.yaml \
   --capabilities CAPABILITY_IAM \
   --parameter-overrides Domain=example.com WorkerUrl=https://aliases.example.com
 ```
@@ -96,7 +96,7 @@ aws cloudformation deploy \
 Then turn on receiving. CloudFormation can't do this step.
 
 ```bash
-aws ses set-active-receipt-rule-set --rule-set-name hidemyemail-inbound --region us-east-1
+aws ses set-active-receipt-rule-set --rule-set-name cuttlepost-inbound --region us-east-1
 ```
 
 ## 5. Add the DNS records
@@ -104,7 +104,7 @@ aws ses set-active-receipt-rule-set --rule-set-name hidemyemail-inbound --region
 List the records, then add each one where your domain's DNS is hosted:
 
 ```bash
-aws cloudformation describe-stacks --stack-name hidemyemail --region us-east-1 \
+aws cloudformation describe-stacks --stack-name cuttlepost --region us-east-1 \
   --query "Stacks[0].Outputs[?starts_with(OutputKey, 'Dns')].OutputValue" --output table
 ```
 

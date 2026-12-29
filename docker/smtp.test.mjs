@@ -62,7 +62,7 @@ test("authenticated SMTP socket strips gateway metadata and does not acknowledge
   t.after(() => client.close());
   const message = {
     envelope: { from: "sender@example.net", to: ["alias@example.com"] },
-    raw: Buffer.from("From: sender@example.net\r\nX-HideMyEmail-Gateway-Result: v=1; id=queue-99; spf=PASS; dmarc=PASS; spam=PASS; virus=PASS\r\nSubject: gateway test\r\n\r\nnonempty body"),
+    raw: Buffer.from("From: sender@example.net\r\nX-Cuttlepost-Gateway-Result: v=1; id=queue-99; spf=PASS; dmarc=PASS; spam=PASS; virus=PASS\r\nSubject: gateway test\r\n\r\nnonempty body"),
   };
   assert.deepEqual((await client.sendMail(message)).accepted, ["alias@example.com"]);
   assert.equal(deliveries[0].deliveryId, "queue-99");
@@ -105,15 +105,19 @@ test("outbound maps known rejection and uncertain DATA loss separately", async (
 });
 
 test("trusted gateway metadata is exact, validated, and stripped", () => {
-  const raw = Buffer.from("From: sender@example.com\r\nX-HideMyEmail-Gateway-Result: v=1; id=queue-42; spf=PASS; dmarc=FAIL; spam=PASS; virus=PASS\r\nSubject: hello\r\n\r\nbody");
+  const raw = Buffer.from("From: sender@example.com\r\nX-Cuttlepost-Gateway-Result: v=1; id=queue-42; spf=PASS; dmarc=FAIL; spam=PASS; virus=PASS\r\nSubject: hello\r\n\r\nbody");
   const parsed = parseGatewayMessage(raw, "stalwart-1");
   assert.equal(parsed.deliveryId, "queue-42");
   assert.deepEqual(parsed.auth, { spf: "PASS", dmarc: "FAIL", spam: "PASS", virus: "PASS" });
   assert.doesNotMatch(parsed.raw.toString(), /Gateway-Result/i);
   assert.match(parsed.raw.toString(), /Subject: hello\r\n\r\nbody/);
+  const former = parseGatewayMessage(Buffer.from(raw.toString().replace("X-Cuttlepost-", "X-HideMyEmail-")), "stalwart-1");
+  assert.deepEqual(former.auth, parsed.auth);
+  assert.doesNotMatch(former.raw.toString(), /Gateway-Result/i);
+  assert.throws(() => parseGatewayMessage(Buffer.concat([Buffer.from("X-HideMyEmail-Gateway-Result: v=1; id=x; spf=PASS; dmarc=PASS; spam=PASS; virus=PASS\r\n"), raw]), "mta"), /Exactly one/);
   assert.throws(() => parseGatewayMessage(Buffer.from("From: a@b\r\n\r\nx"), "mta"), /Exactly one/);
-  assert.throws(() => parseGatewayMessage(Buffer.from("X-HideMyEmail-Gateway-Result: v=1; id=x; spf=PASS\r\nX-HideMyEmail-Gateway-Result: v=1; id=y; spf=PASS\r\n\r\nx"), "mta"), /Exactly one/);
-  assert.throws(() => parseGatewayMessage(Buffer.from("X-HideMyEmail-Gateway-Result: v=1; id=x; spf=PASS; dmarc=PASS; spam=PASS\r\n\r\nx"), "mta"), /fields/);
+  assert.throws(() => parseGatewayMessage(Buffer.from("X-Cuttlepost-Gateway-Result: v=1; id=x; spf=PASS\r\nX-Cuttlepost-Gateway-Result: v=1; id=y; spf=PASS\r\n\r\nx"), "mta"), /Exactly one/);
+  assert.throws(() => parseGatewayMessage(Buffer.from("X-Cuttlepost-Gateway-Result: v=1; id=x; spf=PASS; dmarc=PASS; spam=PASS\r\n\r\nx"), "mta"), /fields/);
 });
 
 test("actual SMTP socket refuses mail when STARTTLS is unavailable", async (t) => {

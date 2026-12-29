@@ -14,14 +14,14 @@ function testEnv(sentinel: { sent: any[] }) {
   return { ...env, SES_ACCESS_KEY_ID: "AKIA", SES_SECRET_ACCESS_KEY: "s", SES_REGION: "us-east-1",
     __sesSend: async (_c: any, m: any) => { sentinel.sent.push(m); return "mid"; } } as any;
 }
-const TO = "shop+boss=store.com@hidemyemail.dev";
+const TO = "shop+boss=store.com@cuttlepost.com";
 const PARSED = { aliasLocal: "shop", externalSender: "boss@store.com" };
 const REPLY_RAW = `From: Me <real@me.com>\r\nTo: ${TO}\r\nSubject: Re: Hi\r\nMessage-ID: <x@gmail.com>\r\n\r\nmy reply\r\n`;
 
 beforeEach(async () => {
   await resetDb(DB());
-  await q.createDomain(DB(), "hidemyemail.dev", "real@me.com");
-  await q.autoCreateAlias(DB(), 1, "shop", "shop@hidemyemail.dev");
+  await q.createDomain(DB(), "cuttlepost.com", "real@me.com");
+  await q.autoCreateAlias(DB(), 1, "shop", "shop@cuttlepost.com");
   // First-contact rule: a reply is only allowed to an external sender the alias has
   // already heard from. The durable record lives in `contacts` (the reply gate reads
   // it, not `events`); a real forward writes both, so seed both here.
@@ -123,7 +123,7 @@ test("delivery is not completed when durable bookkeeping fails after SES", async
   await expect(handleReply(mkMessage("real@me.com", TO, REPLY_RAW), testEnv(sentinel), PARSED, { spf: "PASS" }, { id: "sns:bookkeeping", token: claim.status === "claimed" ? claim.token : "" })).rejects.toThrow("bookkeeping failed");
   expect(sentinel.sent).toHaveLength(1);
   expect((await DB().prepare("SELECT state FROM mail_deliveries WHERE external_id='sns:bookkeeping'").first<{ state: string }>())?.state).toBe("processing");
-  expect((await q.getAlias(DB(), "shop@hidemyemail.dev"))?.reply_count).toBe(0);
+  expect((await q.getAlias(DB(), "shop@cuttlepost.com"))?.reply_count).toBe(0);
   await DB().prepare("DROP TRIGGER fail_reply_event").run();
 });
 
@@ -131,13 +131,13 @@ test("owner reply with SPF pass → SES send as alias, leaks stripped", async ()
   const sentinel = { sent: [] as any[] };
   await handleReply(mkMessage("real@me.com", TO, REPLY_RAW), testEnv(sentinel), PARSED, { spf: "PASS" });
   expect(sentinel.sent.length).toBe(1);
-  expect(sentinel.sent[0].from).toBe("shop@hidemyemail.dev");
+  expect(sentinel.sent[0].from).toBe("shop@cuttlepost.com");
   expect(sentinel.sent[0].to).toBe("boss@store.com");
   const decoded = atob(sentinel.sent[0].rawBase64);
-  expect(decoded).toContain("From: shop@hidemyemail.dev");
+  expect(decoded).toContain("From: shop@cuttlepost.com");
   expect(decoded).not.toContain("real@me.com");
   expect(decoded).not.toContain("@gmail.com");
-  expect((await q.getAlias(DB(), "shop@hidemyemail.dev"))?.reply_count).toBe(1);
+  expect((await q.getAlias(DB(), "shop@cuttlepost.com"))?.reply_count).toBe(1);
 });
 
 test("concurrent replies atomically reserve the final per-alias quota slot", async () => {
@@ -175,7 +175,7 @@ test("owner reply rewrites headers without touching MIME body bytes", async () =
   const decoded = atob(sentinel.sent[0].rawBase64);
   expect(decoded.split("\r\n\r\n")[1]).toBe("bXkgcmVwbHkg8J+YgA==\r\n");
   expect(decoded).toContain("Content-Transfer-Encoding: base64");
-  expect(decoded).toContain("From: shop@hidemyemail.dev");
+  expect(decoded).toContain("From: shop@cuttlepost.com");
 });
 
 test("non-owner reply → rejected, no SES", async () => {
@@ -207,7 +207,7 @@ test("forwarded owner reply: SPF fail, DMARC pass, header-From=owner → relayed
   const fwdRaw = `From: Me <real@me.com>\r\nTo: ${TO}\r\nSubject: Re: Hi\r\n\r\nfwd body\r\n`;
   await handleReply(mkMessage("forwarder@list.example", TO, fwdRaw), testEnv(sentinel), PARSED, { spf: "FAIL", dmarc: "PASS" });
   expect(sentinel.sent.length).toBe(1);
-  expect(sentinel.sent[0].from).toBe("shop@hidemyemail.dev");
+  expect(sentinel.sent[0].from).toBe("shop@cuttlepost.com");
 });
 
 // Quoted-display-name format must parse correctly.
@@ -251,7 +251,7 @@ test("SECURITY: multiple <addr> tokens → last one wins (rejected when last is 
 // spam relay. Only allow replies to external senders the alias has heard from.
 test("SECURITY: owner reply to a stranger with no prior inbound → rejected, no SES", async () => {
   const sentinel = { sent: [] as any[] };
-  const strangerTo = "shop+cold=stranger.com@hidemyemail.dev";
+  const strangerTo = "shop+cold=stranger.com@cuttlepost.com";
   const strangerParsed = { aliasLocal: "shop", externalSender: "cold@stranger.com" };
   const raw = `From: Me <real@me.com>\r\nTo: ${strangerTo}\r\nSubject: cold\r\n\r\nspam\r\n`;
   await handleReply(mkMessage("real@me.com", strangerTo, raw), testEnv(sentinel), strangerParsed, { spf: "PASS" });

@@ -9,13 +9,13 @@
 
 **2026-08-01: Extension autofill-overlay coexistence**
 - Observation: The content script recognizes 1Password's `com-1password-button` directly, while Bitwarden-style closed-shadow controls require guarded `[popover='manual']` and geometry/hit-testing; tests require foreign controls to remain untouched.
-- Action: Resolve inline-control collisions by moving or hiding HideMyEmail's host only, and keep the fixed-position host hidden until its first valid coordinates are calculated.
+- Action: Resolve inline-control collisions by moving or hiding Cuttlepost's host only, and keep the fixed-position host hidden until its first valid coordinates are calculated.
 - Confidence: high
 
 ## Patterns and Preferences
 
 **2026-09-06: Autofill library evaluation**
-- Observation: DuckDuckGo Autofill offers Apache-2.0 email matching and form fixtures, but its package entry starts DuckDuckGo-specific device adapters rather than exposing a standalone detector. HideMyEmail already implements composed focus paths, native-setter filling, and overlay collision handling.
+- Observation: DuckDuckGo Autofill offers Apache-2.0 email matching and form fixtures, but its package entry starts DuckDuckGo-specific device adapters rather than exposing a standalone detector. Cuttlepost already implements composed focus paths, native-setter filling, and overlay collision handling.
 - Action: Prefer selective, attributed detection rules and regression fixtures over importing the full DuckDuckGo runtime or migrating extension frameworks solely for autofill; preserve explicit-click generation and avoid GPL Bitwarden code in the MIT extension.
 - Confidence: high
 

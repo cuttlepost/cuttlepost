@@ -44,7 +44,7 @@ type World = {
 };
 const healthyDns = {
   "example.com MX": [`10 inbound-smtp.${REGION}.amazonaws.com.`],
-  "_hidemyemail-probe.example.com MX": [`10 inbound-smtp.${REGION}.amazonaws.com.`],
+  "_cuttlepost-probe.example.com MX": [`10 inbound-smtp.${REGION}.amazonaws.com.`],
   "example.com TXT": ['"v=spf1 include:amazon" "ses.com ~all"', '"google-site-verification=x"'],
   "_dmarc.example.com TXT": ['"v=DMARC1; p=quarantine"'],
 };
@@ -364,7 +364,7 @@ describe("dns", () => {
     ["dns-mx", { "example.com MX": [] }, "fail"],
     ["dns-mx", { "example.com MX": ["10 mx.google.com."] }, "fail"],
     ["dns-mx", { "example.com MX": [...healthyDns["example.com MX"], "20 mx.google.com."] }, "warn"],
-    ["dns-mx", { "_hidemyemail-probe.example.com MX": [] }, "warn"],
+    ["dns-mx", { "_cuttlepost-probe.example.com MX": [] }, "warn"],
     ["dns-mx", { "example.com MX": () => new Response("", { status: 503 }) }, "skipped"],
     ["dns-spf", { "example.com TXT": [] }, "warn"],
     ["dns-spf", { "example.com TXT": ['"v=spf1 include:_spf.google.com ~all"'] }, "warn"],

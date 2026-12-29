@@ -63,7 +63,7 @@ is an experimental option without AWS or Docker. Next, in order:
   whether relaying other people's mail is allowed. Until then it stays
   experimental.
 - [ ] **(P2) Dedicated gateway Docker image.** Publish
-  `tilianb/hidemyemail-gateway` to Docker Hub and GHCR with matching app release
+  `cuttlepost/cuttlepost-gateway` to Docker Hub and GHCR with matching app release
   tags and native amd64/arm64 builds. Include only the SMTP receiver, encrypted
   retry queue, authentication checks, and private relay dependencies; exclude
   the dashboard, Worker, and Miniflare. Give it a gateway default entrypoint

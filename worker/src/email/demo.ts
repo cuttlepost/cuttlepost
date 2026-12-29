@@ -79,9 +79,9 @@ export async function buildDemoForward(opts: {
   msg.setRecipient(to);
   msg.setSubject(withOverQuota ? `[OVER QUOTA] ${sample.subject}` : sample.subject);
   msg.setHeader("Reply-To", new Mailbox({ addr: aliasFull }));
-  msg.setHeader("X-HideMyEmail-Demo", withOverQuota ? "over_quota" : "forward");
-  if (withOverQuota) msg.setHeader("X-HideMyEmail-Warning", "Demo over-quota preview.");
-  else if (showToolbar) msg.setHeader("X-HideMyEmail-Actions", position);
+  msg.setHeader("X-Cuttlepost-Demo", withOverQuota ? "over_quota" : "forward");
+  if (withOverQuota) msg.setHeader("X-Cuttlepost-Warning", "Demo over-quota preview.");
+  else if (showToolbar) msg.setHeader("X-Cuttlepost-Actions", position);
 
   let html = sample.html;
   let text = sample.text;

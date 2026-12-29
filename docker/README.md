@@ -22,7 +22,7 @@ Fill in the secrets and the mail settings. Do one of these:
 
 - **AWS SES (default).** Create the AWS resources as in
   [Getting started, step 1](../docs/GETTING_STARTED.md#1-create-the-aws-resources),
-  then run `node worker/scripts/setup.mjs --print --stack hidemyemail >> docker/.env`.
+  then run `node worker/scripts/setup.mjs --print --stack cuttlepost >> docker/.env`.
 - **No AWS.** Run `docker/gen-secrets.sh >> docker/.env`, then choose how to
   receive and send in [Mail providers](../docs/MAIL_PROVIDERS.md).
 
@@ -120,7 +120,7 @@ limits and operator-managed MTA integration.
 ## AWS setup (one time)
 
 Docker uses the same AWS setup as Cloudflare. The template in
-[`infra/aws/hidemyemail.yaml`](../infra/aws/hidemyemail.yaml) creates all of it.
+[`infra/aws/cuttlepost.yaml`](../infra/aws/cuttlepost.yaml) creates all of it.
 Once the container is running behind HTTPS:
 
 1. Deploy the stack again with `WorkerUrl` set to your public address, and activate
@@ -209,15 +209,15 @@ but passkey routes return a configuration error.
 The container ignores all caller-supplied forwarding headers. For correct
 rate-limit client addresses behind a proxy, set `TRUSTED_PROXY_IPS` to the
 proxy's **exact socket peer IP** and make the proxy overwrite (never append or
-pass through) `X-HideMyEmail-Client-IP`. Do not trust an entire subnet. Leave
+pass through) `X-Cuttlepost-Client-IP`. Do not trust an entire subnet. Leave
 `TRUSTED_PROXY_IPS` unset when accessing the loopback publication directly.
 
 **Caddy** (one-liner, auto-renews Let's Encrypt):
 
 ```caddyfile
-hidemyemail.example.com {
+cuttlepost.example.com {
     reverse_proxy localhost:8787 {
-        header_up X-HideMyEmail-Client-IP {remote_host}
+        header_up X-Cuttlepost-Client-IP {remote_host}
     }
 }
 ```
@@ -226,7 +226,8 @@ For that same-host Caddy example, set `TRUSTED_PROXY_IPS=127.0.0.1,::1`. If
 Caddy reaches the published port through a VM or container bridge, use the
 single peer address seen by the app instead. Requests from a trusted peer that
 omit the header, contain an invalid address, or append multiple addresses are
-rejected.
+rejected. The former name, `X-HideMyEmail-Client-IP`, still works, but a request
+with both names and different addresses is rejected.
 
 **Cloudflare Tunnel** (dashboard/API only, no inbound HTTP port needed):
 
@@ -234,7 +235,7 @@ rejected.
 cloudflared tunnel --url http://localhost:8787
 ```
 
-Configure the tunnel to overwrite `X-HideMyEmail-Client-IP` with the original
+Configure the tunnel to overwrite `X-Cuttlepost-Client-IP` with the original
 client address and trust only cloudflared's socket peer. Do not forward an
 incoming value of this private header.
 
@@ -270,7 +271,7 @@ APP_VOLUME=docker_hidemyemail-data   # replace with your actual volume name
 docker volume inspect "$APP_VOLUME" >/dev/null || exit 1
 docker compose stop
 docker run --rm -v "$APP_VOLUME":/data:ro -v "$PWD":/out \
-  alpine tar czf /out/hidemyemail-$(date +%F).tar.gz -C /data .
+  alpine tar czf /out/cuttlepost-$(date +%F).tar.gz -C /data .
 docker compose up -d
 ```
 
@@ -284,7 +285,7 @@ APP_VOLUME=docker_hidemyemail-data   # replace with your actual volume name
 docker volume inspect "$APP_VOLUME" >/dev/null || exit 1
 docker compose down
 docker run --rm -v "$APP_VOLUME":/data -v "$PWD":/in:ro \
-  alpine sh -c "rm -rf /data/* && tar xzf /in/hidemyemail-YYYY-MM-DD.tar.gz -C /data"
+  alpine sh -c "rm -rf /data/* && tar xzf /in/cuttlepost-YYYY-MM-DD.tar.gz -C /data"
 docker compose up -d
 ```
 

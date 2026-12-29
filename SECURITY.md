@@ -55,7 +55,7 @@ Cuttlepost is designed to avoid open-relay behavior:
 - Set `APP_ORIGIN` to the exact browser-visible HTTPS origin before enabling
   passkeys.
 - Keep Docker bound to loopback. If a reverse proxy supplies
-  `X-HideMyEmail-Client-IP`, trust only its exact socket IP and configure it to
+  `X-Cuttlepost-Client-IP`, trust only its exact socket IP and configure it to
   overwrite client input.
 - Disable public registration unless you intentionally run a multi-user instance.
 - Monitor SES bounces, complaints, and quotas. Catch-all forwarding can consume SES quota when spam arrives.

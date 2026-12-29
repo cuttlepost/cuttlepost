@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Cloud } from "lucide-react";
 import { CopyButton } from "../../ui";
 
-const TEMPLATE_URL = "https://github.com/cuttlepost/cuttlepost/blob/main/infra/aws/hidemyemail.yaml";
+const TEMPLATE_URL = "https://github.com/cuttlepost/cuttlepost/blob/main/infra/aws/cuttlepost.yaml";
 const GUIDE_URL = "https://cuttlepost.com/aws-ses-setup/";
 
 function Command({ children }: { children: string }) {
@@ -24,15 +24,15 @@ interface Props {
   workerOrigin: string;
 }
 
-/** Commands for infra/aws/hidemyemail.yaml, filled in for this instance. */
+/** Commands for infra/aws/cuttlepost.yaml, filled in for this instance. */
 export function AwsSetup({ domain, region, workerOrigin }: Props) {
   const [open, setOpen] = useState(false);
   const name = domain || "example.com";
-  const deploy = `aws cloudformation deploy --stack-name hidemyemail --region ${region} \\
-  --template-file infra/aws/hidemyemail.yaml --capabilities CAPABILITY_IAM \\
+  const deploy = `aws cloudformation deploy --stack-name cuttlepost --region ${region} \\
+  --template-file infra/aws/cuttlepost.yaml --capabilities CAPABILITY_IAM \\
   --parameter-overrides Domain=${name}`;
   const outputs = (query: string, format: string) =>
-    `aws cloudformation describe-stacks --stack-name hidemyemail --region ${region} \\
+    `aws cloudformation describe-stacks --stack-name cuttlepost --region ${region} \\
   --query "${query}" --output ${format}`;
 
   return (
@@ -78,7 +78,7 @@ export function AwsSetup({ domain, region, workerOrigin }: Props) {
                 Only one receipt rule set can be active in a region. If SES already receives other mail here,{" "}
                 <a href={GUIDE_URL} target="_blank" rel="noopener noreferrer">read the guide</a> first: this replaces it.
               </p>
-              <Command>{`aws ses set-active-receipt-rule-set --rule-set-name hidemyemail-inbound --region ${region}`}</Command>
+              <Command>{`aws ses set-active-receipt-rule-set --rule-set-name cuttlepost-inbound --region ${region}`}</Command>
             </Step>
           </ol>
           <p>Then run Setup doctor again at the top of this page.</p>

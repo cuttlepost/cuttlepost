@@ -15,7 +15,7 @@ const FORWARDED_FROM_FORMATS = [
   { value: "name_only", label: "Name only", example: '"Alice" <alias@domain>' },
   { value: "address_only", label: "Email at domain only", example: '"alice at store.com" <alias@domain>' },
   { value: "address_only_at", label: "Email@domain only", example: '"alice@store.com" <alias@domain>' },
-  { value: "via_hidemyemail", label: "Name via Cuttlepost", example: '"Alice via Cuttlepost" <alias@domain>' },
+  { value: "via_cuttlepost", label: "Name via Cuttlepost", example: '"Alice via Cuttlepost" <alias@domain>' },
 ];
 const TEST_EMAIL_TYPES = [
   { value: "recovery", label: "Recovery link" }, { value: "mfa", label: "MFA code" },

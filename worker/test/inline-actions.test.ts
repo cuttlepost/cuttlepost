@@ -29,7 +29,7 @@ beforeEach(async () => {
   const encDest = await encryptDestination("real@me.com", KEY);
   await DB().prepare(
     "INSERT INTO domains (domain, default_destination, active, created_at) VALUES (?,?,1,?)"
-  ).bind("hidemyemail.dev", encDest, Date.now()).run();
+  ).bind("cuttlepost.com", encDest, Date.now()).run();
 });
 
 test("signAction signatures isolated across verbs", async () => {
@@ -46,24 +46,24 @@ test("signAction backwards-compat: number payload produces same sig as String(nu
 });
 
 test("block verb adds sender to alias block list", async () => {
-  const a = await q.autoCreateAlias(DB(), 1, "shop", "shop@hidemyemail.dev");
+  const a = await q.autoCreateAlias(DB(), 1, "shop", "shop@cuttlepost.com");
   const e = { ...env, DESTINATION_ENCRYPTION_KEY: KEY } as any;
   const encSender = encodeSender("spammer@bad.com");
   const sig = await signAction("block", `${a!.id}:${encSender}`, e);
-  await handleAction(mkMessage("spammer@bad.com", `action+block=${a!.id}_${encSender}_${sig}@hidemyemail.dev`),
+  await handleAction(mkMessage("spammer@bad.com", `action+block=${a!.id}_${encSender}_${sig}@cuttlepost.com`),
     e, "block", `${a!.id}_${encSender}_${sig}`);
   const rows = await DB().prepare("SELECT pattern FROM blocks WHERE alias_id = ?").bind(a!.id).all<{ pattern: string }>();
   expect(rows.results?.[0]?.pattern).toBe("spammer@bad.com");
 });
 
 test("block verb preserves underscores in encoded sender", async () => {
-  const a = await q.autoCreateAlias(DB(), 1, "shop", "shop@hidemyemail.dev");
+  const a = await q.autoCreateAlias(DB(), 1, "shop", "shop@cuttlepost.com");
   const e = { ...env, DESTINATION_ENCRYPTION_KEY: KEY } as any;
   const encSender = encodeSender("aa?@x.y");
   expect(encSender).toContain("_");
   const sig = await signAction("block", `${a!.id}:${encSender}`, e);
 
-  await handleAction(mkMessage("aa?@x.y", `action+block=${a!.id}_${encSender}_${sig}@hidemyemail.dev`),
+  await handleAction(mkMessage("aa?@x.y", `action+block=${a!.id}_${encSender}_${sig}@cuttlepost.com`),
     e, "block", `${a!.id}_${encSender}_${sig}`);
 
   const rows = await DB().prepare("SELECT pattern FROM blocks WHERE alias_id = ?").bind(a!.id).all<{ pattern: string }>();
@@ -71,23 +71,23 @@ test("block verb preserves underscores in encoded sender", async () => {
 });
 
 test("block verb rejects forged sender (sig bound to encoded sender)", async () => {
-  const a = await q.autoCreateAlias(DB(), 1, "shop", "shop@hidemyemail.dev");
+  const a = await q.autoCreateAlias(DB(), 1, "shop", "shop@cuttlepost.com");
   const e = { ...env, DESTINATION_ENCRYPTION_KEY: KEY } as any;
   const realSender = encodeSender("spammer@bad.com");
   const sig = await signAction("block", `${a!.id}:${realSender}`, e);
   const forgedSender = encodeSender("victim@example.com");
-  await handleAction(mkMessage("victim@example.com", `action+block=${a!.id}_${forgedSender}_${sig}@hidemyemail.dev`),
+  await handleAction(mkMessage("victim@example.com", `action+block=${a!.id}_${forgedSender}_${sig}@cuttlepost.com`),
     e, "block", `${a!.id}_${forgedSender}_${sig}`);
   const rows = await DB().prepare("SELECT COUNT(*) AS c FROM blocks WHERE alias_id = ?").bind(a!.id).first<{ c: number }>();
   expect(rows?.c).toBe(0);
 });
 
 test("mute7 sets muted_until ~7d in the future", async () => {
-  const a = await q.autoCreateAlias(DB(), 1, "shop", "shop@hidemyemail.dev");
+  const a = await q.autoCreateAlias(DB(), 1, "shop", "shop@cuttlepost.com");
   const e = { ...env, DESTINATION_ENCRYPTION_KEY: KEY } as any;
   const sig = await signAction("mute7", String(a!.id), e);
   const before = Date.now();
-  await handleAction(mkMessage("x@y.com", "action+...@hidemyemail.dev"), e, "mute7", `${a!.id}_${sig}`);
+  await handleAction(mkMessage("x@y.com", "action+...@cuttlepost.com"), e, "mute7", `${a!.id}_${sig}`);
   const row = await DB().prepare("SELECT muted_until FROM aliases WHERE id = ?").bind(a!.id).first<{ muted_until: number }>();
   const delta = row!.muted_until - before;
   expect(delta).toBeGreaterThan(7 * 24 * 3600_000 - 1000);
@@ -95,12 +95,12 @@ test("mute7 sets muted_until ~7d in the future", async () => {
 });
 
 test("muted alias drops inbound forwards", async () => {
-  const a = await q.autoCreateAlias(DB(), 1, "shop", "shop@hidemyemail.dev");
+  const a = await q.autoCreateAlias(DB(), 1, "shop", "shop@cuttlepost.com");
   await DB().prepare("UPDATE aliases SET muted_until = ? WHERE id = ?")
     .bind(Date.now() + 3600_000, a!.id).run();
   const sentinel = { sent: [] as any[] };
-  const raw = "From: x@y.com\r\nTo: shop@hidemyemail.dev\r\n\r\nhi\r\n";
-  await handleInbound(mkMessage("x@y.com", "shop@hidemyemail.dev", raw), testEnv(sentinel));
+  const raw = "From: x@y.com\r\nTo: shop@cuttlepost.com\r\n\r\nhi\r\n";
+  await handleInbound(mkMessage("x@y.com", "shop@cuttlepost.com", raw), testEnv(sentinel));
   expect(sentinel.sent.length).toBe(0);
   const ev = await DB().prepare("SELECT detail FROM events WHERE alias_id = ? ORDER BY id DESC LIMIT 1")
     .bind(a!.id).first<{ detail: string }>();
@@ -108,17 +108,17 @@ test("muted alias drops inbound forwards", async () => {
 });
 
 test("expired mute lets forward through", async () => {
-  const a = await q.autoCreateAlias(DB(), 1, "shop", "shop@hidemyemail.dev");
+  const a = await q.autoCreateAlias(DB(), 1, "shop", "shop@cuttlepost.com");
   await DB().prepare("UPDATE aliases SET muted_until = ? WHERE id = ?")
     .bind(Date.now() - 1000, a!.id).run();
   const sentinel = { sent: [] as any[] };
-  const raw = "From: x@y.com\r\nTo: shop@hidemyemail.dev\r\n\r\nhi\r\n";
-  await handleInbound(mkMessage("x@y.com", "shop@hidemyemail.dev", raw), testEnv(sentinel));
+  const raw = "From: x@y.com\r\nTo: shop@cuttlepost.com\r\n\r\nhi\r\n";
+  await handleInbound(mkMessage("x@y.com", "shop@cuttlepost.com", raw), testEnv(sentinel));
   expect(sentinel.sent.length).toBe(1);
 });
 
 test("route verb rejects destination not owned by alias user", async () => {
-  const a = await q.autoCreateAlias(DB(), 1, "shop", "shop@hidemyemail.dev");
+  const a = await q.autoCreateAlias(DB(), 1, "shop", "shop@cuttlepost.com");
   await DB().prepare("INSERT INTO users (id, passphrase_hash, created_at) VALUES (99, 'other-hash', ?)").bind(Date.now()).run();
   const encDest = await encryptDestination("other@x.com", KEY);
   await DB().prepare(
@@ -126,20 +126,20 @@ test("route verb rejects destination not owned by alias user", async () => {
   ).bind(encDest, Date.now(), Date.now()).run();
   const e = { ...env, DESTINATION_ENCRYPTION_KEY: KEY } as any;
   const sig = await signAction("route", `${a!.id}:777`, e);
-  await handleAction(mkMessage("x@y.com", "action+...@hidemyemail.dev"), e, "route", `${a!.id}_777_${sig}`);
+  await handleAction(mkMessage("x@y.com", "action+...@cuttlepost.com"), e, "route", `${a!.id}_777_${sig}`);
   const row = await DB().prepare("SELECT destination FROM aliases WHERE id = ?").bind(a!.id).first<{ destination: string | null }>();
   expect(row?.destination).toBeNull();
 });
 
 test("route verb succeeds for owned + verified destination", async () => {
-  const a = await q.autoCreateAlias(DB(), 1, "shop", "shop@hidemyemail.dev");
+  const a = await q.autoCreateAlias(DB(), 1, "shop", "shop@cuttlepost.com");
   const encDest = await encryptDestination("primary@me.com", KEY);
   await DB().prepare(
     "INSERT INTO destinations (id, user_id, email, email_hash, token, verified_at, created_at) VALUES (123, 1, ?, 'h123', 'tok123', ?, ?)"
   ).bind(encDest, Date.now(), Date.now()).run();
   const e = { ...env, DESTINATION_ENCRYPTION_KEY: KEY } as any;
   const sig = await signAction("route", `${a!.id}:123`, e);
-  await handleAction(mkMessage("x@y.com", "action+...@hidemyemail.dev"), e, "route", `${a!.id}_123_${sig}`);
+  await handleAction(mkMessage("x@y.com", "action+...@cuttlepost.com"), e, "route", `${a!.id}_123_${sig}`);
   const row = await DB().prepare("SELECT destination FROM aliases WHERE id = ?").bind(a!.id).first<{ destination: string | null }>();
   expect(row?.destination).not.toBeNull();
 });
@@ -147,11 +147,11 @@ test("route verb succeeds for owned + verified destination", async () => {
 test("toolbar appears when user pref = on (footer default)", async () => {
   await DB().prepare("UPDATE users SET inline_actions_pref = 'on' WHERE id = 1").run();
   const sentinel = { sent: [] as any[] };
-  const raw = "From: x@y.com\r\nTo: shop@hidemyemail.dev\r\nSubject: Hi\r\nContent-Type: text/plain\r\n\r\nhello world\r\n";
-  await handleInbound(mkMessage("x@y.com", "shop@hidemyemail.dev", raw), testEnv(sentinel));
+  const raw = "From: x@y.com\r\nTo: shop@cuttlepost.com\r\nSubject: Hi\r\nContent-Type: text/plain\r\n\r\nhello world\r\n";
+  await handleInbound(mkMessage("x@y.com", "shop@cuttlepost.com", raw), testEnv(sentinel));
   expect(sentinel.sent.length).toBe(1);
   const decoded = atob(sentinel.sent[0].rawBase64);
-  expect(decoded).toContain("X-HideMyEmail-Actions: footer");
+  expect(decoded).toContain("X-Cuttlepost-Actions: footer");
   expect(decoded).toContain("action+block=");
   expect(decoded).toContain("action+mute7=");
   expect(decoded).toContain("action+disable=");
@@ -160,21 +160,21 @@ test("toolbar appears when user pref = on (footer default)", async () => {
 test("toolbar absent when user pref = off and global default = false", async () => {
   await DB().prepare("UPDATE users SET inline_actions_pref = 'off' WHERE id = 1").run();
   const sentinel = { sent: [] as any[] };
-  const raw = "From: x@y.com\r\nTo: shop@hidemyemail.dev\r\nSubject: Hi\r\nContent-Type: text/plain\r\n\r\nhello world\r\n";
-  await handleInbound(mkMessage("x@y.com", "shop@hidemyemail.dev", raw), testEnv(sentinel));
+  const raw = "From: x@y.com\r\nTo: shop@cuttlepost.com\r\nSubject: Hi\r\nContent-Type: text/plain\r\n\r\nhello world\r\n";
+  await handleInbound(mkMessage("x@y.com", "shop@cuttlepost.com", raw), testEnv(sentinel));
   expect(sentinel.sent.length).toBe(1);
   const decoded = atob(sentinel.sent[0].rawBase64);
-  expect(decoded).not.toContain("X-HideMyEmail-Actions");
+  expect(decoded).not.toContain("X-Cuttlepost-Actions");
   expect(decoded).not.toContain("action+block=");
 });
 
 test("toolbar absent when user pref = null (inherit) and global default = false", async () => {
   await DB().prepare("UPDATE users SET inline_actions_pref = NULL WHERE id = 1").run();
   const sentinel = { sent: [] as any[] };
-  const raw = "From: x@y.com\r\nTo: shop@hidemyemail.dev\r\nSubject: Hi\r\nContent-Type: text/plain\r\n\r\nhello world\r\n";
-  await handleInbound(mkMessage("x@y.com", "shop@hidemyemail.dev", raw), testEnv(sentinel));
+  const raw = "From: x@y.com\r\nTo: shop@cuttlepost.com\r\nSubject: Hi\r\nContent-Type: text/plain\r\n\r\nhello world\r\n";
+  await handleInbound(mkMessage("x@y.com", "shop@cuttlepost.com", raw), testEnv(sentinel));
   expect(sentinel.sent.length).toBe(1);
-  expect(atob(sentinel.sent[0].rawBase64)).not.toContain("X-HideMyEmail-Actions");
+  expect(atob(sentinel.sent[0].rawBase64)).not.toContain("X-Cuttlepost-Actions");
 });
 
 test("toolbar appears when user pref = null (inherit) and global default = true", async () => {
@@ -184,18 +184,18 @@ test("toolbar appears when user pref = null (inherit) and global default = true"
   ).run();
   await DB().prepare("UPDATE users SET inline_actions_pref = NULL WHERE id = 1").run();
   const sentinel = { sent: [] as any[] };
-  const raw = "From: x@y.com\r\nTo: shop@hidemyemail.dev\r\nSubject: Hi\r\nContent-Type: text/plain\r\n\r\nhello world\r\n";
-  await handleInbound(mkMessage("x@y.com", "shop@hidemyemail.dev", raw), testEnv(sentinel));
-  expect(atob(sentinel.sent[0].rawBase64)).toContain("X-HideMyEmail-Actions: footer");
+  const raw = "From: x@y.com\r\nTo: shop@cuttlepost.com\r\nSubject: Hi\r\nContent-Type: text/plain\r\n\r\nhello world\r\n";
+  await handleInbound(mkMessage("x@y.com", "shop@cuttlepost.com", raw), testEnv(sentinel));
+  expect(atob(sentinel.sent[0].rawBase64)).toContain("X-Cuttlepost-Actions: footer");
 });
 
 test("toolbar position = header places bar above body", async () => {
   await DB().prepare("UPDATE users SET inline_actions_pref = 'on', inline_actions_position = 'header' WHERE id = 1").run();
   const sentinel = { sent: [] as any[] };
-  const raw = "From: x@y.com\r\nTo: shop@hidemyemail.dev\r\nSubject: Hi\r\nContent-Type: text/html\r\n\r\n<html><body>HELLO_BODY</body></html>\r\n";
-  await handleInbound(mkMessage("x@y.com", "shop@hidemyemail.dev", raw), testEnv(sentinel));
+  const raw = "From: x@y.com\r\nTo: shop@cuttlepost.com\r\nSubject: Hi\r\nContent-Type: text/html\r\n\r\n<html><body>HELLO_BODY</body></html>\r\n";
+  await handleInbound(mkMessage("x@y.com", "shop@cuttlepost.com", raw), testEnv(sentinel));
   const decoded = atob(sentinel.sent[0].rawBase64);
-  expect(decoded).toContain("X-HideMyEmail-Actions: header");
+  expect(decoded).toContain("X-Cuttlepost-Actions: header");
   const idxToolbar = decoded.indexOf("action+block=");
   const idxBody = decoded.indexOf("HELLO_BODY");
   expect(idxToolbar).toBeGreaterThan(-1);
@@ -212,15 +212,15 @@ test("over-quota suppresses toolbar even when user pref = on", async () => {
   ).run();
   // Auto-create at over_quota
   const a = await DB().prepare(
-    "INSERT INTO aliases (domain_id, user_id, local_part, full_address, active, source, created_at) VALUES (1,1,'shop','shop@hidemyemail.dev',1,'auto_over_quota',?) RETURNING id"
+    "INSERT INTO aliases (domain_id, user_id, local_part, full_address, active, source, created_at) VALUES (1,1,'shop','shop@cuttlepost.com',1,'auto_over_quota',?) RETURNING id"
   ).bind(Date.now()).first<{ id: number }>();
   expect(a).toBeTruthy();
   const sentinel = { sent: [] as any[] };
-  const raw = "From: x@y.com\r\nTo: shop@hidemyemail.dev\r\nSubject: Hi\r\nContent-Type: text/plain\r\n\r\nhello\r\n";
-  await handleInbound(mkMessage("x@y.com", "shop@hidemyemail.dev", raw), testEnv(sentinel));
+  const raw = "From: x@y.com\r\nTo: shop@cuttlepost.com\r\nSubject: Hi\r\nContent-Type: text/plain\r\n\r\nhello\r\n";
+  await handleInbound(mkMessage("x@y.com", "shop@cuttlepost.com", raw), testEnv(sentinel));
   expect(sentinel.sent.length).toBe(1);
   const decoded = atob(sentinel.sent[0].rawBase64);
-  expect(decoded).not.toContain("X-HideMyEmail-Actions");
+  expect(decoded).not.toContain("X-Cuttlepost-Actions");
   expect(decoded).not.toContain("action+block=");
   // Warning banner still present (text variant uppercases)
   expect(decoded).toContain("QUOTA EXCEEDED");

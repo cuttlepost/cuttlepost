@@ -11,7 +11,7 @@ export function sourceIp(c: Context<AppEnv>): string {
   if (c.env.ENVIRONMENT === "self-hosted") {
     // The self-hosted wrapper must replace this header at its trusted
     // socket/proxy boundary. Never fall back to caller-controlled forwarding headers.
-    return c.req.header("x-hidemyemail-client-ip") || "unknown";
+    return c.req.header("x-cuttlepost-client-ip") || "unknown";
   }
   return c.req.header("cf-connecting-ip") || "unknown";
 }
@@ -68,7 +68,7 @@ export async function withRegistrationSlot<T>(c: Context<AppEnv>, create: () => 
   }
 }
 
-const FAILURE_MARKER = "X-HideMyEmail-Auth-Failure";
+const FAILURE_MARKER = "X-Cuttlepost-Auth-Failure";
 
 async function reserveAttempt(ip: string, db: D1Database): Promise<number | null> {
   const now = Math.floor(Date.now() / 1000);

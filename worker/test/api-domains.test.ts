@@ -20,9 +20,9 @@ const h = () => ({ cookie, "Content-Type": "application/json" });
 
 // Create the main global domain + two verified destinations, then a personal subdomain.
 async function seed(): Promise<number> {
-  await DB().prepare("UPDATE settings SET value = 'hidemyemail.dev' WHERE key = 'main_global_domain'").run();
+  await DB().prepare("UPDATE settings SET value = 'cuttlepost.com' WHERE key = 'main_global_domain'").run();
   await DB().prepare(
-    "INSERT INTO domains (user_id, is_global, domain, allow_subdomain_aliases, active, verified_at, created_at) VALUES (1, 1, 'hidemyemail.dev', 1, 1, 123, ?)"
+    "INSERT INTO domains (user_id, is_global, domain, allow_subdomain_aliases, active, verified_at, created_at) VALUES (1, 1, 'cuttlepost.com', 1, 1, 123, ?)"
   ).bind(Date.now()).run();
   for (const e of ["real@me.com", "work@me.com"]) {
     const enc = await encryptDestination(e, testEnv.DESTINATION_ENCRYPTION_KEY);
@@ -72,7 +72,7 @@ test("PATCH to an unverified/foreign destination is rejected", async () => {
 test("PATCH on a global domain is rejected (managed via admin)", async () => {
   const app = createApp();
   await seed();
-  const gid = (await DB().prepare("SELECT id FROM domains WHERE domain = 'hidemyemail.dev'").first<{ id: number }>())!.id;
+  const gid = (await DB().prepare("SELECT id FROM domains WHERE domain = 'cuttlepost.com'").first<{ id: number }>())!.id;
   const res = await app.request(`/api/domains/${gid}`, { method: "PATCH", headers: h(), body: JSON.stringify({ default_destination: "work@me.com" }) }, testEnv);
   expect(res.status).toBe(400);
 });
@@ -208,9 +208,9 @@ test.each([
 });
 
 test("blank config blocks default infrastructure labels with exact matching", async () => {
-  await DB().prepare("UPDATE settings SET value = 'hidemyemail.dev' WHERE key = 'main_global_domain'").run();
+  await DB().prepare("UPDATE settings SET value = 'cuttlepost.com' WHERE key = 'main_global_domain'").run();
   await DB().prepare(
-    "INSERT INTO domains (user_id, is_global, domain, allow_subdomain_aliases, active, verified_at, created_at) VALUES (1, 1, 'hidemyemail.dev', 1, 1, 123, ?)"
+    "INSERT INTO domains (user_id, is_global, domain, allow_subdomain_aliases, active, verified_at, created_at) VALUES (1, 1, 'cuttlepost.com', 1, 1, 123, ?)"
   ).bind(Date.now()).run();
   const app = createApp();
 
@@ -234,9 +234,9 @@ test("blank config blocks default infrastructure labels with exact matching", as
 });
 
 test("blocked-label cache follows binding changes across valid and malformed values", async () => {
-  await DB().prepare("UPDATE settings SET value = 'hidemyemail.dev' WHERE key = 'main_global_domain'").run();
+  await DB().prepare("UPDATE settings SET value = 'cuttlepost.com' WHERE key = 'main_global_domain'").run();
   await DB().prepare(
-    "INSERT INTO domains (user_id, is_global, domain, allow_subdomain_aliases, active, verified_at, created_at) VALUES (1, 1, 'hidemyemail.dev', 1, 1, 123, ?)"
+    "INSERT INTO domains (user_id, is_global, domain, allow_subdomain_aliases, active, verified_at, created_at) VALUES (1, 1, 'cuttlepost.com', 1, 1, 123, ?)"
   ).bind(Date.now()).run();
   const app = createApp();
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -259,9 +259,9 @@ test("blocked-label cache follows binding changes across valid and malformed val
 });
 
 test("nonblank config replaces the default blocked labels", async () => {
-  await DB().prepare("UPDATE settings SET value = 'hidemyemail.dev' WHERE key = 'main_global_domain'").run();
+  await DB().prepare("UPDATE settings SET value = 'cuttlepost.com' WHERE key = 'main_global_domain'").run();
   await DB().prepare(
-    "INSERT INTO domains (user_id, is_global, domain, allow_subdomain_aliases, active, verified_at, created_at) VALUES (1, 1, 'hidemyemail.dev', 1, 1, 123, ?)"
+    "INSERT INTO domains (user_id, is_global, domain, allow_subdomain_aliases, active, verified_at, created_at) VALUES (1, 1, 'cuttlepost.com', 1, 1, 123, ?)"
   ).bind(Date.now()).run();
   const app = createApp();
   const create = (domain: string) => app.request("/api/domains", {

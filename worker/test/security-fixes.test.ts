@@ -78,7 +78,7 @@ test("P1: DELETE /domains/:id returns 404 for another user's domain (no IDOR lea
 
   // Victim owns a domain
   const ins = await (env.DB as D1Database).prepare(
-    "INSERT INTO domains (user_id, is_global, domain, created_at) VALUES (?, 0, 'victim.hidemyemail.dev', ?)"
+    "INSERT INTO domains (user_id, is_global, domain, created_at) VALUES (?, 0, 'victim.cuttlepost.com', ?)"
   ).bind(victimId, Date.now()).run();
   const domainId = Number(ins.meta.last_row_id);
 
@@ -96,7 +96,7 @@ test("P1: admin (userId=1) can still delete any non-global domain", async () => 
   const app = createApp();
   const victimId = await makeUser();
   const ins = await (env.DB as D1Database).prepare(
-    "INSERT INTO domains (user_id, is_global, domain, created_at) VALUES (?, 0, 'admin-target.hidemyemail.dev', ?)"
+    "INSERT INTO domains (user_id, is_global, domain, created_at) VALUES (?, 0, 'admin-target.cuttlepost.com', ?)"
   ).bind(victimId, Date.now()).run();
   const domainId = Number(ins.meta.last_row_id);
 
@@ -573,14 +573,14 @@ test("P4: inactive admin cannot use existing session cookies", async () => {
 test("P4: credentialed CORS only allows exact configured origins", async () => {
   const app = createApp();
   await (env.DB as D1Database).prepare(
-    "UPDATE settings SET value = 'https://hidemyemail.dev,http://localhost:5173' WHERE key = 'cors_allowed_domains'"
+    "UPDATE settings SET value = 'https://cuttlepost.com,http://localhost:5173' WHERE key = 'cors_allowed_domains'"
   ).run();
 
   const evil = await app.request("/api/aliases", { headers: { Origin: "https://foo.pages.dev" } }, testEnv);
   expect(evil.headers.get("access-control-allow-origin")).toBeNull();
 
-  const allowed = await app.request("/api/aliases", { headers: { Origin: "https://hidemyemail.dev" } }, testEnv);
-  expect(allowed.headers.get("access-control-allow-origin")).toBe("https://hidemyemail.dev");
+  const allowed = await app.request("/api/aliases", { headers: { Origin: "https://cuttlepost.com" } }, testEnv);
+  expect(allowed.headers.get("access-control-allow-origin")).toBe("https://cuttlepost.com");
 });
 
 test("P4: MFA setup requires fresh auth", async () => {

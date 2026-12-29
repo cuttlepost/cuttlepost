@@ -32,13 +32,13 @@ const REQUIRED_CONFIG = [
 ];
 const ENV_MAIL_OUTBOUND_PROVIDER = (env.MAIL_OUTBOUND_PROVIDER ?? "ses").toLowerCase();
 if (!["ses", "smtp", "direct"].includes(ENV_MAIL_OUTBOUND_PROVIDER)) {
-  console.error("[hidemyemail] MAIL_OUTBOUND_PROVIDER must be ses, smtp, or direct");
+  console.error("[cuttlepost] MAIL_OUTBOUND_PROVIDER must be ses, smtp, or direct");
   process.exit(1);
 }
 const missing = REQUIRED_CONFIG.filter((k) => !env[k]);
 if (missing.length) {
-  console.error(`[hidemyemail] Missing required env vars: ${missing.join(", ")}`);
-  console.error(`[hidemyemail] See docker/.env.example for the full list.`);
+  console.error(`[cuttlepost] Missing required env vars: ${missing.join(", ")}`);
+  console.error(`[cuttlepost] See docker/.env.example for the full list.`);
   process.exit(1);
 }
 try {
@@ -49,7 +49,7 @@ try {
     || encryptionKey.toString("base64") !== env.DESTINATION_ENCRYPTION_KEY
   ) throw new Error();
 } catch {
-  console.error("[hidemyemail] Invalid encryption key configuration");
+  console.error("[cuttlepost] Invalid encryption key configuration");
   process.exit(1);
 }
 
@@ -93,6 +93,7 @@ const mf = new Miniflare({
   compatibilityFlags: ["nodejs_compat"],
 
   // D1 — file-backed SQLite under DATA_DIR/d1
+  // This name decides which file holds the data, so changing it would open an empty database.
   d1Databases: { DB: "hidemyemail-db" },
   d1Persist: D1_PERSIST_DIR,
   serviceBindings: {
@@ -140,7 +141,7 @@ const mf = new Miniflare({
     APP_ORIGIN: env.APP_ORIGIN ?? "",
     ANDROID_APP_ORIGINS: env.ANDROID_APP_ORIGINS ?? "",
     SES_REGION: env.SES_REGION ?? "ap-southeast-2",
-    S3_INBOUND_BUCKET: env.S3_INBOUND_BUCKET ?? "hidemyemail-inbound-raw",
+    S3_INBOUND_BUCKET: env.S3_INBOUND_BUCKET ?? "",
     SNS_INBOUND_TOPIC_ARN: env.SNS_INBOUND_TOPIC_ARN ?? "",
     SNS_ALLOWED_TOPIC_ARN: env.SNS_ALLOWED_TOPIC_ARN ?? "",
     SMTP_INGRESS_SECRET,
@@ -182,7 +183,7 @@ await applyMigrations(db, MIGRATIONS_DIR);
 
 const dispatchInternal = (operation, body) => mf.dispatchFetch(`http://internal/internal/${operation}`, {
   method: "POST",
-  headers: { "content-type": "application/json", "x-hidemyemail-internal-secret": SMTP_INGRESS_SECRET },
+  headers: { "content-type": "application/json", "x-cuttlepost-internal-secret": SMTP_INGRESS_SECRET },
   body: JSON.stringify(body),
 });
 const smtpConfigResponse = await dispatchInternal("smtp-config", {});
@@ -301,7 +302,7 @@ const server = createServer(async (request, response) => {
     response.writeHead(workerResponse.status, responseHeaders);
     response.end(Buffer.from(await workerResponse.arrayBuffer()));
   } catch (err) {
-    console.error("[hidemyemail] request rejected", err);
+    console.error("[cuttlepost] request rejected", err);
     response.writeHead(400).end("Bad Request");
   }
 });
@@ -321,7 +322,7 @@ async function runScheduled() {
     const worker = await mf.getWorker();
     await worker.scheduled();
   } catch (err) {
-    console.error("[hidemyemail] scheduled purge failed", err);
+    console.error("[cuttlepost] scheduled purge failed", err);
   }
 }
 
@@ -330,14 +331,14 @@ async function runScheduled() {
 void runScheduled();
 setInterval(runScheduled, PURGE_INTERVAL_MS);
 
-console.log(`[hidemyemail] Listening on http://${HOST}:${PORT}`);
-console.log(`[hidemyemail] D1 persisted to ${D1_PERSIST_DIR}`);
-console.log(`[hidemyemail] Static assets from ${ASSETS_DIR}`);
-if (smtpIngress) console.log(`[hidemyemail] SMTP ingress listening on ${smtpIngress.host}:${smtpIngress.port}`);
+console.log(`[cuttlepost] Listening on http://${HOST}:${PORT}`);
+console.log(`[cuttlepost] D1 persisted to ${D1_PERSIST_DIR}`);
+console.log(`[cuttlepost] Static assets from ${ASSETS_DIR}`);
+if (smtpIngress) console.log(`[cuttlepost] SMTP ingress listening on ${smtpIngress.host}:${smtpIngress.port}`);
 
 // ─── Shutdown ───────────────────────────────────────────────────────────────
 const shutdown = async (signal) => {
-  console.log(`[hidemyemail] Received ${signal}, shutting down…`);
+  console.log(`[cuttlepost] Received ${signal}, shutting down…`);
   try {
     await new Promise((resolve) => server.close(resolve));
     if (smtpIngress) await new Promise((resolve) => smtpIngress.server.close(resolve));
