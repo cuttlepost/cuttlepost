@@ -19,7 +19,7 @@ Each working folder has a `CONTEXT.md` with its rules and its checks.
 | `docker/` | Self-host runtime: Node server wrapping the Worker | [docker](docker/CONTEXT.md) |
 | `ios/` | Native SwiftUI app | [ios](ios/CONTEXT.md) |
 | `android/` | Native Kotlin + Jetpack Compose app | [android](android/CONTEXT.md) |
-| `website/` | Astro Starlight site, built from `docs/` and the README | [website](website/CONTEXT.md) |
+| `website/` | Astro Starlight site, built from `docs/` | [website](website/CONTEXT.md) |
 | `docs/` | Setup, configuration and security docs, and the roadmap | [shipping](map/shipping.md) |
 | `infra/aws/` | CloudFormation template for the AWS side | [change index](map/effects.md) |
 | `map/` | Security rules, change index, shipping rules, learnings | [map](map/CONTEXT.md) |

@@ -8,6 +8,14 @@ To run the app in a container instead of on Cloudflare, use the
 [without it](MAIL_PROVIDERS.md). On Cloudflare, an experimental
 [setup without AWS](CLOUDFLARE_EMAIL.md) uses Cloudflare for mail instead.
 
+<p align="center">
+  <img src="assets/architecture.svg" alt="HideMyEmail architecture: AWS SES receives mail, S3 stores the raw message, SNS invokes the Cloudflare Worker, and SES forwards it to the verified inbox. Web, iOS, Android, and extension clients use the Worker API backed by encrypted D1 state." width="1100">
+</p>
+
+The Worker and its database can run on Cloudflare's free plan. AWS
+[charges per message](https://aws.amazon.com/ses/pricing/) received and sent,
+plus a little storage.
+
 ## Before you start
 
 You need:

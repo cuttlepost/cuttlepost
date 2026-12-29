@@ -1,12 +1,12 @@
 // Generates the Starlight content collection from the repository's own
-// markdown, so docs/ (+ README/CHANGELOG/ROADMAP) stay the single source of
+// markdown, so docs/ and the changelog stay the single source of
 // truth. Run automatically before `dev`/`build` (see package.json).
 //
 // For each source file it: strips the leading H1 (Starlight renders the title
 // from frontmatter), injects a title, and rewrites repo-relative links — to
 // in-site pages when the target is another synced doc, otherwise to GitHub
 // (blob for files, raw for assets) so nothing 404s. Images under docs/assets/
-// are copied into the site, and the README is published at /overview/.
+// are copied into the site.
 import { cp, mkdir, readFile, writeFile, copyFile, rm } from "node:fs/promises";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,7 +24,6 @@ const FAVICON = "dashboard/public/favicon.svg";
 
 // repo-relative source -> { slug, title }.
 const PAGES = [
-  { src: "README.md", slug: "overview", title: "Overview" },
   { src: "docs/GETTING_STARTED.md", slug: "getting-started", title: "Getting started" },
   { src: "docs/DEPLOY.md", slug: "deploy", title: "Cloudflare deployment" },
   { src: "docs/AWS_SES_SETUP.md", slug: "aws-ses-setup", title: "AWS SES setup" },
@@ -58,7 +57,6 @@ function rewriteTarget(srcPath, target, asset) {
   const resolved = posix.normalize(posix.join(posix.dirname(srcPath), path)).replace(/^\.\//, "");
   const slug = SLUG_BY_SRC.get(resolved);
   if (slug && !asset) return inSiteHref(slug, hash);
-  if (asset && resolved === FAVICON) return `${BASE}/favicon.svg`;
   if (asset && resolved.startsWith(`${ASSETS_DIR}/`)) return `${BASE}/assets/${resolved.slice(ASSETS_DIR.length + 1)}`;
   return asset ? `${RAW}/${resolved}` : `${BLOB}/${resolved}${hash}`;
 }
@@ -77,11 +75,10 @@ function rewriteLinks(srcPath, content) {
 
 // Remove the first level-1 heading; its text becomes the title if none is set.
 function stripFirstH1(content) {
-  // Markdown (`# Title`) or the README's centred `<h1 align="center">Title</h1>`.
   const lines = content.split("\n");
-  const i = lines.findIndex((l) => /^(#\s+\S|<h1[ >].*<\/h1>$)/.test(l));
+  const i = lines.findIndex((l) => /^#\s+\S/.test(l));
   if (i === -1) return { body: content, heading: null };
-  const heading = lines[i].replace(/^#\s+|<\/?h1[^>]*>/g, "").trim();
+  const heading = lines[i].replace(/^#\s+/, "").trim();
   lines.splice(i, 1);
   if (lines[i] !== undefined && lines[i].trim() === "") lines.splice(i, 1);
   return { body: lines.join("\n"), heading };
