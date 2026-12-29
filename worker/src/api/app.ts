@@ -64,7 +64,8 @@ export function createApp() {
     if (!c.res.headers.has("Referrer-Policy")) c.header("Referrer-Policy", "strict-origin-when-cross-origin");
     c.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     // Browsers must not keep account data on disk: sign-out does not clear their cache.
-    if (new URL(c.req.url).pathname.startsWith("/api/") && !c.res.headers.has("Cache-Control")) c.header("Cache-Control", "no-store");
+    // Use c.req.path (Hono's decoded routing path) so percent-encoded prefixes cannot bypass this.
+    if (c.req.path.startsWith("/api/") && !c.res.headers.has("Cache-Control")) c.header("Cache-Control", "no-store");
   });
 
   // Three CORS policies, dispatched by path:
@@ -112,7 +113,7 @@ export function createApp() {
     credentials: false,
   });
   app.use("*", (c, next) => {
-    const { pathname } = new URL(c.req.url);
+    const pathname = c.req.path;
     if (pathname.startsWith("/api/v1/")) return v1Cors(c, next);
     return pathname === "/api/contact" ? contactCors(c, next) : dashboardCors(c, next);
   });
@@ -180,7 +181,7 @@ export function createApp() {
 
   // session guard for everything else under /api
   app.use("/api/*", async (c, next) => {
-    const p = new URL(c.req.url).pathname;
+    const p = c.req.path;
     // /api/v1/* (mounted above, before this guard) authenticates with its own
     // API-key middleware — exempt the prefix here, belt-and-braces like the
     // public routes below.
@@ -273,7 +274,7 @@ export function createApp() {
   // a year, so answering with the page would leave browsers with a broken copy.
   app.notFound((c) => {
     const url = new URL(c.req.url);
-    const isPage = ["GET", "HEAD"].includes(c.req.method) && !/^\/(api|internal|assets)\//.test(url.pathname);
+    const isPage = ["GET", "HEAD"].includes(c.req.method) && !/^\/(api|internal|assets)\//.test(c.req.path);
     if (isPage && c.env.ASSETS) return c.env.ASSETS.fetch(new Request(new URL("/", url), c.req.raw));
     c.header("Cache-Control", "no-store");
     return c.text("404 Not Found", 404);
