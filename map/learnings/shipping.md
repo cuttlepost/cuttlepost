@@ -2,6 +2,11 @@
 
 ## What Has Worked
 
+**2026-12-29: Privacy claims**
+- Observation: Cloudflare Web Analytics can be on for a zone while the dashboard's CSP blocks its script, and server-rendered pages outside the dashboard loaded Google Fonts.
+- Action: Before writing "no tracking", check the zone's Web Analytics setting and search `worker/src` for external URLs, not only `dashboard/`.
+- Confidence: high
+
 **2026-12-28: Moving source files**
 - Observation: Building the Worker with `wrangler deploy --dry-run --minify --outdir` before and after a move gives byte-identical output when only paths changed. The guard in `mail-outbound.test.ts` names its allowed files by path.
 - Action: Compare the two bundles after a move, and update that guard to the exact new paths, never a looser pattern.
