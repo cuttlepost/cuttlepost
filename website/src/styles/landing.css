@@ -85,7 +85,7 @@ main > .disguise + #features:not(.hero):not(.shot) { padding-top: 0; }
 
 /* Features */
 .features { list-style: none; padding: 0; margin-top: 44px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 56px; }
-.features svg { width: 28px; height: 28px; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.features svg, .downloads svg, .get svg { width: 28px; height: 28px; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .features h3 { margin: 14px 0 6px; }
 .features p { color: var(--text-2); font-size: 1rem; }
 
@@ -102,9 +102,10 @@ main > .disguise + #features:not(.hero):not(.shot) { padding-top: 0; }
 
 /* Apps */
 .clients { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 48px 96px; align-items: center; }
-.clients dl { margin: 32px 0 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px 48px; }
-.clients dt { font: 600 1.12rem var(--display); margin-bottom: 4px; }
-.clients dd { margin-left: 0; color: var(--text-2); font-size: 1rem; }
+.downloads { list-style: none; padding: 0; margin: 30px 0 22px; border-top: 1px solid var(--border); }
+.downloads li { display: grid; grid-template-columns: 28px minmax(0, 1fr) 136px; gap: 18px; align-items: center; padding-block: 16px; border-bottom: 1px solid var(--border); }
+.downloads p { color: var(--text-2); font-size: 1rem; line-height: 1.45; }
+.downloads .btn { justify-content: center; }
 .phone { width: 300px; max-width: 100%; height: auto; border: 1px solid var(--border-strong); border-radius: 28px; }
 
 /* Heading beside text */
@@ -143,6 +144,10 @@ footer { display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 36px 4
 footer nav { flex-direction: column; }
 footer h2 { font: 600 0.95rem var(--body); letter-spacing: 0; margin-bottom: 4px; }
 footer nav a { min-height: 36px; }
+footer .get { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 370px; margin-top: 26px; }
+.get h2 { grid-column: 1 / -1; margin-bottom: 0; }
+.get a { flex-direction: column; justify-content: center; gap: 6px; padding: 14px 4px; border: 1px solid var(--border-strong); border-radius: 8px; color: var(--text); font-weight: 600; }
+.get a:hover { border-color: var(--accent); text-decoration: none; }
 
 @media (max-width: 860px) {
   .disguise { grid-template-columns: minmax(0, 1fr); }
@@ -171,12 +176,14 @@ footer nav a { min-height: 36px; }
 }
 @media (max-width: 520px) {
   body { font-size: 16px; }
-  .features, .clients dl { grid-template-columns: minmax(0, 1fr); }
+  .features { grid-template-columns: minmax(0, 1fr); }
   footer { grid-template-columns: 1fr 1fr; }
   .features { gap: 32px; }
   .mail { font-size: 0.82rem; }
   .mail div { padding: 16px 18px 18px; }
   .path { padding: 24px 20px; }
+  .downloads li { grid-template-columns: 28px minmax(0, 1fr); gap: 12px 14px; }
+  .downloads .btn { grid-column: 1 / -1; }
   .actions, .actions .btn { width: 100%; justify-content: center; }
   footer nav a { min-height: 44px; }
 }
