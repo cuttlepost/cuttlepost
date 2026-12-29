@@ -45,7 +45,7 @@ for the replacement server is used.
 ## Architecture
 
 ```
-app/src/main/java/dev/hidemyemail/app/
+app/src/main/java/com/cuttlepost/app/
   MainActivity.kt   Activity entry point + deep-link handling
   AppViewModel.kt   Session lifecycle and screen state (Compose state holder)
   net/              ApiClient (OkHttp + coroutines), ApiException, Codable Models

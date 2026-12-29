@@ -1,7 +1,7 @@
 # kotlinx.serialization — keep generated serializers for our API models.
--keepclassmembers class dev.hidemyemail.app.net.** {
+-keepclassmembers class com.cuttlepost.app.net.** {
     *** Companion;
 }
--keepclasseswithmembers class dev.hidemyemail.app.net.** {
+-keepclasseswithmembers class com.cuttlepost.app.net.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
