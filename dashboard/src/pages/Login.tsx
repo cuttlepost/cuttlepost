@@ -7,7 +7,7 @@ import { ServiceLinks, TermsNote, type ServiceInfo } from "../components/Service
 import { markSignedIn, rememberSignUpClosed, setUnsavedCredentials, wasSignUpClosed } from "../lib/browser-state";
 import { friendlyError } from "../lib/errors";
 import { captureInvite, checkInviteOnce, clearInvite, pendingInvite } from "../lib/invite";
-import { mailtoUrl } from "../lib/links";
+import { contactHref } from "../lib/links";
 import { generatePassphrase } from "../lib/passphrase";
 import { Skeleton } from "../ui";
 
@@ -111,7 +111,7 @@ export function Login() {
           {mode === "signin" ? (
             <SignInForm
               signUpClosed={config !== null && !canSignUp}
-              supportEmail={config?.support_email}
+              contact={contactHref(config ?? {})}
               onMfa={() => setMfaRequired(true)}
               onDone={finishSignIn}
             />
@@ -227,19 +227,18 @@ function passkeyError(err: unknown): string {
 
 interface SignInProps {
   signUpClosed: boolean;
-  supportEmail?: string;
+  contact: string | null;
   onMfa: () => void;
   onDone: () => Promise<void>;
 }
 
-function SignInForm({ signUpClosed, supportEmail, onMfa, onDone }: SignInProps) {
+function SignInForm({ signUpClosed, contact, onMfa, onDone }: SignInProps) {
   const [passphrase, setPassphrase] = useState("");
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"passphrase" | "passkey" | "verifying" | null>(null);
   const [showRestore, setShowRestore] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const contact = mailtoUrl(supportEmail);
 
   // Have the passkey code ready before it is needed.
   useEffect(() => { if (window.PublicKeyCredential) loadPasskeys().catch(() => {}); }, []);
@@ -379,7 +378,7 @@ function SignUpForm({ invite, inviteExpired, allowed, info, onInviteExpired, onC
   const [username, setUsername] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const contact = mailtoUrl(info.support_email);
+  const contact = contactHref(info);
 
   const inviteProblem = inviteExpired && (
     <div className="auth-error" role="alert">

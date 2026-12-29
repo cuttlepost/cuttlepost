@@ -49,6 +49,8 @@ Read the sections your change touches. The public explanation is in
   (`hasPriorInbound`), because reverse addresses are guessable. The `contacts` table is
   the source of truth for that gate; preserve contact rows independently of event
   retention.
+- `POST /api/contact` mails only the operator's own verified inbox, never an address from
+  the request, and must not return, log or publish that inbox.
 - Only an authenticated sender becomes a contact: SPF pass, or DMARC pass with `From`
   equal to the envelope sender.
 - Reply headers are an allowlist (`lib/mail/reply-headers.ts`); never go back to a denylist.

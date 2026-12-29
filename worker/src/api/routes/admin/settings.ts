@@ -160,7 +160,7 @@ export function registerAdminSettingsRoutes(r: Hono<AppEnv>) {
         continue;
       }
 
-      if (key === "terms_url" || key === "privacy_url" || key === "support_email") {
+      if (key === "terms_url" || key === "privacy_url" || key === "contact_url" || key === "support_email") {
         const text = value.trim();
         const normalized = text && (key === "support_email" ? parseDestinationEmail(text) : normalizeHttpsUrl(text));
         if (typeof normalized !== "string") {

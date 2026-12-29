@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 - The hosted app has a [privacy policy](docs/PRIVACY.md) and [terms](docs/TERMS.md).
+- The website has a contact form. Its messages go to the admin's inbox without showing
+  that address to anyone. Set **Contact Form URL** in Admin to use it.
 - The inbox confirmation page and service emails no longer load fonts from Google.
 - The extension's setup screen now says that creating an alias from a page saves the
   site's name as the alias description.

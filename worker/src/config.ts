@@ -45,6 +45,8 @@ export const SETTING_DEFINITIONS = {
   // route normalizes them.
   terms_url: { default: "" },
   privacy_url: { default: "" },
+  // Page with the contact form. Setting it also turns on POST /api/contact.
+  contact_url: { default: "" },
   support_email: { default: "" },
   ses_region: mail({ default: "", env: "SES_REGION" }),
   ses_access_key_id: mail({ default: "", env: "SES_ACCESS_KEY_ID", masked: true }),

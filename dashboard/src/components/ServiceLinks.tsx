@@ -1,8 +1,9 @@
-import { mailtoUrl, safeHttpUrl } from "../lib/links";
+import { contactHref, safeHttpUrl } from "../lib/links";
 
 export interface ServiceInfo {
   terms_url?: string;
   privacy_url?: string;
+  contact_url?: string;
   support_email?: string;
 }
 
@@ -11,7 +12,7 @@ export function ServiceLinks({ info }: { info: ServiceInfo }) {
   const links = [
     { label: "Terms", href: safeHttpUrl(info.terms_url) },
     { label: "Privacy", href: safeHttpUrl(info.privacy_url) },
-    { label: "Contact", href: mailtoUrl(info.support_email) },
+    { label: "Contact", href: contactHref(info) },
   ].filter((link): link is { label: string; href: string } => link.href !== null);
   if (links.length === 0) return null;
 
