@@ -10,6 +10,7 @@ import { captureInvite, checkInviteOnce, clearInvite, pendingInvite } from "../l
 import { contactHref } from "../lib/links";
 import { generatePassphrase } from "../lib/passphrase";
 import { Skeleton } from "../ui";
+import logo from "../assets/logo.svg";
 
 type Mode = "signin" | "signup";
 type InviteState = "none" | "checking" | "valid" | "invalid" | "unchecked";
@@ -146,6 +147,7 @@ function Intro({ domain, compact }: { domain: string; compact: boolean }) {
   return (
     <div className={`login-panel-left${compact ? " is-compact" : ""}`}>
       <div className="login-layer login-brand-title">
+        <img src={logo} alt="" width="52" height="52" />
         cuttle<span className="brand-redact login-brand-mark">post</span>
       </div>
 

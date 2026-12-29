@@ -76,6 +76,7 @@ main > section:not(.hero):not(.shot) { padding-block: clamp(56px, 8vw, 104px); }
 main > .clients + .split, main > .split + #compare, main > #compare + .split { border-top: 1px solid var(--border); }
 
 /* The mascot */
+.mark img { display: inline-block; vertical-align: middle; margin-right: 9px; }
 .disguise { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px 72px; align-items: center; }
 main > .disguise + #features:not(.hero):not(.shot) { padding-top: 0; }
 .disguise ul { list-style: none; padding: 0; margin: 0; display: flex; gap: clamp(16px, 3vw, 36px); }
@@ -135,7 +136,7 @@ thead th:nth-child(2), tbody td:nth-child(2) { background: var(--surface); }
 
 .closing .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 40px; }
 .closing .actions { margin-top: 0; }
-.closing .mascot { width: 72px; height: auto; margin-right: -8px; }
+.closing .mascot { width: 104px; height: auto; margin-right: -8px; }
 .closing h2 { flex: 1; }
 
 footer { display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 36px 40px; padding-block: 52px 60px; }

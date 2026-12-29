@@ -6,7 +6,8 @@ import "../styles/fonts.css";
 import "../styles/landing.css";
 import desktop from "../assets/synced/screenshots/aliases.webp";
 import phone from "../assets/synced/screenshots/stats-mobile.webp";
-import cuttlefish from "../assets/mascot/cuttlefish.svg?url";
+import logo from "../assets/mascot/logo.svg?url";
+import wink from "../assets/mascot/wink.svg?url";
 import bookshop from "../assets/mascot/bookshop.svg?url";
 import gym from "../assets/mascot/gym.svg?url";
 import pizza from "../assets/mascot/pizza.svg?url";
@@ -91,7 +92,7 @@ const compare = [
 
     <header class="top">
       <div class="wrap">
-        <a class="mark" href={`${base}/`} aria-label="Cuttlepost home">cuttle<span>post</span></a>
+        <a class="mark" href={`${base}/`} aria-label="Cuttlepost home"><img src={logo} alt="" width="30" height="30" />cuttle<span>post</span></a>
         <nav aria-label="Main">
           {nav.map(([href, label]) => <a href={href}>{label}</a>)}
           <a class="btn btn-primary btn-small" href={APP}>Open app</a>
@@ -156,7 +157,7 @@ const compare = [
         </div>
         <ul>
           {disguises.map(([src, name]) => (
-            <li><img src={src} alt="" width="188" height="260" loading="lazy" /><span>{name}</span></li>
+            <li><img src={src} alt="" width="132" height="132" loading="lazy" /><span>{name}</span></li>
           ))}
         </ul>
       </section>
@@ -353,7 +354,7 @@ const compare = [
 
       <section class="band closing">
         <div class="wrap">
-          <img class="mascot" src={cuttlefish} alt="" width="94" height="130" loading="lazy" />
+          <img class="mascot" src={wink} alt="" width="104" height="104" loading="lazy" />
           <h2>Start with your next sign-up</h2>
           <p class="actions">
             <a class="btn btn-primary" href={APP}>Open the hosted app</a>
@@ -365,7 +366,7 @@ const compare = [
 
     <footer class="wrap">
       <div>
-        <a class="mark" href={`${base}/`} aria-label="Cuttlepost home">cuttle<span>post</span></a>
+        <a class="mark" href={`${base}/`} aria-label="Cuttlepost home"><img src={logo} alt="" width="30" height="30" />cuttle<span>post</span></a>
         <p class="small">Open-source email aliases. Formerly HideMyEmail.</p>
       </div>
       <nav aria-label="Product">

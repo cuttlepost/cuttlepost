@@ -18,15 +18,15 @@ const CREAM = "#fff8e6";
 const BACKGROUND = "#0d0d0f";
 const AMBER = { body: "#ffb300", fin: "#ffd566", flap: "#e09600" };
 const DISGUISES = {
-  bookshop: { body: "#5b7bd5", fin: "#9db4f0", flap: "#3f5db3", mark: "#4a68be", pattern: "stripes" },
-  gym: { body: "#2fa58a", fin: "#7fd8c3", flap: "#1c7d68", mark: "#1f8770", pattern: "dots" },
-  pizza: { body: "#d9574a", fin: "#f2a197", flap: "#b03c31", mark: "#c2463a", pattern: "checks" },
+  bookshop: { body: "#5b7bd5", fin: "#9db4f0", flap: "#3f5db3", mark: "#86a1ec", pattern: "stripes" },
+  gym: { body: "#2fa58a", fin: "#7fd8c3", flap: "#1c7d68", mark: "#62cbb3", pattern: "dots" },
+  pizza: { body: "#d9574a", fin: "#f2a197", flap: "#b03c31", mark: "#ea8074", pattern: "checks" },
 };
 
 const fixed = (n) => String(+n.toFixed(2));
 
-/** Wavy fin around the body. */
-function fin(cx, cy, rx, ry, waves, height) {
+/** Wavy frill around the body. */
+function frill(cx, cy, rx, ry, waves, height) {
   const points = [];
   for (let degrees = 0; degrees < 360; degrees += 3) {
     const a = (degrees * Math.PI) / 180;
@@ -36,62 +36,79 @@ function fin(cx, cy, rx, ry, waves, height) {
   return `M${points.join("L")}Z`;
 }
 
-// The head, on a 100 by 100 grid. Used for icons.
-const HEAD = {
-  fin: fin(50, 46, 37, 35, 11, 2.2),
-  body: "M50 12C68 12 80 30 80 52C80 70 68 78 50 78C32 78 20 70 20 52C20 30 32 12 50 12Z",
-  flap: "M0 0H100V28L53 50Q50 51.5 47 50L0 28Z",
-  arms: [30, 43.3, 56.7, 70].map((x) => `M${x} 74V86`).join(""),
-  eyes: [36, 64].map((x) => `M${x - 10} 62a10 10 0 1 0 20 0a10 10 0 1 0-20 0Z`).join(""),
-  pupils: [36, 64].map((x) => `M${x - 6} 60.5C${x - 5.5} 66.5 ${x - 1.5} 66.5 ${x} 62C${x + 1.5} 66.5 ${x + 5.5} 66.5 ${x + 6} 60.5`).join(""),
+const EYES = [33.5, 66.5];
+const eyes = (y) => EYES.map((x) => `M${x - 13} ${y}a13 13 0 1 0 26 0a13 13 0 1 0-26 0Z`).join("");
+/** Cuttlefish pupils are shaped like a W. */
+const pupils = (y, xs = EYES) => xs.map((x) => {
+  const at = (dx, dy) => `${fixed(x + dx)} ${fixed(y + 0.5 + dy)}`;
+  return `M${at(-7.5, -1.9)}C${at(-6.9, 5.7)} ${at(-1.9, 5.7)} ${at(0, 0)}C${at(1.9, 5.7)} ${at(6.9, 5.7)} ${at(7.5, -1.9)}`;
+}).join("");
+
+// Everything sits on a 100 by 100 grid.
+const FRILL = frill(50, 42, 40, 36, 9, 2.6);
+const BODY = "M50 10C70 10 82 28 82 50C82 58 80 65 76 70H24C20 65 18 58 18 50C18 28 30 10 50 10Z";
+const flapTo = (edge, tip) => `M0 0H100V${edge}L53 ${tip}Q50 ${tip + 1.5} 47 ${tip}L0 ${edge}Z`;
+const SWIM = {
+  flap: flapTo(21, 42),
+  arms: "M27 68C26 78 20 80 17 86M42 70C42 80 39 84 38 90M58 70C58 80 61 84 62 90M73 68C74 78 80 80 83 86",
+  chin: "M29 60H71A8 8 0 0 1 71 76H29A8 8 0 0 1 29 60Z",
+  smile: "M46 69Q50 73 54 69",
+};
+const PEEK = {
+  flap: flapTo(15, 34),
+  letter: "M15 62H85A7 7 0 0 1 92 69V88A7 7 0 0 1 85 95H15A7 7 0 0 1 8 88V69A7 7 0 0 1 15 62Z",
+  fold: "M12 66L46 81Q50 83 54 81L88 66",
+  arms: "M14 62V68M26 63V70M74 63V70M86 62V68",
 };
 
-/** `simple` swaps the W-shaped pupils for dots, which survive at 16 pixels. */
-function head({ simple = false } = {}) {
-  const pupils = simple
-    ? `<circle cx="37" cy="63" r="5.5" fill="${INK}"/><circle cx="63" cy="63" r="5.5" fill="${INK}"/>`
-    : `<path d="${HEAD.pupils}" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`;
-  return `<clipPath id="body"><path d="${HEAD.body}"/></clipPath>
-  <path d="${HEAD.fin}" fill="${AMBER.fin}"/>
-  <path d="${HEAD.arms}" stroke="${AMBER.body}" stroke-width="9" stroke-linecap="round"/>
-  <path d="${HEAD.body}" fill="${AMBER.body}"/>
-  <path d="${HEAD.flap}" fill="${AMBER.flap}" clip-path="url(#body)"/>
-  <path d="${HEAD.eyes}" fill="${CREAM}"/>
-  ${pupils}`;
-}
+const stroke = (d, color, width) =>
+  `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
-const svg = (box, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}">\n  ${inner}\n</svg>\n`;
-const rounded = (options) =>
-  svg("0 0 100 100", `<rect width="100" height="100" rx="24" fill="${BACKGROUND}"/>\n  ${head(options)}`);
-// iOS rounds the corners itself and refuses transparency.
-const square = svg("0 0 100 100", `<rect width="100" height="100" fill="${BACKGROUND}"/>\n  <g transform="translate(4 5) scale(.92)">${head()}</g>`);
-
-const BODY = "M100 8C136 8 166 52 166 104C166 146 140 176 100 176C60 176 34 146 34 104C34 52 64 8 100 8Z";
 const PATTERNS = {
-  stripes: (c) => Array.from({ length: 9 }, (_, i) => `<path d="M${20 + i * 20} 0h9v200h-9z" fill="${c}"/>`).join(""),
-  dots: (c) => [[48, 88], [152, 88], [58, 114], [142, 114], [100, 122], [44, 138], [156, 138]]
-    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="${c}"/>`).join(""),
-  checks: (c) => Array.from({ length: 90 }, (_, i) => [i % 9, Math.floor(i / 9)]).filter(([x, y]) => (x + y) % 2)
-    .map(([x, y]) => `<path d="M${24 + x * 18} ${y * 18}h18v18h-18z" fill="${c}"/>`).join(""),
+  stripes: (c) => [22, 34, 46, 58, 70].map((x) => `<path d="M${x} 0h6v80h-6z" fill="${c}"/>`).join(""),
+  dots: (c) => [[36, 20], [50, 16], [64, 20], [28, 33], [43, 30], [57, 30], [72, 33], [50, 43]]
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.8" fill="${c}"/>`).join(""),
+  checks: (c) => Array.from({ length: 80 }, (_, i) => [i % 8, Math.floor(i / 8)]).filter(([x, y]) => (x + y) % 2)
+    .map(([x, y]) => `<path d="M${14 + x * 9} ${8 + y * 9}h9v9h-9z" fill="${c}"/>`).join(""),
 };
 
-/** The whole animal, holding a letter. */
-function mascot({ body, fin: edge, flap, mark, pattern }) {
-  const arms = [[64, -18], [82, -6], [100, 0], [118, 6], [136, 18]]
-    .map(([x, d]) => `M${x} 180C${fixed(x + d * 0.3)} 200 ${x + d} 206 ${fixed(x + d * 1.2)} ${Math.abs(d) > 10 ? 214 : 204}`).join("");
-  const pupil = (x) => `M${x - 12} 143C${x - 11} 155 ${x - 3} 155 ${x} 146C${x + 3} 155 ${x + 11} 155 ${x + 12} 143`;
-  return svg("6 0 188 260", `<clipPath id="body"><path d="${BODY}"/></clipPath>
-  <path d="${fin(100, 96, 80, 90, 15, 4)}" fill="${edge}"/>
-  <path d="${arms}" fill="none" stroke="${body}" stroke-width="17" stroke-linecap="round"/>
-  <path d="${BODY}" fill="${body}"/><ellipse cx="100" cy="158" rx="58" ry="34" fill="${body}"/>
-  <g clip-path="url(#body)">${pattern ? PATTERNS[pattern](mark) : ""}<path d="M0-10H200V58L108 107Q100 111 92 107L0 58Z" fill="${flap}"/></g>
-  <circle cx="74" cy="146" r="19" fill="${CREAM}"/><circle cx="126" cy="146" r="19" fill="${CREAM}"/>
-  <path d="${pupil(74)}${pupil(126)}" fill="none" stroke="${INK}" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M93 166Q100 173 107 166" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>
-  <rect x="67" y="210" width="66" height="44" rx="6" fill="${CREAM}" stroke="${BACKGROUND}" stroke-width="4"/>
-  <path d="M70 214L100 236L130 214" fill="none" stroke="${BACKGROUND}" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M48 172C14 188 10 226 42 236C54 240 62 238 70 234M152 172C186 188 190 226 158 236C146 240 138 238 130 234" fill="none" stroke="${edge}" stroke-width="12" stroke-linecap="round"/>`);
+/** Body, frill and flap, shared by every pose. */
+function mantle({ body, fin, flap, mark, pattern }, flapPath, arms = "") {
+  const skin = pattern ? PATTERNS[pattern](mark) : "";
+  return `<clipPath id="body"><path d="${BODY}"/></clipPath>
+  <path d="${FRILL}" fill="${fin}"/>${arms}
+  <path d="${BODY}" fill="${body}"/>
+  <g clip-path="url(#body)"><path d="${flapPath}" fill="${flap}"/>${skin}</g>`;
 }
+
+/** The whole animal. `simple` swaps the pupils for dots, which survive at 16 pixels. */
+function swimming(look = AMBER, { simple = false, wink = false } = {}) {
+  const pupil = simple
+    ? EYES.map((x) => `<circle cx="${x}" cy="56" r="6.5" fill="${INK}"/>`).join("")
+    : stroke(pupils(56, wink ? [EYES[0]] : EYES), INK, 4.7);
+  const white = wink
+    ? `<circle cx="33.5" cy="56" r="13" fill="${CREAM}"/>${stroke("M56 58Q66 47 76 58", INK, 5)}`
+    : `<path d="${eyes(56)}" fill="${CREAM}"/>`;
+  return `${mantle(look, SWIM.flap, stroke(SWIM.arms, look.body, 11.5))}
+  <path d="${SWIM.chin}" fill="${look.body}"/>
+  ${white}${pupil}${simple ? "" : stroke(SWIM.smile, INK, 3.4)}`;
+}
+
+/** The logo: peeking over a letter. */
+const peeking = (look = AMBER) => `${mantle(look, PEEK.flap)}
+  <path d="${eyes(45)}" fill="${CREAM}"/>${stroke(pupils(45), INK, 4.7)}
+  <path d="${PEEK.letter}" fill="${CREAM}" stroke="${BACKGROUND}" stroke-width="4"/>
+  ${stroke(PEEK.fold, BACKGROUND, 4)}${stroke(PEEK.arms, look.body, 10)}`;
+
+const svg = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">\n  ${inner}\n</svg>\n`;
+const tile = (inner, { radius = 24, scale = 0.82 } = {}) => {
+  const margin = fixed(50 - 50 * scale);
+  return svg(`<rect width="100" height="100" rx="${radius}" fill="${BACKGROUND}"/>
+  <g transform="translate(${margin} ${margin}) scale(${scale})">${inner}</g>`);
+};
+// iOS rounds the corners itself and refuses transparency.
+const square = tile(peeking(), { radius: 0, scale: 0.82 });
+const small = (size) => tile(swimming(AMBER, { simple: size < 48 }), { scale: 0.92 });
 
 const vector = (inner) => `<?xml version="1.0" encoding="utf-8"?>
 <!-- Written by website/scripts/icons.mjs. Do not edit by hand. -->
@@ -101,10 +118,10 @@ const vector = (inner) => `<?xml version="1.0" encoding="utf-8"?>
     android:viewportWidth="108"
     android:viewportHeight="108">
     <group
-        android:scaleX="0.72"
-        android:scaleY="0.72"
-        android:translateX="18"
-        android:translateY="18.7">
+        android:scaleX="0.58"
+        android:scaleY="0.58"
+        android:translateX="25"
+        android:translateY="25.6">
 ${inner}
     </group>
 </vector>
@@ -114,28 +131,42 @@ const line = (data, color, width) =>
   `        <path android:pathData="${data}" android:strokeColor="${color}" android:strokeWidth="${width}" android:strokeLineCap="round" android:strokeLineJoin="round" />`;
 
 const foreground = vector([
-  fill(HEAD.fin, AMBER.fin), line(HEAD.arms, AMBER.body, 9), fill(HEAD.body, AMBER.body),
-  `        <group>\n            <clip-path android:pathData="${HEAD.body}" />\n    ${fill(HEAD.flap, AMBER.flap)}\n        </group>`,
-  fill(HEAD.eyes, CREAM), line(HEAD.pupils, INK, 3.6),
+  fill(FRILL, AMBER.fin), fill(BODY, AMBER.body),
+  `        <group>\n            <clip-path android:pathData="${BODY}" />\n    ${fill(PEEK.flap, AMBER.flap)}\n        </group>`,
+  fill(eyes(45), CREAM), line(pupils(45), INK, 4.7),
+  fill(PEEK.letter, CREAM), line(PEEK.letter, BACKGROUND, 4), line(PEEK.fold, BACKGROUND, 4), line(PEEK.arms, AMBER.body, 10),
 ].join("\n"));
-// Themed icons get one colour, so the eyes are holes.
+// Themed icons get one colour, so the eyes, the fold and the gap above the letter are holes.
+const ABOVE_LETTER = "M0 0H100V57H0Z";
 const monochrome = vector([
-  line(HEAD.arms.replaceAll(" 74V", " 78V"), "#FFFFFF", 9), fill(HEAD.fin + HEAD.eyes, "#FFFFFF", ' android:fillType="evenOdd"'), line(HEAD.pupils, "#FFFFFF", 3.6),
+  `        <group>\n            <clip-path android:pathData="${ABOVE_LETTER}" />\n    ${fill(FRILL + eyes(45), "#FFFFFF", ' android:fillType="evenOdd"')}\n        </group>`,
+  line(pupils(45), "#FFFFFF", 4.7),
+  fill("M8 61L45 77.5Q50 80 55 77.5L92 61V88A7 7 0 0 1 85 95H15A7 7 0 0 1 8 88Z", "#FFFFFF"),
+  fill("M20 61H80L52 73Q50 74 48 73Z", "#FFFFFF"),
 ].join("\n"));
 
 const png = (source, size) => sharp(Buffer.from(source), { density: (72 * size) / 100 }).resize(size, size);
 
-await writeFile(join(REPO, "dashboard/public/favicon.svg"), rounded());
+const write = async (file, data) => {
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, data);
+};
+
+// Browser tabs and toolbars are too small for the letter, so they get the plain character.
+await write(join(REPO, "dashboard/public/favicon.svg"), small(48));
 for (const size of [16, 32, 48, 128]) {
-  await png(rounded({ simple: size < 48 }), size).png().toFile(join(REPO, `extension/icons/icon-${size}.png`));
+  await png(size < 128 ? small(size) : tile(peeking()), size).png().toFile(join(REPO, `extension/icons/icon-${size}.png`));
 }
 for (const name of await readdir(IOS)) {
   const size = Number(name.match(/^icon-(\d+)\.png$/)?.[1]);
   if (size) await png(square, size).removeAlpha().png().toFile(join(IOS, name));
 }
-await writeFile(join(ANDROID, "ic_launcher_foreground.xml"), foreground);
-await writeFile(join(ANDROID, "ic_launcher_monochrome.xml"), monochrome);
-const pictures = join(WEBSITE, "src/assets/mascot");
-await mkdir(pictures, { recursive: true });
-await writeFile(join(pictures, "cuttlefish.svg"), mascot(AMBER));
-for (const [name, look] of Object.entries(DISGUISES)) await writeFile(join(pictures, `${name}.svg`), mascot(look));
+await write(join(ANDROID, "ic_launcher_foreground.xml"), foreground);
+await write(join(ANDROID, "ic_launcher_monochrome.xml"), monochrome);
+for (const folder of [join(WEBSITE, "src/assets/mascot"), join(REPO, "dashboard/src/assets")]) {
+  await write(join(folder, "logo.svg"), svg(peeking()));
+  await write(join(folder, "wink.svg"), svg(`<g transform="rotate(-9 50 50)">${swimming(AMBER, { wink: true })}</g>`));
+}
+for (const [name, look] of Object.entries(DISGUISES)) {
+  await write(join(WEBSITE, `src/assets/mascot/${name}.svg`), svg(swimming(look)));
+}

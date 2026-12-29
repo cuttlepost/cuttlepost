@@ -11,6 +11,7 @@ import { friendlyError } from "./lib/errors";
 import { api } from "./api";
 import { Globe, Mail, Ban, BarChart3, LogOut, Send, Shield, Settings as SettingsIcon } from "lucide-react";
 import { useToast } from "./ui";
+import logo from "./assets/logo.svg";
 
 const Aliases = lazyPage(() => import("./pages/Aliases").then(m => m.Aliases));
 const Destinations = lazyPage(() => import("./pages/Destinations").then(m => m.Destinations));
@@ -180,6 +181,7 @@ export function App() {
       {/* Mobile-only top bar (hidden on desktop via CSS) */}
       <header className="mobile-topbar">
         <span className="sidebar-logo">
+          <img src={logo} alt="" width="28" height="28" />
           cuttle<span className="brand-redact" style={{ fontSize: "0.85em", padding: "0 4px", verticalAlign: "middle" }}>post</span>
         </span>
         <div className="mobile-top-actions">
@@ -208,6 +210,7 @@ export function App() {
       <aside className="sidebar">
         <div className="sidebar-brand">
           <span className="sidebar-logo">
+            <img src={logo} alt="" width="28" height="28" />
             cuttle<span className="brand-redact" style={{ fontSize: "0.85em", padding: "0 4px", verticalAlign: "middle" }}>post</span>
           </span>
           <div className="sidebar-logo-sub">private email aliases</div>

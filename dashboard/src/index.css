@@ -664,6 +664,8 @@ table.dossier tbody td {
   line-height: 1.2;
   display: block;
 }
+.sidebar-logo img, .login-brand-title img { display: inline-block; vertical-align: middle; margin-right: 0.45em; }
+.login-brand-title img { width: 1.45em; height: 1.45em; margin-right: 0.3em; }
 .sidebar-logo-sub {
   font-family: var(--font-mono);
   font-size: 0.65rem;
@@ -2255,6 +2257,7 @@ table.dossier tbody td {
 .checklist-progress::-webkit-progress-bar { background: var(--surface-3); }
 .checklist-progress::-webkit-progress-value { background: var(--accent); transition: width var(--t-med); }
 .checklist-progress::-moz-progress-bar { background: var(--accent); }
+.checklist-mascot { flex: none; }
 .checklist-steps { list-style: none; }
 .checklist-step { position: relative; display: flex; gap: var(--space-4); padding-bottom: var(--space-5); }
 .checklist-step:last-child { padding-bottom: 0; }
