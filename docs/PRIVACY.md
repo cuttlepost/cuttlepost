@@ -36,10 +36,16 @@ storage bucket for the time shown above, and is not used for anything else.
 
 ## IP addresses and server logs
 
-Your IP address is used to limit repeated sign-in and sign-up attempts. Those records
+Your IP address is used to limit repeated sign-in and sign-up attempts and contact form messages. Those records
 expire within about a day. Cloudflare also keeps server logs for up to 7 days. They
 contain IP addresses, browser details and the addresses of pages requested, and are used
 to find faults and abuse.
+
+## The contact form
+
+A message sent with the contact form is emailed to the operator with the address you
+entered. It is not saved in the database. The operator keeps it for as long as it takes to
+deal with it.
 
 ## Cookies
 
@@ -89,5 +95,5 @@ a correction or complaining to a regulator.
 
 ## Contact and changes
 
-Use the Contact link on the sign-in page at https://app.hidemyemail.dev. If this policy
+Use the [contact form](https://www.hidemyemail.dev/contact/). If this policy
 changes, the date at the top changes too.

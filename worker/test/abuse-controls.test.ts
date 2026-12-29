@@ -498,16 +498,16 @@ describe("admin controls", () => {
 describe("settings", () => {
   test("contact settings are validated and published on /api/config", async () => {
     const config = async () => (await createApp().request("/api/config", {}, testEnv)).json() as Promise<any>;
-    expect(await config()).toMatchObject({ terms_url: "", privacy_url: "", support_email: "" });
-    const good = { terms_url: " https://alias.example/terms ", privacy_url: "https://alias.example/privacy?x=1", support_email: "Help@Example.com" };
+    expect(await config()).toMatchObject({ terms_url: "", privacy_url: "", contact_url: "", support_email: "" });
+    const good = { terms_url: " https://alias.example/terms ", privacy_url: "https://alias.example/privacy?x=1", contact_url: "https://alias.example/contact/", support_email: "Help@Example.com" };
     expect((await as(1, "PATCH", "/api/admin/settings", good)).status).toBe(200);
-    expect(await config()).toMatchObject({ terms_url: "https://alias.example/terms", privacy_url: "https://alias.example/privacy?x=1", support_email: "help@example.com" });
+    expect(await config()).toMatchObject({ terms_url: "https://alias.example/terms", privacy_url: "https://alias.example/privacy?x=1", contact_url: "https://alias.example/contact/", support_email: "help@example.com" });
     for (const bad of [
       { terms_url: "http://alias.example" }, { terms_url: "javascript:alert(1)" }, { privacy_url: "/privacy" },
-      { privacy_url: "https://u:p@alias.example" }, { support_email: "nope" }, { support_email: 5 },
+      { privacy_url: "https://u:p@alias.example" }, { support_email: "nope" }, { support_email: 5 }, { contact_url: "http://alias.example" },
     ]) expect((await as(1, "PATCH", "/api/admin/settings", bad)).status, JSON.stringify(bad)).toBe(400);
-    expect((await as(1, "PATCH", "/api/admin/settings", { terms_url: "", privacy_url: "", support_email: "" })).status).toBe(200);
-    expect(await config()).toMatchObject({ terms_url: "", privacy_url: "", support_email: "" });
+    expect((await as(1, "PATCH", "/api/admin/settings", { terms_url: "", privacy_url: "", contact_url: "", support_email: "" })).status).toBe(200);
+    expect(await config()).toMatchObject({ terms_url: "", privacy_url: "", contact_url: "", support_email: "" });
   });
 
   test("caps accept whole numbers and -1 only", async () => {

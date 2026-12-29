@@ -13,6 +13,7 @@ import { statsRoutes } from "./routes/stats";
 import { sesWebhookRoutes } from "./routes/ses-webhook";
 import { sesInboundRoutes } from "./routes/ses-inbound";
 import { inviteRoutes } from "./routes/invites";
+import { contactOrigin, contactRoutes } from "./routes/contact";
 import { smtpInboundRoutes } from "./routes/smtp-inbound";
 import { unsubscribeRoutes } from "./routes/unsubscribe";
 import { destinationRoutes, verificationRoute } from "./routes/destinations";
@@ -64,11 +65,12 @@ export function createApp() {
     c.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   });
 
-  // Two CORS policies, dispatched by path:
+  // Three CORS policies, dispatched by path:
   //  - /api/v1/* (addy.io-compatible token API): any origin, NO credentials.
   //    It is called from browser extensions and third-party tools and is
   //    authenticated exclusively by Bearer API keys — never echo an
   //    arbitrary origin together with Allow-Credentials.
+  //  - /api/contact: only the site that holds the contact form, NO credentials.
   //  - everything else (cookie-authenticated dashboard API): allowlisted
   //    origins from the cors_allowed_domains setting, with credentials.
   const v1Cors = cors({
@@ -101,13 +103,22 @@ export function createApp() {
     allowHeaders: ["Content-Type", "Cookie", "Authorization", "X-Auth-Mode", "X-Expected-User-ID"],
     credentials: true
   });
-  app.use("*", (c, next) =>
-    new URL(c.req.url).pathname.startsWith("/api/v1/") ? v1Cors(c, next) : dashboardCors(c, next)
-  );
+  const contactCors = cors({
+    origin: async (origin, c) => origin && origin === await contactOrigin(c.env.DB) ? origin : "",
+    allowMethods: ["POST"],
+    allowHeaders: ["Content-Type"],
+    credentials: false,
+  });
+  app.use("*", (c, next) => {
+    const { pathname } = new URL(c.req.url);
+    if (pathname.startsWith("/api/v1/")) return v1Cors(c, next);
+    return pathname === "/api/contact" ? contactCors(c, next) : dashboardCors(c, next);
+  });
 
   // public routes (no session)
   app.route("/api", authRoutes());
   app.route("/api", inviteRoutes());
+  app.route("/api", contactRoutes());
   app.route("/api/app-auth", appAuthRoutes());
   app.route("/api", verificationRoute());
   app.route("/api", sesWebhookRoutes());
@@ -176,6 +187,7 @@ export function createApp() {
       p === "/api/login" ||
       p === "/api/register" ||
       p === "/api/invite/check" ||
+      p === "/api/contact" ||
       p === "/api/restore" ||
       p === "/api/logout" ||
       p === "/api/verify" ||

@@ -144,7 +144,7 @@ HideMyEmail (https://${mainGlobalDomain})`;
   const htmlBody = buildHtmlWrapper(
     subject,
     escapeHtml(heading),
-    escapeHtml(bodyText),
+    escapeHtml(bodyText).replace(/\n/g, "<br>"),
     "",
     undefined,
     mainGlobalDomain,

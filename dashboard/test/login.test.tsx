@@ -127,3 +127,10 @@ test("operator links appear only when they are safe", async () => {
   const nav = await screen.findByRole("navigation", { name: "About this service" });
   expect([...nav.querySelectorAll("a")].map(a => a.getAttribute("href"))).toEqual(["https://alias.test/terms", "mailto:help@alias.test"]);
 });
+
+test("a contact form is linked instead of an email address", async () => {
+  mockApi({ "GET /api/config": { ...CONFIG, contact_url: "https://alias.test/contact/", support_email: "help@alias.test" } });
+  await openLogin();
+  const nav = await screen.findByRole("navigation", { name: "About this service" });
+  expect([...nav.querySelectorAll("a")].map(a => a.getAttribute("href"))).toEqual(["https://alias.test/contact/"]);
+});

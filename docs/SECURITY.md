@@ -217,7 +217,7 @@ If enabled:
 - Lower the default limits. See
   [limits for a public deployment](CONFIGURATION.md#limits-for-a-public-deployment).
 - Set `APP_ORIGIN`, so that emailed links never depend on the request host.
-- Set `terms_url`, `privacy_url`, and `support_email`.
+- Set `terms_url`, `privacy_url`, and either `contact_url` or `support_email`.
 - Keep rate limits active.
 - Review CORS origins.
 - Verify all user/domain scoping changes carefully.

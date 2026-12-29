@@ -30,7 +30,7 @@ export function authRoutes() {
     const { getSettings, toBool, toNumber } = await import("../../lib/settings");
     const s = await getSettings(c.env.DB, [
       "main_global_domain", "max_subdomains", "max_total_aliases", "registration_enabled", "alias_quota_buffer_enabled",
-      "catch_all_auto_create", "inline_actions_default_enabled", "terms_url", "privacy_url", "support_email",
+      "catch_all_auto_create", "inline_actions_default_enabled", "terms_url", "privacy_url", "contact_url", "support_email",
     ]);
     return c.json({
       main_global_domain: s.main_global_domain || c.env.MAIN_GLOBAL_DOMAIN || "",
@@ -42,6 +42,7 @@ export function authRoutes() {
       inline_actions_default_enabled: toBool(s.inline_actions_default_enabled),
       terms_url: s.terms_url,
       privacy_url: s.privacy_url,
+      contact_url: s.contact_url,
       support_email: s.support_email,
     });
   });

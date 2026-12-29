@@ -184,6 +184,7 @@ export const api = {
     // Operator links; "" when unset, absent on servers that predate them.
     terms_url?: string;
     privacy_url?: string;
+    contact_url?: string;
     support_email?: string;
   }>("/api/config"),
   login: (password: string) => req<{ ok: true; userId: number } | { mfa_required: true }>("/api/login", { method: "POST", body: JSON.stringify({ password }) }),

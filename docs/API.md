@@ -124,6 +124,14 @@ issuance returns HTTP 200 with `{ "ok": false, "delivery": "manual", "token":
 email was sent. Without email delivery, the response remains `{ "token": "…" }`.
 Responses containing tokens use `Cache-Control: no-store`.
 
+### Contact form
+
+`POST /api/contact` is public and answers `404` until the `contact_url` setting is set.
+Browsers can call it only from the site in that setting. It takes
+`{ "email": "…", "message": "…" }`, with a message of 10 to 5,000 characters, and emails it
+to the admin account's default destination. That address is never returned. The limits are
+5 messages per IP address and 50 in total in 24 hours.
+
 ### PGP keys
 
 | Method | Path | Access |

@@ -207,7 +207,8 @@ The app stores feature settings in D1. Important defaults:
 | `verification_sends_per_recipient_daily` | `5` | Maximum verification emails to one mailbox in 24 hours, from all users combined. Plus-tags, and dots in Gmail addresses, count as the same mailbox. User 1 is exempt. |
 | `terms_url` | empty | Terms of service link published on `GET /api/config`. Must be an `https://` URL. |
 | `privacy_url` | empty | Privacy policy link published on `GET /api/config`. Must be an `https://` URL. |
-| `support_email` | empty | Support contact published on `GET /api/config`. Visible to anyone, so do not use a private address. |
+| `contact_url` | empty | Page with your contact form, published on `GET /api/config`. Must be an `https://` URL. Setting it also turns on [`POST /api/contact`](API.md#contact-form) for that site. |
+| `support_email` | empty | Support contact published on `GET /api/config`, and used only when `contact_url` is empty. Visible to anyone, so do not use a private address. |
 
 Most settings are editable from the Admin dashboard.
 Mail transport settings follow **explicit database override → environment →

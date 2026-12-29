@@ -1,0 +1,85 @@
+---
+// Posts to the hosted app, which emails the operator. No address appears on this page.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const REPO = "https://github.com/tilianb/hidemyemail";
+---
+
+<StarlightPage
+  frontmatter={{
+    title: "Contact",
+    description: "Send a message about the hosted app.",
+    editUrl: false,
+    tableOfContents: false,
+    pagefind: false,
+  }}
+>
+  <p>
+    Use this form for questions about the hosted app, your account or your data. For bugs and ideas, please{" "}
+    <a href={`${REPO}/issues`}>open an issue on GitHub</a>. Report security problems{" "}
+    <a href={`${REPO}/security/policy`}>as described here</a>.
+  </p>
+  <form id="contact" class="contact-form not-content" action="https://app.hidemyemail.dev/api/contact" method="post">
+    <label for="contact-email">Your email address</label>
+    <input id="contact-email" name="email" type="email" autocomplete="email" maxlength="254" required />
+    <label for="contact-message">Message</label>
+    <textarea id="contact-message" name="message" rows="8" minlength="10" maxlength="5000" required></textarea>
+    <div class="contact-trap" aria-hidden="true">
+      <label for="contact-website">Leave this empty</label>
+      <input id="contact-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+    <p class="contact-note">
+      Your address is only used to answer you. See the <a href={`${base}/privacy/`}>privacy policy</a>.
+    </p>
+    <button type="submit" disabled>Send message</button>
+    <p id="contact-status" role="status"></p>
+    <noscript>This form needs JavaScript.</noscript>
+  </form>
+</StarlightPage>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>("#contact")!;
+  const button = form.querySelector("button")!;
+  const status = document.querySelector<HTMLElement>("#contact-status")!;
+  const FALLBACK = "Your message could not be sent. Please try again later.";
+  button.disabled = false;
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    button.disabled = true;
+    status.textContent = "Sending…";
+    try {
+      const res = await fetch(form.action, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (res.ok) form.reset();
+      status.textContent = res.ok ? "Thanks, your message was sent." : [400, 413, 429].includes(res.status) && result.error ? result.error : FALLBACK;
+    } catch {
+      status.textContent = FALLBACK;
+    }
+    button.disabled = false;
+  });
+</script>
+
+<style>
+  .contact-form { display: grid; gap: 0.5rem; max-width: 34rem; margin-top: 1.5rem; }
+  .contact-form label { font-weight: 600; color: var(--sl-color-white); }
+  .contact-form input,
+  .contact-form textarea {
+    width: 100%; padding: 0.6rem 0.75rem; margin-bottom: 0.75rem; font: inherit; color: var(--sl-color-white);
+    background: var(--sl-color-bg); border: 1px solid var(--sl-color-gray-4); border-radius: 0.5rem;
+  }
+  .contact-form textarea { resize: vertical; }
+  .contact-form button {
+    justify-self: start; min-height: 44px; padding: 0 1.25rem; font: inherit; font-weight: 600; cursor: pointer;
+    color: #0d0d0f; background: #ffb300; border: 0; border-radius: 0.5rem;
+  }
+  .contact-form button:disabled { opacity: 0.6; cursor: default; }
+  .contact-form a { color: var(--sl-color-text-accent); }
+  .contact-note { font-size: var(--sl-text-sm); }
+  .contact-trap { position: absolute; left: -9999px; }
+</style>

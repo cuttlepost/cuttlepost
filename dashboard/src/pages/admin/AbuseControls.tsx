@@ -12,7 +12,8 @@ const CAPS: { key: string; label: string; desc: string }[] = [
 const CONTACTS: { key: string; label: string; desc: string; type: "url" | "email"; placeholder: string }[] = [
   { key: "terms_url", label: "Terms of Service URL", desc: "Published to visitors. Leave empty if you have none", type: "url", placeholder: "https://" },
   { key: "privacy_url", label: "Privacy Policy URL", desc: "Published to visitors. Leave empty if you have none", type: "url", placeholder: "https://" },
-  { key: "support_email", label: "Support Email", desc: "Published to visitors. Leave empty to show no contact", type: "email", placeholder: "support@" },
+  { key: "contact_url", label: "Contact Form URL", desc: "Page with your contact form. Its messages go to the admin account's default destination, and your address stays private", type: "url", placeholder: "https://" },
+  { key: "support_email", label: "Support Email", desc: "Published to visitors, and only used when there is no contact form. Leave empty to keep it private", type: "email", placeholder: "support@" },
 ];
 
 /** Setting rows for public-registration limits and operator contact details. */
