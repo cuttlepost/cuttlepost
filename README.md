@@ -46,7 +46,8 @@ server on the Internet to maintain. That part is new, and so is an
 ## Quick start
 
 To use it without hosting anything, open the
-[hosted app](https://app.hidemyemail.dev). New accounts there may need an invite.
+[hosted app](https://app.hidemyemail.dev). Sign-up is open, and there is a
+[privacy policy](docs/PRIVACY.md) and [terms](docs/TERMS.md).
 
 To run your own on Cloudflare, you need a domain, a Cloudflare account and an AWS
 account with SES. Follow [Getting started](docs/GETTING_STARTED.md).

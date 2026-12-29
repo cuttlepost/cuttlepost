@@ -161,7 +161,10 @@ const compare = [
                 <li>Sign in with a passphrase or a passkey</li>
                 <li>Export your data or delete your account at any time</li>
               </ul>
-              <p class="small">Sign-up may need an invite.</p>
+              <p class="small">
+                Free, and sign-up is open. Read the{" "}
+                <a href={doc("privacy")}>privacy policy</a> and <a href={doc("terms")}>terms</a>.
+              </p>
               <p class="actions"><a class="btn btn-primary" href={APP}>Open the hosted app</a></p>
             </div>
             <div class="path">
@@ -358,6 +361,8 @@ const compare = [
         <a href={`${REPO}/blob/main/CONTRIBUTING.md`}>Contributing</a>
         <a href={`${REPO}/blob/main/SECURITY.md`}>Report a vulnerability</a>
         <a href={`${REPO}/blob/main/LICENSE`}>MIT licence</a>
+        <a href={doc("privacy")}>Privacy</a>
+        <a href={doc("terms")}>Terms</a>
       </nav>
     </footer>
   </body>

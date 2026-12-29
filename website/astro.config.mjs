@@ -52,6 +52,13 @@ export default defineConfig({
           ],
         },
         {
+          label: "Hosted app",
+          items: [
+            { label: "Privacy policy", slug: "privacy" },
+            { label: "Terms of service", slug: "terms" },
+          ],
+        },
+        {
           label: "Project",
           items: [
             { label: "Roadmap", slug: "roadmap" },

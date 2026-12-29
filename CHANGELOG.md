@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+- The hosted app has a [privacy policy](docs/PRIVACY.md) and [terms](docs/TERMS.md).
+- The inbox confirmation page and service emails no longer load fonts from Google.
+- The extension's setup screen now says that creating an alias from a page saves the
+  site's name as the alias description.
+
 ## [1.5.1] - 2026-12-28
 
 HideMyEmail 1.5.1 makes the dashboard much faster to open and use, most of all when
