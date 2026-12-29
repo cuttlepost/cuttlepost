@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import dns from 'node:dns/promises';
 import net from 'node:net';
 import { EventEmitter } from 'node:events';
 import { createDirectMail } from './direct-mail.mjs';
@@ -14,7 +15,7 @@ async function fixture(t, extra = {}) {
   t.after(() => rm(directory, { recursive: true, force: true }));
   return { directory, encryptionKey: Buffer.alloc(32, 3).toString('base64'), hostname: 'mail.example.com',
     domains: async () => ['example.com'], resolveMx: async () => [{ priority: 10, exchange: 'mx.recipient.net' }],
-    resolveAddresses: async () => ['8.8.8.8'], getPolicy: async () => ({ mode: 'none' }),
+    resolveAddresses: async () => ['8.8.8.8'], getPolicy: async () => ({ status: 'not_found', policy: { id: false, mode: 'none' } }),
     dkimSign: async () => ({ signatures: 'DKIM-Signature: test\r\n', errors: [] }), ...extra };
 }
 test('durable encrypted RSA keys persist, exact domain signing prepends without blank line', async t => {
@@ -98,27 +99,75 @@ test('socket loss after server DATA readiness is uncertain even when nodemailer 
 });
 test('MTA-STS enforce requires TLS and matching MX; policy errors are not silently ignored', async t => {
   let config;
-  const direct = await createDirectMail(await fixture(t, { getPolicy: async () => ({ mode: 'enforce', mx: ['*.recipient.net'], expires: new Date(Date.now() + 60000).toISOString() }),
+  const direct = await createDirectMail(await fixture(t, { getPolicy: async () => ({ status: 'found', policy: { mode: 'enforce', mx: ['*.recipient.net'], expires: new Date(Date.now() + 60000).toISOString() } }),
     createTransport: options => { config = options; return { sendMail: async () => ({}), close() {} }; } }));
   await direct.deliver(message); assert.equal(config.requireTLS, true);
-  for (const policy of [{ mode: 'enforce', mx: ['other.net'] }, { mode: 'none', error: new Error('lookup failed') }]) {
-    const failing = await createDirectMail(await fixture(t, { getPolicy: async () => policy, createTransport: () => assert.fail('policy bypass') }));
+  for (const result of [
+    { status: 'found', policy: { mode: 'enforce', mx: ['other.net'] } },
+    { status: 'errored', policy: { id: false, mode: 'none', error: new Error('lookup failed') } },
+    { mode: 'none' },
+  ]) {
+    const failing = await createDirectMail(await fixture(t, { getPolicy: async () => result, createTransport: () => assert.fail('policy bypass') }));
     await assert.rejects(failing.deliver(message));
   }
 });
 test('enforce policy survives restart and remains enforced when discovery fails', async t => {
-  const options = await fixture(t, { getPolicy: async () => ({ mode: 'enforce', mx: ['mx.recipient.net'], expires: new Date(Date.now() + 60000).toISOString() }),
+  const options = await fixture(t, { getPolicy: async () => ({ status: 'found', policy: { mode: 'enforce', mx: ['mx.recipient.net'], expires: new Date(Date.now() + 60000).toISOString() } }),
     createTransport: () => ({ sendMail: async () => ({}), close() {} }) });
   await (await createDirectMail(options)).deliver(message);
   let required;
   const restarted = await createDirectMail({ ...options, getPolicy: async (_domain, known) => {
-    assert.equal(known.mode, 'enforce'); return { mode: 'none', error: new Error('DNS failed') };
+    assert.equal(known.mode, 'enforce'); return { status: 'errored', policy: { ...known, error: new Error('DNS failed') } };
   }, createTransport: config => { required = config.requireTLS; return { sendMail: async () => ({}), close() {} }; } });
   await restarted.deliver(message); assert.equal(required, true);
 });
 test('policy resolver protects HTTPS fetch from private targets too', async t => {
   const direct = await createDirectMail(await fixture(t, { resolveAddresses: async () => ['169.254.169.254'],
-    getPolicy: async (_domain, _known, options) => { await options.resolver('mta-sts.recipient.net', 'A'); return { mode: 'none' }; },
+    getPolicy: async (_domain, _known, options) => { await options.resolver('mta-sts.recipient.net', 'A'); return { status: 'not_found', policy: { id: false, mode: 'none' } }; },
     createTransport: () => assert.fail('unsafe transport') }));
   await assert.rejects(direct.deliver(message));
+});
+test('real mailauth getPolicy return shapes work for not_found, renewed, and errored states', async t => {
+  let behavior;
+  t.mock.method(dns, 'resolve', async (host, type) => {
+    assert.equal(host, '_mta-sts.recipient.net');
+    assert.equal(type, 'TXT');
+    return behavior();
+  });
+  const base = await fixture(t);
+  delete base.getPolicy;
+
+  behavior = async () => { throw Object.assign(new Error('no record'), { code: 'ENODATA' }); };
+  let requireTLS;
+  const uncached = await createDirectMail({ ...base, createTransport: config => {
+    requireTLS = config.requireTLS;
+    return { sendMail: async () => ({}), close() {} };
+  } });
+  await uncached.deliver(message);
+  assert.equal(requireTLS, false);
+
+  behavior = async () => { throw Object.assign(new Error('servfail'), { code: 'ESERVFAIL' }); };
+  const errored = await createDirectMail({ ...base, createTransport: () => assert.fail('policy bypass') });
+  await assert.rejects(errored.deliver(message));
+
+  const seed = await createDirectMail({ ...base, getPolicy: async () => ({
+    status: 'found',
+    policy: { id: 'abc123', version: 'STSv1', mode: 'enforce', maxAge: 600, mx: ['mx.recipient.net'], expires: new Date(Date.now() + 60000).toISOString() },
+  }), createTransport: () => ({ sendMail: async () => ({}), close() {} }) });
+  await seed.deliver(message);
+
+  for (const next of [
+    async () => [['v=STSv1; id=abc123']],
+    async () => { throw Object.assign(new Error('servfail'), { code: 'ESERVFAIL' }); },
+    async () => { throw Object.assign(new Error('missing'), { code: 'ENODATA' }); },
+  ]) {
+    behavior = next;
+    requireTLS = undefined;
+    const cached = await createDirectMail({ ...base, createTransport: config => {
+      requireTLS = config.requireTLS;
+      return { sendMail: async () => ({}), close() {} };
+    } });
+    await cached.deliver(message);
+    assert.equal(requireTLS, true);
+  }
 });
