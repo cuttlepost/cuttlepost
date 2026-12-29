@@ -50,9 +50,9 @@ Load the mail and auth files only for that kind of change.
 - Migrations: new numbered file; never edit an applied one. Keep columns nullable or
   defaulted so existing rows keep their behavior. Code does NOT tolerate missing tables:
   try/catch migration fallbacks were removed on purpose.
-- The Worker can be 300 ms from D1, so batch queries or run them together.
+- The Worker can run far from D1, so batch queries or run them together.
   `test/api-stats.test.ts` limits the trips of common requests. `placement` in
-  `wrangler.jsonc` must stay near the hosted database.
+  `wrangler.jsonc` must stay near the database it uses.
 - `wrangler.jsonc` sets `keep_vars: true`; deploys must not clobber dashboard-managed
   vars (`npm run deploy` already passes `--keep-vars`).
 

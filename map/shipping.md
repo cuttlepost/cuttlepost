@@ -9,8 +9,8 @@
 - Use short-lived branches based on current `main` and open pull requests directly to
   `main`. Keep `main` releasable; do not push commits to it or merge a pull request
   before CI is green. Use another base branch only when the task explicitly requires one.
-- Do not put the owner's full name, email address or other personal details in the repo,
-  the website or the apps. Use the GitHub handle `tilianb` where a name is required.
+- Do not put anyone's full name, email address or other personal details in the repo,
+  the website or the apps. Use a GitHub handle where a name is required.
 - Conventional commits (`feat(worker): …`, `fix(email): …`). Bodies explain *why*. No AI
   co-author trailers.
 - Run the Worker, dashboard, extension and Docker checks before committing. CI runs them
