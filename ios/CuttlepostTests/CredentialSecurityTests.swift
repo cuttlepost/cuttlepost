@@ -43,6 +43,19 @@ final class CredentialSecurityTests: XCTestCase {
     }
 
     @MainActor
+    func testShowsLoadingOnlyWhileASavedSessionIsChecked() async {
+        URLStub.handler = { _ in throw URLError(.cannotConnectToHost) }
+        XCTAssertFalse(state(token: { _ in nil }, delete: {}).restoring)
+
+        var saved: String? = "saved"
+        let app = state(token: { _ in saved }, delete: { saved = nil })
+        XCTAssertTrue(app.restoring)
+        await app.bootstrap()
+        XCTAssertFalse(app.restoring)
+        XCTAssertEqual(app.phase, .loggedOut)
+    }
+
+    @MainActor
     func testStaleBootstrapFailureDoesNotSignOutNewOrigin() async {
         var credential = (token: "", origin: "")
         var requestStarted: CheckedContinuation<Void, Never>?

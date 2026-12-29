@@ -40,13 +40,14 @@ struct StatsView: View {
                     }
                     .scrollContentBackground(.hidden)
                 } else if loading {
-                    ProgressView()
+                    LoadingView()
                 } else {
                     ContentUnavailableView("No stats", systemImage: "chart.bar")
                 }
                 }
             }
             .navigationTitle("Stats")
+            .brandedTopBar()
             .refreshable { await reload() }
             .overlay(alignment: .bottom) {
                 if let error { ErrorBanner(message: error) }

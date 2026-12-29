@@ -56,10 +56,11 @@ fun SettingsScreen(app: AppViewModel, modifier: Modifier = Modifier) {
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            BrandBar()
             Text(
                 "Settings",
                 style = Theme.displayStyle(32.sp, FontWeight.Bold),
-                modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 8.dp),
             )
 
             SectionHeader("Account")

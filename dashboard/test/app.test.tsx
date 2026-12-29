@@ -39,6 +39,7 @@ test("a returning browser waits for the session check, so sign-in does not flash
   vi.stubGlobal("fetch", () => new Promise(() => {}));
   await openApp();
   expect(screen.queryByRole("heading", { name: "Welcome back" })).toBeNull();
+  expect(screen.getByText("Loading…")).toBeTruthy();
 });
 
 test("going back to a page shows its last data at once and refreshes it", async () => {

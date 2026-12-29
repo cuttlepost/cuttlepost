@@ -39,8 +39,8 @@ code { font: 0.88em var(--mono); color: var(--accent); overflow-wrap: anywhere; 
 .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: 10px; }
 .mark { display: inline-flex; align-items: center; min-height: 44px; font: 700 1.25rem var(--display); letter-spacing: -0.02em; color: var(--text); text-decoration: none; white-space: nowrap; }
 .mark:hover { color: var(--text); }
-.mark span { color: var(--accent); background: var(--accent-dim); border: 1px solid rgba(255, 179, 0, 0.25); border-radius: 4px; padding: 0 5px; margin: 0 1px; transition: background 200ms, color 200ms; }
-.mark:hover span { background: var(--accent); color: var(--canvas); }
+.mark > span:not(.mark-logo) { color: var(--accent); background: var(--accent-dim); border: 1px solid rgba(255, 179, 0, 0.25); border-radius: 4px; padding: 0 5px; margin: 0 1px; transition: background 200ms, color 200ms; }
+.mark:hover > span:not(.mark-logo) { background: var(--accent); color: var(--canvas); }
 nav { display: flex; flex-wrap: wrap; gap: 0 26px; }
 nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-2); text-decoration: none; font-size: 0.95rem; }
 nav a:hover { color: var(--text); text-decoration: underline; }
@@ -81,7 +81,7 @@ main > .clients + .split, main > .split + #compare, main > #compare + .split { b
 main > .disguise + #features:not(.hero):not(.shot) { padding-top: 0; }
 .disguise ul { list-style: none; padding: 0; margin: 0; display: flex; gap: clamp(16px, 3vw, 36px); }
 .disguise li { display: grid; gap: 12px; justify-items: center; font-family: var(--mono); font-size: 0.9rem; color: var(--text-2); }
-.disguise img { width: clamp(84px, 11vw, 132px); height: auto; }
+.disguise .animal { width: clamp(84px, 11vw, 132px); }
 
 /* Features */
 .features { list-style: none; padding: 0; margin-top: 44px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 56px; }
@@ -136,7 +136,7 @@ thead th:nth-child(2), tbody td:nth-child(2) { background: var(--surface); }
 
 .closing .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 40px; }
 .closing .actions { margin-top: 0; }
-.closing .mascot { width: 104px; height: auto; margin-right: -8px; }
+.closing .mascot { width: 104px; margin-right: -8px; }
 .closing h2 { flex: 1; }
 
 footer { display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 36px 40px; padding-block: 52px 60px; }

@@ -14,7 +14,7 @@ struct DestinationsView: View {
             Theme.canvas.ignoresSafeArea()
             Group {
                 if loading && destinations.isEmpty {
-                    ProgressView()
+                    LoadingView()
                 } else if destinations.isEmpty {
                     ContentUnavailableView(
                         "No destinations",

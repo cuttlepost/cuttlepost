@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Phone Apps
+
+- The cuttlefish logo replaces the envelope icon on the sign-in screen, and sits in the
+  top bar of every main screen with the name.
+- The cuttlefish pops up when the app opens, blinks, shuts its eyes while you type your
+  passphrase and winks once you're in. It stays still if you turned animations off.
+- Loading is easier to see: the cuttlefish looks around above a moving bar. If you are
+  already signed in, opening the app shows this instead of a flash of the sign-in screen.
+
+### Dashboard
+
+- The cuttlefish sits on the sign-in card and shuts its eyes while you type your
+  passphrase. Opening the dashboard shows it above a moving bar instead of a small spinner.
+- Signing out works at every address the dashboard is open on. It used to fail with
+  "Forbidden" at any address other than `APP_ORIGIN`, such as a preview.
 - Once a passkey has worked on a device, the passkey prompt opens by itself the next time
   you open the sign-in page. It stays closed right after you sign out.
 

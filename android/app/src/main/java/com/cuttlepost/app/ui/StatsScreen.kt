@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,58 +52,61 @@ fun StatsScreen(app: AppViewModel, modifier: Modifier = Modifier) {
 
     Box(modifier = modifier.fillMaxSize()) {
         val s = stats
-        when {
-            s != null -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                Text(
-                    "Stats",
-                    style = Theme.displayStyle(32.sp, FontWeight.Bold),
-                    modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 8.dp),
-                )
+        Column(Modifier.fillMaxSize()) {
+            BrandBar()
+            Text(
+                "Stats",
+                style = Theme.displayStyle(32.sp, FontWeight.Bold),
+                modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 8.dp),
+            )
 
-                SectionHeader("Totals")
-                SectionCard {
-                    MetricRow("Aliases", s.totals.aliases)
-                    RowDivider()
-                    MetricRow("Active", s.totals.active, Theme.green)
-                }
-
-                SectionHeader("Last 24 hours")
-                SectionCard {
-                    MetricRow("Forwarded", s.last24h.forward, Theme.green)
-                    RowDivider()
-                    MetricRow("Replied", s.last24h.reply, Theme.accent)
-                    RowDivider()
-                    MetricRow("Blocked", s.last24h.block, Theme.red)
-                    RowDivider()
-                    MetricRow("Rejected", s.last24h.reject, Theme.red)
-                    RowDivider()
-                    MetricRow("Errors", s.last24h.error, Theme.red)
-                }
-
-                if (s.topAliases.isNotEmpty()) {
-                    SectionHeader("Top aliases")
+            when {
+                s != null -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    SectionHeader("Totals")
                     SectionCard {
-                        s.topAliases.forEachIndexed { i, top ->
-                            if (i > 0) RowDivider()
-                            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-                                Text(top.fullAddress, style = Theme.monoStyle(14.sp), maxLines = 1)
-                                Text(
-                                    "${top.fwdCount} forwarded · ${top.replyCount} replied · ${top.blockedCount} blocked",
-                                    style = Theme.bodyStyle(11.sp).copy(color = Theme.textSecondary),
-                                )
+                        MetricRow("Aliases", s.totals.aliases)
+                        RowDivider()
+                        MetricRow("Active", s.totals.active, Theme.green)
+                    }
+
+                    SectionHeader("Last 24 hours")
+                    SectionCard {
+                        MetricRow("Forwarded", s.last24h.forward, Theme.green)
+                        RowDivider()
+                        MetricRow("Replied", s.last24h.reply, Theme.accent)
+                        RowDivider()
+                        MetricRow("Blocked", s.last24h.block, Theme.red)
+                        RowDivider()
+                        MetricRow("Rejected", s.last24h.reject, Theme.red)
+                        RowDivider()
+                        MetricRow("Errors", s.last24h.error, Theme.red)
+                    }
+
+                    if (s.topAliases.isNotEmpty()) {
+                        SectionHeader("Top aliases")
+                        SectionCard {
+                            s.topAliases.forEachIndexed { i, top ->
+                                if (i > 0) RowDivider()
+                                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                                    Text(top.fullAddress, style = Theme.monoStyle(14.sp), maxLines = 1)
+                                    Text(
+                                        "${top.fwdCount} forwarded · ${top.replyCount} replied · ${top.blockedCount} blocked",
+                                        style = Theme.bodyStyle(11.sp).copy(color = Theme.textSecondary),
+                                    )
+                                }
                             }
                         }
                     }
+                    Spacer(Modifier.size(32.dp))
                 }
-                Spacer(Modifier.size(32.dp))
-            }
 
-            loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Theme.accent)
-            }
+                loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    LoadingView()
+                }
 
-            else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                EmptyState(Icons.Default.BarChart, "No stats")
+                else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    EmptyState(Icons.Default.BarChart, "No stats")
+                }
             }
         }
 

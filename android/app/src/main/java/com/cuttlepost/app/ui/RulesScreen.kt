@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -103,17 +102,18 @@ fun RulesScreen(app: AppViewModel, modifier: Modifier = Modifier) {
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            BrandBar()
             Text(
                 "Rules",
                 style = Theme.displayStyle(32.sp, FontWeight.Bold),
-                modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 8.dp),
             )
 
             when {
                 loading && blocks.isEmpty() -> Box(
                     Modifier.fillMaxWidth().padding(48.dp),
                     contentAlignment = Alignment.Center,
-                ) { CircularProgressIndicator(color = Theme.accent) }
+                ) { LoadingView() }
 
                 blocks.isEmpty() -> EmptyState(
                     Icons.Default.Shield,

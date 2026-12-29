@@ -9,6 +9,12 @@ struct LoginView: View {
     @State private var busy = false
     @State private var showServerSheet = false
     @State private var showRecoverSheet = false
+    @FocusState private var typing: Bool
+
+    private var mood: Mascot.Mood {
+        if busy { return .loading }
+        return typing && !password.isEmpty ? .shy : .idle
+    }
 
     var body: some View {
         NavigationStack {
@@ -16,18 +22,20 @@ struct LoginView: View {
                 Spacer()
 
                 VStack(spacing: 8) {
-                    Image(systemName: "envelope.badge.shield.half.filled")
-                        .font(.system(size: 44))
-                        .foregroundStyle(Theme.accent)
+                    Mascot(size: 112, mood: mood, peeks: true)
                     Text("Cuttlepost")
                         .font(Theme.display(34, .bold))
                     Text(app.serverURLString)
                         .font(Theme.mono(12))
                         .foregroundStyle(Theme.textSecondary)
+                    if busy {
+                        LoadingBar().padding(.top, 8)
+                    }
                 }
 
                 VStack(spacing: 12) {
                     SecureField("Passphrase", text: $password)
+                        .focused($typing)
                         .textContentType(.password)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()

@@ -6,7 +6,10 @@ const app = createApp();
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    return app.fetch(request, env, ctx);
+    // Every branch preview has its own address, and a passkey only works at the address it was made
+    // for. Everywhere else APP_ORIGIN decides, never the request.
+    const requestEnv = env.ENVIRONMENT === "preview" ? { ...env, APP_ORIGIN: new URL(request.url).origin } : env;
+    return app.fetch(request, requestEnv, ctx);
   },
 
   // Cloudflare Email Routing. Inert until a routing rule points at this Worker.

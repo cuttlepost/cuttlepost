@@ -12,6 +12,7 @@ import { api } from "./api";
 import { keepPasskeyHint } from "./security/passkeySignIn";
 import { Globe, Mail, Ban, BarChart3, LogOut, Send, Shield, Settings as SettingsIcon } from "lucide-react";
 import { useToast } from "./ui";
+import { LoadingScreen } from "./components/Mascot";
 import logo from "./assets/logo.svg";
 
 const Aliases = lazyPage(() => import("./pages/Aliases").then(m => m.Aliases));
@@ -126,42 +127,7 @@ export function App() {
 
   // A new visitor gets the sign-in page at once, without waiting for the session check.
   if (loading && (returning || standalonePage())) {
-    return (
-      <div style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        minHeight: "100dvh",
-        width: "100%",
-        background: "#0a0a0f",
-        color: "#f3f4f6",
-        fontFamily: "var(--font-display)"
-      }}>
-        <div style={{
-          fontSize: "24px",
-          fontWeight: 700,
-          marginBottom: "20px",
-          letterSpacing: "-0.03em"
-        }}>
-          cuttle<span className="brand-redact" style={{ fontSize: "16px", padding: "1px 5px", verticalAlign: "middle" }}>post</span>
-        </div>
-        <div style={{
-          width: "24px",
-          height: "24px",
-          border: "2px solid rgba(255, 179, 0, 0.1)",
-          borderTop: "2px solid #ffb300",
-          borderRadius: "50%",
-          animation: "spin 1s linear infinite"
-        }} />
-        <style>{`
-          @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-          }
-        `}</style>
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   if (window.location.pathname === "/recover") return <Recover />;

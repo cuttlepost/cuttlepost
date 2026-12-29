@@ -94,11 +94,44 @@ function swimming(look = AMBER, { simple = false, wink = false } = {}) {
   ${white}${pupil}${simple ? "" : stroke(SWIM.smile, INK, 3.4)}`;
 }
 
-/** The logo: peeking over a letter. */
+/** The logo: peeking over a letter. The phone apps draw it again in Mascot.swift and Mascot.kt to animate it. */
 const peeking = (look = AMBER) => `${mantle(look, PEEK.flap)}
   <path d="${eyes(45)}" fill="${CREAM}"/>${stroke(pupils(45), INK, 4.7)}
   <path d="${PEEK.letter}" fill="${CREAM}" stroke="${BACKGROUND}" stroke-width="4"/>
   ${stroke(PEEK.fold, BACKGROUND, 4)}${stroke(PEEK.arms, look.body, 10)}`;
+
+/**
+ * The animal with a class on every part that moves, for a page to put inline and animate with CSS.
+ * It looks right without any. `id` keeps the clip paths of several on one page apart.
+ * Poses: "letter" is the logo, "sitting" holds on to the edge of whatever is below it, "swimming" is the whole animal.
+ */
+function moving(id, pose, look = AMBER) {
+  const part = (name, inner, extra = "") => `<g class="m-${name}"${extra}>${inner}</g>`;
+  const swims = pose === "swimming";
+  const y = swims ? 56 : 45;
+  const skin = look.pattern ? part("pattern", PATTERNS[look.pattern](look.mark)) : "";
+  const face = EYES.map((x, i) => {
+    const eye = `<circle cx="${x}" cy="${y}" r="13" fill="${CREAM}"/>${part("pupil", stroke(pupils(y, [x]), INK, 4.7))}`;
+    const lid = `<circle cx="${x}" cy="${y}" r="13.4" fill="${look.body}"/>${stroke(`M${x - 8} ${y}Q${x} ${y + 7} ${x + 8} ${y}`, INK, 4.7)}`;
+    return part("eye", eye) + part(`lid m-lid-${i ? "right" : "left"}`, lid, ' opacity="0"');
+  }).join("");
+  const limbs = swims ? stroke(SWIM.arms, look.body, 11.5).replace("<path", '<path class="m-limbs"') : "";
+  const animal = `<clipPath id="${id}-body"><path d="${BODY}"/></clipPath>
+  <path class="m-fin" d="${FRILL}" fill="${look.fin}"/>${limbs}
+  <path class="m-skin" d="${BODY}" fill="${look.body}"/>
+  <g clip-path="url(#${id}-body)"><path class="m-flap" d="${swims ? SWIM.flap : PEEK.flap}" fill="${look.flap}"/>${skin}</g>
+  ${swims ? `<path class="m-skin" d="${SWIM.chin}" fill="${look.body}"/>` : ""}${face}${swims ? stroke(SWIM.smile, INK, 3.4) : ""}`;
+  const arms = part("arms", stroke(PEEK.arms, look.body, 10));
+  const inner = {
+    swimming: () => part("all", animal),
+    letter: () => `${animal}
+  <path d="${PEEK.letter}" fill="${CREAM}" stroke="${BACKGROUND}" stroke-width="4"/>
+  ${stroke(PEEK.fold, BACKGROUND, 4)}${arms}`,
+    sitting: () => `<clipPath id="${id}-edge"><path d="M-20 -20H120V63H-20Z"/></clipPath>
+  <g clip-path="url(#${id}-edge)">${part("rise", animal)}</g>${arms}`,
+  }[pose]();
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 ${pose === "sitting" ? 70 : 100}" aria-hidden="true">\n  ${inner}\n</svg>\n`;
+}
 
 const svg = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">\n  ${inner}\n</svg>\n`;
 const tile = (inner, { radius = 24, scale = 0.82 } = {}) => {
@@ -165,8 +198,11 @@ await write(join(ANDROID, "ic_launcher_foreground.xml"), foreground);
 await write(join(ANDROID, "ic_launcher_monochrome.xml"), monochrome);
 for (const folder of [join(WEBSITE, "src/assets/mascot"), join(REPO, "dashboard/src/assets")]) {
   await write(join(folder, "logo.svg"), svg(peeking()));
-  await write(join(folder, "wink.svg"), svg(`<g transform="rotate(-9 50 50)">${swimming(AMBER, { wink: true })}</g>`));
+  await write(join(folder, "moving-letter.svg"), moving("letter", "letter"));
+  await write(join(folder, "moving-sitting.svg"), moving("sitting", "sitting"));
 }
+await write(join(REPO, "dashboard/src/assets/wink.svg"), svg(`<g transform="rotate(-9 50 50)">${swimming(AMBER, { wink: true })}</g>`));
+await write(join(WEBSITE, "src/assets/mascot/moving-swimming.svg"), moving("swimming", "swimming"));
 for (const [name, look] of Object.entries(DISGUISES)) {
-  await write(join(WEBSITE, `src/assets/mascot/${name}.svg`), svg(swimming(look)));
+  await write(join(WEBSITE, `src/assets/mascot/${name}.svg`), moving(name, "swimming", look));
 }

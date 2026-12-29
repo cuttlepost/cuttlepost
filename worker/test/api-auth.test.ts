@@ -100,6 +100,27 @@ test("logout revokes a copied cookie session and enforces browser origin", async
   expect((await app.request("/api/stats", { headers: { cookie } }, requestEnv)).status).toBe(401);
 });
 
+test.each(["https://app.cuttlepost.com", undefined])("logout works at the address the dashboard is open on when APP_ORIGIN is %s", async (APP_ORIGIN) => {
+  const app = createApp();
+  const requestEnv = { ...testEnv, APP_ORIGIN };
+  const host = "https://branch-preview.example";
+  const token = await (await import("../src/lib/auth/auth")).signSession("sek", 1, 3600);
+  const cookie = `__Host-session=${token}`;
+  const logout = (Origin: string) => app.request(`${host}/api/logout`, {
+    method: "POST",
+    headers: { cookie, Origin, "Content-Type": "application/json" },
+    body: "{}",
+  }, requestEnv);
+
+  for (const origin of ["https://evil.example", "https://other.branch-preview.example", "http://branch-preview.example", "null"]) {
+    expect((await logout(origin)).ok).toBe(false);
+  }
+  expect((await app.request("/api/stats", { headers: { cookie } }, requestEnv)).status).toBe(200);
+
+  expect((await logout(host)).status).toBe(200);
+  expect((await app.request("/api/stats", { headers: { cookie } }, requestEnv)).status).toBe(401);
+});
+
 test("originless native logout revokes its bearer token", async () => {
   const app = createApp();
   const token = await (await import("../src/lib/auth/auth")).signSession("sek", 1, 3600);
