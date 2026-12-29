@@ -347,10 +347,7 @@ function renderBaseHtml(title: string, content: string): string {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${escapeHtml(title)} - HideMyEmail</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'none'; frame-ancestors 'none';">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'none'; frame-ancestors 'none';">
   <style>
     :root {
       --canvas:        #0d0d0f;
@@ -370,7 +367,7 @@ function renderBaseHtml(title: string, content: string): string {
       --green-dim:     rgba(61,220,132,0.12);
       --red:           #ff5050;
       --red-dim:       rgba(255,80,80,0.12);
-      --font-display:  'Bricolage Grotesque', sans-serif;
+      --font-display:  'Bricolage Grotesque', system-ui, sans-serif;
       --font-body:     'Inter', system-ui, sans-serif;
       --font-mono:     'JetBrains Mono', 'Menlo', monospace;
       --shadow-sm:     0 1px 3px rgba(0,0,0,0.5);
@@ -620,9 +617,6 @@ function buildVerificationEmail(to: string, verifyUrl: string, mainGlobalDomain:
   <meta name="color-scheme" content="dark light">
   <!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
   <title>Verify your email address</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 </head>
 <body style="margin:0;padding:0;background-color:#0d0d0f;background-image:url('data:image/svg+xml,%3Csvg viewBox=%270 0 256 256%27 xmlns=%27http://www.w3.org/2000/svg%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%270.9%27 numOctaves=%274%27 stitchTiles=%27stitch%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url(%23n)%27 opacity=%270.028%27/%3E%3C/svg%3E');background-attachment:fixed;font-family:'Inter',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
 
