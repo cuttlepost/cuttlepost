@@ -2,9 +2,10 @@
 
 Last updated: 29 December 2026
 
-These terms cover the hosted app at https://app.hidemyemail.dev, which Tilian Burger
-runs. By creating an account you agree to them. If you run your own copy of the software,
-the [MIT licence](../LICENSE) applies instead.
+These terms cover the hosted app at https://app.hidemyemail.dev. By creating an account
+you agree to them. If you run your own copy of the software, the
+[MIT licence](../LICENSE) applies instead. "The operator" below means whoever runs the
+hosted app.
 
 ## The service
 
@@ -57,6 +58,4 @@ to use it. Nothing here removes rights that the law says cannot be removed.
 ## Contact and changes
 
 Use the Contact link on the sign-in page at https://app.hidemyemail.dev. If these terms
-change, the date at the top changes too, and the
-[page history](https://github.com/tilianb/hidemyemail/commits/main/docs/TERMS.md) shows
-what was different.
+change, the date at the top changes too.

@@ -33,8 +33,8 @@ test("getRpFromOrigin extracts hostname correctly", () => {
 });
 
 test("getRpFromOrigin handles preview URLs", () => {
-  const { rpID } = getRpFromOrigin("https://hidemyemail-preview.tburg.workers.dev");
-  expect(rpID).toBe("hidemyemail-preview.tburg.workers.dev");
+  const { rpID } = getRpFromOrigin("https://hidemyemail-preview.example.workers.dev");
+  expect(rpID).toBe("hidemyemail-preview.example.workers.dev");
 });
 
 test("getRpFromOrigin requires a configured origin", () => {

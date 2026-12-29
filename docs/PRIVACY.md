@@ -3,8 +3,8 @@
 Last updated: 29 December 2026
 
 This policy covers the hosted app at https://app.hidemyemail.dev, the browser
-extension, and the mobile apps when they are connected to it. Tilian Burger runs the
-hosted app.
+extension, and the mobile apps when they are connected to it. "The operator" below means
+whoever runs the hosted app.
 
 If you use a server that someone else runs, that person is responsible for your data
 and this policy does not apply to it.
@@ -90,6 +90,4 @@ a correction or complaining to a regulator.
 ## Contact and changes
 
 Use the Contact link on the sign-in page at https://app.hidemyemail.dev. If this policy
-changes, the date at the top changes too, and the
-[page history](https://github.com/tilianb/hidemyemail/commits/main/docs/PRIVACY.md) shows
-what was different.
+changes, the date at the top changes too.

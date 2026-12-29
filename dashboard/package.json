@@ -2,7 +2,7 @@
   "name": "hidemyemail-dashboard",
   "version": "1.5.1",
   "description": "React Dashboard for HideMyEmail alias service",
-  "author": "Tilian Burger",
+  "author": "tilianb",
   "license": "MIT",
   "private": true,
   "type": "module",
