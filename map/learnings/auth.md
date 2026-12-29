@@ -2,6 +2,11 @@
 
 ## What Has Worked
 
+**2026-12-29: Slow sign-out and passkey autofill**
+- Observation: `Clear-Site-Data: "cache"` holds the response while the browser searches its whole disk cache: about 300 ms with 3,000 files, against 1 ms for cookies and storage. Every passkey challenge overwrites the same cookie, so two requests at once can break a sign-in.
+- Action: Keep API responses `no-store` instead of clearing the cache. Request sign-in challenges only through `dashboard/src/security/passkeySignIn.ts`, which runs them one at a time.
+- Confidence: high
+
 **2026-12-29: Moving the hosted app to another address**
 - Observation: `APP_ORIGIN` decides the passkey RP ID, the allowed `Origin` and the links in mail, and both phone apps pin the official address. SNS posts mail to the old address and does not follow a redirect safely.
 - Action: Change `APP_ORIGIN`, the phone pins, the entitlement and the extension default together, and map the old saved server to the new one. Redirect only pages, never `/api/`, and only after the deploy.

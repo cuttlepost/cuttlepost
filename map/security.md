@@ -27,6 +27,8 @@ Read the sections your change touches. The public explanation is in
 - Dashboard `X-Expected-User-ID` is an optional tab-account consistency hint, never
   authentication. Compare it with the verified session in the session guard so
   shared-cookie changes cannot retarget a stale tab's operation.
+- API responses are `no-store`. Sign-out relies on that, because it no longer clears the
+  browser's cache.
 - WebAuthn derives its RP ID and expected origin only from canonical `APP_ORIGIN`,
   never request headers. Passkey challenges and native app-auth codes are one-time
   artifacts; preserve atomic consumption before admission.

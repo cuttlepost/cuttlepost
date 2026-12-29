@@ -63,6 +63,8 @@ export function createApp() {
     c.header("X-Frame-Options", "DENY");
     if (!c.res.headers.has("Referrer-Policy")) c.header("Referrer-Policy", "strict-origin-when-cross-origin");
     c.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    // Browsers must not keep account data on disk: sign-out does not clear their cache.
+    if (new URL(c.req.url).pathname.startsWith("/api/") && !c.res.headers.has("Cache-Control")) c.header("Cache-Control", "no-store");
   });
 
   // Three CORS policies, dispatched by path:
