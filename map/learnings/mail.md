@@ -41,6 +41,11 @@
 - Action: Always set a Subject, store errors through `errorDetail`, and use plain string steps for untrusted headers.
 - Confidence: high
 
+**2026-12-29: Setup doctor and shared buckets**
+- Observation: A dev and a production receipt rule can store mail in the same bucket, so the first rule with that bucket may belong to another instance.
+- Action: Pick the receipt rule by domain, then by topic, never by bucket alone.
+- Confidence: high
+
 **2026-12-28: SES receipt rules**
 - Observation: A separate SNS action bounces mail over 150 KB, and a bare-domain recipient does not match its subdomains.
 - Action: Notify from the S3 action, and list both `example.com` and `.example.com` as recipients.
