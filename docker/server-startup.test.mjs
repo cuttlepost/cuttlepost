@@ -16,6 +16,9 @@ test("custom SMTP host boots without SES credentials", { timeout: 15000 }, async
     if (env.INBOUND_MX_HOST !== "mx.gateway.example" || env.OUTBOUND_SPF_INCLUDE !== "spf.relay.example") {
       throw new Error("Provider DNS environment was not forwarded");
     }
+    if (env.SMTP_INBOUND_TLS_CERT !== "/run/secrets/smtp-cert.pem" || env.SMTP_INBOUND_TLS_KEY !== "/run/secrets/smtp-key.pem") {
+      throw new Error("SMTP inbound TLS paths were not forwarded");
+    }
     return Response.json({ MAIL_OUTBOUND_PROVIDER: "smtp", SMTP_OUTBOUND_HOST: "127.0.0.1",
       SMTP_OUTBOUND_PORT: "587", SMTP_OUTBOUND_TLS: "starttls", SMTP_INBOUND_ENABLED: "false" });
   } };`);
@@ -23,6 +26,7 @@ test("custom SMTP host boots without SES credentials", { timeout: 15000 }, async
     ASSETS_DIR: path.join(root, "assets"), WORKER_SCRIPT: path.join(root, "worker.mjs"),
     MIGRATIONS_DIR: path.join(root, "migrations"), MAIL_OUTBOUND_PROVIDER: "smtp",
     INBOUND_MX_HOST: "mx.gateway.example", OUTBOUND_SPF_INCLUDE: "spf.relay.example",
+    SMTP_INBOUND_TLS_CERT: "/run/secrets/smtp-cert.pem", SMTP_INBOUND_TLS_KEY: "/run/secrets/smtp-key.pem",
     SESSION_SECRET: "fixture", AUTH_PASSWORD_HASH: "fixture", AUTH_PASSWORD_SALT: "fixture",
     DESTINATION_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64") };
   delete env.SES_ACCESS_KEY_ID;
