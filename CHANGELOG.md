@@ -19,6 +19,8 @@ All notable changes to this project are documented here. The format follows
 
 - The cuttlefish sits on the sign-in card and shuts its eyes while you type your
   passphrase. Opening the dashboard shows it above a moving bar instead of a small spinner.
+- Signing out works at every address the dashboard is open on. It used to fail with
+  "Forbidden" at any address other than `APP_ORIGIN`, such as a preview.
 
 ## [1.6.0] - 2026-12-29
 

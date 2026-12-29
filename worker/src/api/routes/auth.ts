@@ -206,7 +206,8 @@ export function authRoutes() {
 
   r.post("/logout", async (c) => {
     const origin = c.req.header("Origin");
-    if (origin) {
+    // The dashboard can also be open at an address other than APP_ORIGIN, such as a branch preview.
+    if (origin && origin !== new URL(c.req.url).origin) {
       let canonicalOrigin: string;
       try { canonicalOrigin = getRpFromOrigin(c.env.APP_ORIGIN).expectedOrigin; }
       catch { return c.json({ error: "Application origin is not configured" }, 500); }
