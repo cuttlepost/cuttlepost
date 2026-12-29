@@ -588,58 +588,67 @@ async function checkReceiptRule(ctx: DoctorContext): Promise<DoctorOutcome> {
   }
   if (!bucket || !topic) return { status: "skipped", detail: "Couldn't check until the S3 bucket and inbound SNS topic are set." };
 
-  for (const rule of find(result, "Rules")?.children ?? []) {
-    if (find(rule, "Enabled")?.text !== "true") continue;
+  const rules = (find(result, "Rules")?.children ?? []).flatMap((rule) => {
     const actions = find(rule, "Actions")?.children ?? [];
     const store = actions.map((a) => find(a, "S3Action")).find((a) => find(a, "BucketName")?.text === bucket);
-    if (!store) continue;
-    if (find(store, "ObjectKeyPrefix")?.text) {
-      return {
-        status: "fail", docs, detail: "The receipt rule stores mail under a key prefix, where Cuttlepost doesn't look.",
-        fix: "Remove the object key prefix from the rule's S3 action.",
-      };
-    }
-    const viaStore = find(store, "TopicArn")?.text === topic;
-    const viaSns = actions.some((a) => find(a, "SNSAction", "TopicArn")?.text === topic);
-    if (!viaStore && !viaSns) {
-      return {
-        status: "fail", docs, detail: "The receipt rule stores mail but doesn't notify the inbound SNS topic.",
-        fix: "Set the rule's S3 action to publish to SNS_INBOUND_TOPIC_ARN.",
-      };
-    }
+    if (!store || find(rule, "Enabled")?.text !== "true") return [];
     const recipients = (find(rule, "Recipients")?.children ?? []).map((r) => r.text.toLowerCase());
-    if (main && recipients.length) {
-      if (!recipients.includes(main.domain) && !recipients.some((r) => r.startsWith(".") && main.domain.endsWith(r))) {
-        return {
-          status: "fail", docs, detail: `The receipt rule doesn't cover ${main.domain}.`,
-          fix: "Clear the rule's recipient conditions so it covers every verified domain.",
-        };
-      }
-      if (main.subdomains && !recipients.some((r) => r.startsWith(".") && `.${main.domain}`.endsWith(r))) {
-        return {
-          status: "warn", docs, detail: `The receipt rule covers ${main.domain} but not its subdomains, so mail to subdomain aliases bounces.`,
-          fix: `Clear the rule's recipient conditions, or add .${main.domain} (with the leading dot).`,
-        };
-      }
-    }
-    if (!viaStore) {
-      return {
-        status: "warn", docs, detail: "The receipt rule uses a separate SNS action, which bounces any email over 150 KB.",
-        fix: "Delete the SNS action and set the topic on the S3 action instead.",
-      };
-    }
-    if (find(rule, "ScanEnabled")?.text !== "true") {
-      return {
-        status: "warn", docs, detail: "Spam and virus scanning is off, so junk is forwarded and counts against your domain.",
-        fix: "Turn on spam and virus scanning for the receipt rule.",
-      };
-    }
-    return { status: "ok", detail: "SES stores incoming mail and notifies Cuttlepost." };
+    return [{
+      store, recipients,
+      covers: !main || !recipients.length || recipients.includes(main.domain) ||
+        recipients.some((r) => r.startsWith(".") && main.domain.endsWith(r)),
+      viaStore: find(store, "TopicArn")?.text === topic,
+      viaSns: actions.some((a) => find(a, "SNSAction", "TopicArn")?.text === topic),
+      scans: find(rule, "ScanEnabled")?.text === "true",
+    }];
+  });
+  // Instances can share a bucket, so judge the rule for this domain, and the one for this topic if several match.
+  const covering = rules.filter((r) => r.covers);
+  const candidates = covering.length ? covering : rules;
+  const rule = candidates.find((r) => r.viaStore || r.viaSns) ?? candidates[0];
+  if (!rule) {
+    return {
+      status: "fail", docs, detail: `The active receipt rule set has no enabled rule that stores mail in ${bucket}.`,
+      fix: "Activate the rule set from the AWS template, or add its rule to the active one.",
+    };
   }
-  return {
-    status: "fail", docs, detail: `The active receipt rule set has no enabled rule that stores mail in ${bucket}.`,
-    fix: "Activate the rule set from the AWS template, or add its rule to the active one.",
-  };
+  if (find(rule.store, "ObjectKeyPrefix")?.text) {
+    return {
+      status: "fail", docs, detail: "The receipt rule stores mail under a key prefix, where Cuttlepost doesn't look.",
+      fix: "Remove the object key prefix from the rule's S3 action.",
+    };
+  }
+  if (!rule.viaStore && !rule.viaSns) {
+    return {
+      status: "fail", docs, detail: "The receipt rule stores mail but doesn't notify the inbound SNS topic.",
+      fix: "Set the rule's S3 action to publish to SNS_INBOUND_TOPIC_ARN.",
+    };
+  }
+  if (main && !rule.covers) {
+    return {
+      status: "fail", docs, detail: `The receipt rule doesn't cover ${main.domain}.`,
+      fix: "Clear the rule's recipient conditions so it covers every verified domain.",
+    };
+  }
+  if (main?.subdomains && rule.recipients.length && !rule.recipients.some((r) => r.startsWith(".") && `.${main.domain}`.endsWith(r))) {
+    return {
+      status: "warn", docs, detail: `The receipt rule covers ${main.domain} but not its subdomains, so mail to subdomain aliases bounces.`,
+      fix: `Clear the rule's recipient conditions, or add .${main.domain} (with the leading dot).`,
+    };
+  }
+  if (!rule.viaStore) {
+    return {
+      status: "warn", docs, detail: "The receipt rule uses a separate SNS action, which bounces any email over 150 KB.",
+      fix: "Delete the SNS action and set the topic on the S3 action instead.",
+    };
+  }
+  if (!rule.scans) {
+    return {
+      status: "warn", docs, detail: "Spam and virus scanning is off, so junk is forwarded and counts against your domain.",
+      fix: "Turn on spam and virus scanning for the receipt rule.",
+    };
+  }
+  return { status: "ok", detail: "SES stores incoming mail and notifies Cuttlepost." };
 }
 
 function checkTopic(name: "SNS_INBOUND_TOPIC_ARN" | "SNS_ALLOWED_TOPIC_ARN", output: string, consequence: string) {

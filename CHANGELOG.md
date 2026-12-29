@@ -42,6 +42,8 @@ HideMyEmail is now called Cuttlepost, with a cuttlefish as its logo.
 - The website has a contact form. Its messages go to the admin's inbox without showing
   that address to anyone. Set **Contact Form URL** in Admin to use it.
 - The inbox confirmation page and service emails no longer load fonts from Google.
+- The setup doctor no longer reports a problem with the SES receipt rule when another
+  instance's rule uses the same bucket and comes first.
 - The extension's setup screen now says that creating an alias from a page saves the
   site's name as the alias description.
 

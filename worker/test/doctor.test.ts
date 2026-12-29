@@ -334,6 +334,10 @@ describe("aws", () => {
   });
 
   const snsAction = `<member><SNSAction><TopicArn>${INBOUND}</TopicArn></SNSAction></member>`;
+  const DEV_TOPIC = `${INBOUND}-dev`;
+  const devRule = rule({
+    storeTopic: null, recipients: ["dev.example.com"], extra: snsAction.replace(INBOUND, DEV_TOPIC),
+  });
   test.each([
     ["no active set", "<DescribeActiveReceiptRuleSetResponse><DescribeActiveReceiptRuleSetResult/></DescribeActiveReceiptRuleSetResponse>", "fail", "No SES receipt rule set"],
     ["another bucket", ruleSet(rule({ bucket: "other" })), "fail", "no enabled rule"],
@@ -346,6 +350,9 @@ describe("aws", () => {
     ["apex only", ruleSet(rule({ recipients: ["example.com"] })), "warn", "subdomains"],
     ["apex and subdomains", ruleSet(rule({ recipients: ["example.com", ".example.com"] })), "ok", "stores"],
     ["second rule is ours", ruleSet(rule({ bucket: "other" }), rule()), "ok", "stores"],
+    ["dev rule first, same bucket", ruleSet(devRule, rule()), "ok", "stores"],
+    ["dev rule first, ours has no topic", ruleSet(devRule, rule({ storeTopic: null })), "fail", "notify"],
+    ["another topic's catch-all first", ruleSet(rule({ storeTopic: DEV_TOPIC }), rule()), "ok", "stores"],
   ])("receipt rule: %s → %s", async (_name, xml, status, detail) => {
     expect((await doctor({ rules: () => new Response(xml) })).by["ses-receipt-rule"]).toMatchObject({ status, detail: expect.stringContaining(detail) });
   });
