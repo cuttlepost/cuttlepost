@@ -245,12 +245,12 @@ test("only the iOS workflows use paid runners", async () => {
   assert.match(dockerBuild, /docker\/setup-buildx-action/);
   assert.match(dockerMerge, /runs-on: ubuntu-latest/);
   assert.match(dockerMerge, /docker\/setup-buildx-action/);
-  // Fork pull requests and betas from main stay on free Macs. The rest uses the smallest paid one.
+  // Fork pull requests stay on free Macs. The rest uses the smallest paid one.
   assert.match(workflows.ios, /runs-on: \$\{\{ github\.event\.pull_request\.head\.repo\.fork && 'xcode-27' \|\| 'nscloud-macos-goldengate-arm64-4x7' \}\}/);
   assert.match(workflows.ios, /timeout-minutes: 15/);
   assert.doesNotMatch(workflows.ios, /^  push:/m);
   assert.match(releaseAndroid, /runs-on: ubuntu-latest/);
-  assert.match(workflows.testflight, /runs-on: \$\{\{ github\.event_name == 'push' && github\.ref_type == 'branch' && 'xcode-27' \|\| 'nscloud-macos-goldengate-arm64-4x7' \}\}/);
+  assert.match(workflows.testflight, /runs-on: nscloud-macos-goldengate-arm64-4x7$/m);
   assert.match(workflows.testflight, /timeout-minutes: 20/);
 
   for (const [name, workflow] of Object.entries(workflows)) {
