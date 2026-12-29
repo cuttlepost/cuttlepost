@@ -277,7 +277,7 @@ struct ExportSection: View {
         await freshAuthentication.perform(app: app, onError: { error = $0 }) {
             let data = try await client.exportData()
             let url = FileManager.default.temporaryDirectory
-                .appendingPathComponent("hidemyemail-export.json")
+                .appendingPathComponent("cuttlepost-export.json")
             try data.write(to: url)
             error = nil
             exportURL = url

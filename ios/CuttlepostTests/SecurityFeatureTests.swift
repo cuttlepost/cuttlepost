@@ -1,5 +1,5 @@
 import XCTest
-@testable import HideMyEmail
+@testable import Cuttlepost
 
 final class SecurityFeatureTests: XCTestCase {
     private final class URLStub: URLProtocol, @unchecked Sendable {
@@ -29,7 +29,7 @@ final class SecurityFeatureTests: XCTestCase {
         XCTAssertEqual(setup.secret, "ABC")
         let verified = try decoder.decode(MFAVerifyResponse.self, from: Data(#"{"ok":true,"backupCodes":["one","two"]}"#.utf8))
         XCTAssertEqual(verified.backupCodes, ["one", "two"])
-        let challenge = try decoder.decode(PasskeyRegistrationOptions.self, from: Data(#"{"challenge":"AQI","rp":{"id":"app.cuttlepost.com","name":"HideMyEmail"},"user":{"id":"AwQ","name":"tilian","displayName":"Tilian"},"pubKeyCredParams":[{"type":"public-key","alg":-7}],"challengeToken":"signed"}"#.utf8))
+        let challenge = try decoder.decode(PasskeyRegistrationOptions.self, from: Data(#"{"challenge":"AQI","rp":{"id":"app.cuttlepost.com","name":"Cuttlepost"},"user":{"id":"AwQ","name":"tilian","displayName":"Tilian"},"pubKeyCredParams":[{"type":"public-key","alg":-7}],"challengeToken":"signed"}"#.utf8))
         XCTAssertEqual(challenge.rp.id, "app.cuttlepost.com")
         XCTAssertEqual(challenge.user.id, "AwQ")
         XCTAssertEqual(challenge.challengeToken, "signed")

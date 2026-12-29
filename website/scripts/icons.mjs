@@ -10,7 +10,7 @@ import sharp from "sharp";
 
 const WEBSITE = dirname(dirname(fileURLToPath(import.meta.url)));
 const REPO = dirname(WEBSITE);
-const IOS = join(REPO, "ios/HideMyEmail/Resources/Assets.xcassets/AppIcon.appiconset");
+const IOS = join(REPO, "ios/Cuttlepost/Resources/Assets.xcassets/AppIcon.appiconset");
 const ANDROID = join(REPO, "android/app/src/main/res/drawable");
 
 const INK = "#1a1205";

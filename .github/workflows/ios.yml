@@ -63,8 +63,8 @@ jobs:
       - name: Build & test
         run: |
           xcodebuild test \
-            -project HideMyEmail.xcodeproj \
-            -scheme HideMyEmail \
+            -project Cuttlepost.xcodeproj \
+            -scheme Cuttlepost \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             COMPILER_INDEX_STORE_ENABLE=NO \
             CODE_SIGNING_ALLOWED=NO

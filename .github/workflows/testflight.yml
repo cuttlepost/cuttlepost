@@ -92,10 +92,10 @@ jobs:
             exit 1
           }
           xcodebuild archive \
-            -project HideMyEmail.xcodeproj \
-            -scheme HideMyEmail \
+            -project Cuttlepost.xcodeproj \
+            -scheme Cuttlepost \
             -configuration Release \
-            -archivePath "$PWD/build/HideMyEmail.xcarchive" \
+            -archivePath "$PWD/build/Cuttlepost.xcarchive" \
             CODE_SIGN_STYLE=Manual \
             PROVISIONING_PROFILE_SPECIFIER=Github \
             CODE_SIGN_IDENTITY="Apple Distribution" \
@@ -106,7 +106,7 @@ jobs:
         run: |
           cd ios
           xcodebuild -exportArchive \
-            -archivePath "$PWD/build/HideMyEmail.xcarchive" \
+            -archivePath "$PWD/build/Cuttlepost.xcarchive" \
             -exportOptionsPlist ExportOptions.plist \
             -exportPath "$PWD/build"
 
@@ -125,7 +125,7 @@ jobs:
         run: |
           cd ios/build
           set -o pipefail
-          xcrun altool --upload-app -f HideMyEmail.ipa -t ios \
+          xcrun altool --upload-app -f Cuttlepost.ipa -t ios \
             --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee altool.log
           if grep -qE 'ERROR:|Failed to upload' altool.log; then
             echo "altool reported an upload failure." >&2

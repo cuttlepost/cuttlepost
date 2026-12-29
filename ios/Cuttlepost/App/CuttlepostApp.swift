@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct HideMyEmailApp: App {
+struct CuttlepostApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var app = AppState()
 

@@ -1,5 +1,5 @@
 import XCTest
-@testable import HideMyEmail
+@testable import Cuttlepost
 
 /// These tests pin the JSON contract served by the Worker. The API encodes
 /// booleans as 0/1 and timestamps as epoch milliseconds; if a route's shape

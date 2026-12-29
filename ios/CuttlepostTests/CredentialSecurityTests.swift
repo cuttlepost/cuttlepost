@@ -1,5 +1,5 @@
 import XCTest
-@testable import HideMyEmail
+@testable import Cuttlepost
 
 final class CredentialSecurityTests: XCTestCase {
     private final class URLStub: URLProtocol, @unchecked Sendable {
