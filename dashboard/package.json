@@ -14,9 +14,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
-    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
-    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.0",
+    "@fontsource-variable/ibm-plex-sans": "^6.0.0",
+    "@fontsource-variable/jetbrains-mono": "^6.0.0",
     "@radix-ui/react-alert-dialog": "^1.1.23",
     "@radix-ui/react-dialog": "^1.1.23",
     "@simplewebauthn/browser": "^14.2.0",

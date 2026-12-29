@@ -10,8 +10,8 @@
   "dependencies": {
     "mailauth": "8.2.5",
     "miniflare": "4.20260730.0",
-    "nodemailer": "11.1.0",
-    "smtp-server": "3.23.1"
+    "nodemailer": "11.4.0",
+    "smtp-server": "3.23.4"
   },
   "//overrides": "Miniflare stays on v4, whose final release pins vulnerable sharp, undici and ws exactly. sharp must match worker/package.json.",
   "overrides": {
