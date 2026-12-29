@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Cuttlepost",
   "description": "Create, manage, and fill aliases from your Cuttlepost deployment.",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "minimum_chrome_version": "102",
   "permissions": ["storage", "clipboardWrite"],
   "host_permissions": ["http://*/*", "https://*/*"],

@@ -2,6 +2,11 @@
 
 ## What Has Worked
 
+**2026-12-29: Checking the built extension in a browser**
+- Observation: Chrome for Testing loads `dist/` with `--load-extension`. The worker rejects popup messages when `popup.html` is open in a tab, because the sender then has a tab.
+- Action: Test the inline button on a local page with `--host-resolver-rules` pointing the server at a mock. Open the popup with `chrome.action.openPopup()`, not in a tab.
+- Confidence: high
+
 **2026-09-06: Open-shadow autofill integration**
 - Observation: Document hit-testing reports a shadow input's host, whose rectangle was incorrectly classified as a competing overlay. Document subtree observers also miss label changes within shadow roots.
 - Action: Exclude the target's shadow-host ancestor chain from overlay collisions and observe that chain's roots while the target is active. Verify with rendered web-component fields, not only mocked focus paths.

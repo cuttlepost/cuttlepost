@@ -33,6 +33,7 @@ const PAGES = [
   { src: "docs/API.md", slug: "api", title: "API" },
   { src: "docs/TROUBLESHOOTING.md", slug: "troubleshooting", title: "Troubleshooting" },
   { src: "docs/SECURITY.md", slug: "security", title: "Security notes" },
+  { src: "docs/BROWSER_EXTENSION.md", slug: "browser-extension", title: "Browser extension" },
   { src: "docs/PRIVACY.md", slug: "privacy", title: "Privacy policy" },
   { src: "docs/TERMS.md", slug: "terms", title: "Terms of service" },
   { src: "docs/ROADMAP.md", slug: "roadmap", title: "Roadmap" },

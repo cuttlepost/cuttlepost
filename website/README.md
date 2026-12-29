@@ -31,6 +31,7 @@ keep in sync by hand:
 | `docs/API.md` | API |
 | `docs/TROUBLESHOOTING.md` | Troubleshooting |
 | `docs/SECURITY.md` | Security notes |
+| `docs/BROWSER_EXTENSION.md` | Browser extension |
 | `docs/ROADMAP.md` | Roadmap |
 | `CHANGELOG.md` | Changelog |
 
