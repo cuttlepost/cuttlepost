@@ -4,13 +4,17 @@
 import { Image } from "astro:assets";
 import "../styles/fonts.css";
 import "../styles/landing.css";
+import "../styles/mascot.css";
 import desktop from "../assets/synced/screenshots/aliases.webp";
 import phone from "../assets/synced/screenshots/stats-mobile.webp";
 import logo from "../assets/mascot/logo.svg?url";
-import wink from "../assets/mascot/wink.svg?url";
-import bookshop from "../assets/mascot/bookshop.svg?url";
-import gym from "../assets/mascot/gym.svg?url";
-import pizza from "../assets/mascot/pizza.svg?url";
+// Inline, so the styles and script can move their parts.
+import letter from "../assets/mascot/moving-letter.svg?raw";
+import sitting from "../assets/mascot/moving-sitting.svg?raw";
+import swimming from "../assets/mascot/moving-swimming.svg?raw";
+import bookshop from "../assets/mascot/bookshop.svg?raw";
+import gym from "../assets/mascot/gym.svg?raw";
+import pizza from "../assets/mascot/pizza.svg?raw";
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const doc = (slug: string, hash = "") => `${base}/${slug}/${hash}`;
@@ -92,7 +96,7 @@ const compare = [
 
     <header class="top">
       <div class="wrap">
-        <a class="mark" href={`${base}/`} aria-label="Cuttlepost home"><img src={logo} alt="" width="30" height="30" />cuttle<span>post</span></a>
+        <a class="mark" href={`${base}/`} aria-label="Cuttlepost home"><span class="mark-logo" set:html={letter} />cuttle<span>post</span></a>
         <nav aria-label="Main">
           {nav.map(([href, label]) => <a href={href}>{label}</a>)}
           <a class="btn btn-primary btn-small" href={APP}>Open app</a>
@@ -120,6 +124,7 @@ const compare = [
         </div>
 
         <figure class="mail" aria-label="The same order email, as the shop addressed it, as it reaches you, and as you answer it">
+          <span class="sitter" set:html={sitting} />
           <div>
             <h2>The shop writes to</h2>
             <p><b>To</b> <span>bookshop@sam.example.com</span></p>
@@ -157,7 +162,7 @@ const compare = [
         </div>
         <ul>
           {disguises.map(([src, name]) => (
-            <li><img src={src} alt="" width="132" height="132" loading="lazy" /><span>{name}</span></li>
+            <li><span class="animal" set:html={src} /><span>{name}</span></li>
           ))}
         </ul>
       </section>
@@ -354,7 +359,7 @@ const compare = [
 
       <section class="band closing">
         <div class="wrap">
-          <img class="mascot" src={wink} alt="" width="104" height="104" loading="lazy" />
+          <span class="mascot" set:html={swimming} />
           <h2>Start with your next sign-up</h2>
           <p class="actions">
             <a class="btn btn-primary" href={APP}>Open the hosted app</a>
@@ -394,5 +399,6 @@ const compare = [
         <a href={doc("contact")}>Contact</a>
       </nav>
     </footer>
+    <script src="../scripts/mascot.ts"></script>
   </body>
 </html>

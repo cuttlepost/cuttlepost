@@ -15,6 +15,11 @@ All notable changes to this project are documented here. The format follows
 - Loading is easier to see: the cuttlefish looks around above a moving bar. If you are
   already signed in, opening the app shows this instead of a flash of the sign-in screen.
 
+### Dashboard
+
+- The cuttlefish sits on the sign-in card and shuts its eyes while you type your
+  passphrase. Opening the dashboard shows it above a moving bar instead of a small spinner.
+
 ## [1.6.0] - 2026-12-29
 
 HideMyEmail is now called Cuttlepost, with a cuttlefish as its logo. The hosted app and

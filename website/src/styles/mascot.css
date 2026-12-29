@@ -1,0 +1,46 @@
+/* The moving mascot. The pictures come from website/scripts/icons.mjs, which puts an m- class on
+   each part. Without the script or with reduced motion, everything shows its finished pose. */
+.mark-logo, .sitter, .animal, .mascot { display: block; }
+.mark-logo svg, .sitter svg, .animal svg, .mascot svg { display: block; width: 100%; overflow: visible; }
+.mark-logo { width: 30px; margin-right: 9px; }
+.m-eye { transform-box: fill-box; transform-origin: center; }
+@keyframes blink { 50% { transform: scaleY(0.06); } }
+.mark:hover .m-eye { animation: blink 300ms; }
+
+/* Pops up behind the hero card, blinks twice, then rests. mascot.ts turns its eyes. */
+.mail { position: relative; }
+.sitter { position: absolute; right: 28px; bottom: 100%; width: clamp(104px, 11vw, 132px); pointer-events: none; }
+.sitter svg { margin-bottom: -7.3%; }
+.m-rise { animation: rise 700ms 500ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+@keyframes rise { from { transform: translateY(74px); } }
+.sitter .m-arms { animation: grab 200ms 1050ms backwards; }
+@keyframes grab { from { opacity: 0; transform: translateY(7px); } }
+.sitter .m-eye { animation: blink 300ms 2.8s, blink 300ms 6.5s; }
+.sitter .m-pupil { transform: translate(var(--look-x, 0), var(--look-y, 0)); transition: transform 120ms; }
+.sitter .m-lid { transition: opacity 100ms; }
+.sitter.shy .m-lid { opacity: 1; }
+
+/* Each animal starts amber and takes on its disguise when it scrolls into view. */
+.animal path { transition: fill 900ms, stroke 900ms; }
+.animal .m-pattern { transition: opacity 900ms 200ms; }
+.disguise li:nth-child(2) :is(path, .m-pattern) { transition-delay: 350ms; }
+.disguise li:nth-child(3) :is(path, .m-pattern) { transition-delay: 700ms; }
+.undisguised .m-skin { fill: var(--accent); }
+.undisguised .m-limbs { stroke: var(--accent); }
+.undisguised .m-fin { fill: #ffd566; }
+.undisguised .m-flap { fill: #e09600; }
+.undisguised .m-pattern { opacity: 0; }
+
+/* Holds the wink as a still picture until mascot.ts wakes it. */
+.mascot:not(.awake) .m-lid-right { opacity: 1; }
+.winking .m-lid-right { animation: wink 900ms; }
+.winking .m-all { transform-origin: 50px 95px; animation: hop 900ms; }
+@keyframes wink { 20%, 70% { opacity: 1; } }
+@keyframes hop { 30% { transform: translateY(-7px) rotate(5deg); } 75% { transform: none; } }
+
+@media (max-width: 860px) {
+  .mail { margin-top: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-eye, .m-rise, .m-arms, .m-lid, .m-pupil, .m-pattern, .animal path { animation: none !important; transition: none !important; }
+}

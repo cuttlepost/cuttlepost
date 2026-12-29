@@ -26,6 +26,17 @@ test("sign-in opens first and does not wait for the server's settings", async ()
   expect(screen.getByRole("heading", { name: "Create your account" })).toBeTruthy();
 });
 
+test("the mascot shuts its eyes only while a passphrase is typed", async () => {
+  vi.stubGlobal("fetch", () => new Promise(() => {}));
+  const { container } = await openLogin();
+  const shy = () => container.querySelector(".mascot-sitting")!.classList.contains("is-shy");
+  expect(shy()).toBe(false);
+  await userEvent.type(screen.getByLabelText("Passphrase"), "words");
+  expect(shy()).toBe(true);
+  await userEvent.tab();
+  expect(shy()).toBe(false);
+});
+
 test("a server known to be invite-only does not flash up account creation", async () => {
   mockApi({ "GET /api/config": { ...CONFIG, registration_enabled: false } });
   await openLogin();

@@ -3,6 +3,7 @@ import { Eye, EyeOff, Fingerprint } from "lucide-react";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { AccountCreated } from "../components/AccountCreated";
+import { Mascot } from "../components/Mascot";
 import { ServiceLinks, TermsNote, type ServiceInfo } from "../components/ServiceLinks";
 import { markSignedIn, rememberSignUpClosed, setUnsavedCredentials, wasSignUpClosed } from "../lib/browser-state";
 import { friendlyError } from "../lib/errors";
@@ -233,6 +234,7 @@ function SignInForm({ signUpClosed, contact, onMfa, onDone }: SignInProps) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"passphrase" | "passkey" | "verifying" | null>(null);
   const [showRestore, setShowRestore] = useState(false);
+  const [typing, setTyping] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
   // This page can appear before the session check ends; someone already signed in needs no offer.
@@ -306,6 +308,7 @@ function SignInForm({ signUpClosed, contact, onMfa, onDone }: SignInProps) {
 
   return (
     <form onSubmit={submit} className="stack">
+      <Mascot pose="sitting" mood={busy ? "loading" : typing && passphrase ? "shy" : "idle"} />
       <h2 className="auth-title">Welcome back</h2>
       <div className="field">
         <label className="field-label" htmlFor="login-pw">Passphrase</label>
@@ -317,6 +320,8 @@ function SignInForm({ signUpClosed, contact, onMfa, onDone }: SignInProps) {
             type={visible ? "text" : "password"}
             value={passphrase}
             onChange={e => setPassphrase(e.target.value)}
+            onFocus={() => setTyping(true)}
+            onBlur={() => setTyping(false)}
             autoFocus
             autoComplete="current-password webauthn"
             autoCapitalize="none"
@@ -429,6 +434,7 @@ function SignUpForm({ invite, inviteExpired, allowed, info, onInviteExpired, onC
 
   return (
     <form onSubmit={submit} className="stack">
+      <Mascot pose="sitting" mood={busy ? "loading" : "idle"} />
       <div>
         <h2 className="auth-title">{invite ? "You've been invited" : "Create your account"}</h2>
         <p className="muted-copy">
@@ -500,6 +506,7 @@ function MfaForm({ onBack, onDone }: { onBack: () => void; onDone: () => Promise
 
   return (
     <form onSubmit={submit} className="stack">
+      <Mascot pose="sitting" mood={busy ? "loading" : "idle"} />
       <div>
         <h2 className="auth-title">One more step</h2>
         <p className="muted-copy">Enter the 6-digit code from your authenticator app, or one of your backup codes.</p>
