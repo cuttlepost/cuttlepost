@@ -225,7 +225,9 @@ export function authRoutes() {
       }
     }
     clearAuthenticatedCookies(c);
-    c.header("Clear-Site-Data", '"cookies", "storage", "cache"');
+    // Not "cache": browsers hold the response while they search the whole disk cache,
+    // and API responses are never stored there.
+    c.header("Clear-Site-Data", '"cookies", "storage"');
     c.header("Cache-Control", "no-store");
     return c.json({ ok: true });
   });

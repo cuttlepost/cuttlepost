@@ -35,6 +35,9 @@ HideMyEmail is now called Cuttlepost, with a cuttlefish as its logo.
   sets `IMAGE` to the old GHCR name, change it. Docker Hub stays the same.
 - The files attached to a release now start with `Cuttlepost-`.
 
+- The sign-in page offers your saved passkey in the passphrase field, in browsers that
+  support it. The "Use a passkey" button still works.
+- Signing out of the dashboard is faster, most of all in Chrome and Edge.
 - The hosted app has a [privacy policy](docs/PRIVACY.md) and [terms](docs/TERMS.md).
 - The website has a contact form. Its messages go to the admin's inbox without showing
   that address to anyone. Set **Contact Form URL** in Admin to use it.

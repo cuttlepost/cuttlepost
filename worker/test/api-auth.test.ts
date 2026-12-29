@@ -33,6 +33,7 @@ test("login sets cookie; guarded route requires it", async () => {
 
   const authed = await app.request("/api/stats", { headers: { cookie: cookie.split(";")[0]! } }, testEnv);
   expect(authed.status).toBe(200);
+  expect(authed.headers.get("Cache-Control")).toBe("no-store");
 });
 
 test("native bearer flow: login returns token, guarded route accepts it", async () => {
@@ -94,6 +95,8 @@ test("logout revokes a copied cookie session and enforces browser origin", async
   }, requestEnv);
   expect(logout.status).toBe(200);
   expect(logout.headers.get("Cache-Control")).toBe("no-store");
+  // Clearing "cache" makes browsers delay the response, so sign-out relies on no-store instead.
+  expect(logout.headers.get("Clear-Site-Data")).toBe('"cookies", "storage"');
   expect((await app.request("/api/stats", { headers: { cookie } }, requestEnv)).status).toBe(401);
 });
 

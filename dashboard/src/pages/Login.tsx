@@ -9,6 +9,7 @@ import { friendlyError } from "../lib/errors";
 import { captureInvite, checkInviteOnce, clearInvite, pendingInvite } from "../lib/invite";
 import { contactHref } from "../lib/links";
 import { generatePassphrase } from "../lib/passphrase";
+import { signInWithPasskey, usePasskeyAutofill } from "../security/passkeySignIn";
 import { Skeleton } from "../ui";
 import logo from "../assets/logo.svg";
 
@@ -211,15 +212,6 @@ function ModeTabs({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => vo
   );
 }
 
-const loadPasskeys = () => import("@simplewebauthn/browser");
-
-async function signInWithPasskey(mfa: boolean, onConfirmed?: () => void): Promise<void> {
-  const [options, { startAuthentication }] = await Promise.all([api.passkeyLoginChallenge(mfa), loadPasskeys()]);
-  const response = await startAuthentication({ optionsJSON: options as unknown as Parameters<typeof startAuthentication>[0]["optionsJSON"] });
-  onConfirmed?.();
-  await api.passkeyLoginVerify(response);
-}
-
 function passkeyError(err: unknown): string {
   const name = (err as { name?: string } | null)?.name;
   if (name === "NotAllowedError" || name === "AbortError") return "Passkey sign-in was cancelled.";
@@ -235,6 +227,7 @@ interface SignInProps {
 }
 
 function SignInForm({ signUpClosed, contact, onMfa, onDone }: SignInProps) {
+  const { loading } = useAuth();
   const [passphrase, setPassphrase] = useState("");
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState("");
@@ -242,8 +235,11 @@ function SignInForm({ signUpClosed, contact, onMfa, onDone }: SignInProps) {
   const [showRestore, setShowRestore] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
-  // Have the passkey code ready before it is needed.
-  useEffect(() => { if (window.PublicKeyCredential) loadPasskeys().catch(() => {}); }, []);
+  // This page can appear before the session check ends; someone already signed in needs no offer.
+  usePasskeyAutofill(!loading && busy === null, response => {
+    setBusy("verifying");
+    void finishPasskey(() => api.passkeyLoginVerify(response));
+  });
 
   async function signIn() {
     const result = await api.login(cleanPassphrase(passphrase));
@@ -290,11 +286,16 @@ function SignInForm({ signUpClosed, contact, onMfa, onDone }: SignInProps) {
     }
   }
 
-  async function usePasskey() {
-    setError("");
+  function usePasskey() {
     setBusy("passkey");
+    void finishPasskey(() => signInWithPasskey(false, () => setBusy("verifying")));
+  }
+
+  async function finishPasskey(verify: () => Promise<unknown>) {
+    setError("");
+    setShowRestore(false);
     try {
-      await signInWithPasskey(false, () => setBusy("verifying"));
+      await verify();
       await onDone();
     } catch (err) {
       setError(passkeyError(err));
@@ -317,7 +318,7 @@ function SignInForm({ signUpClosed, contact, onMfa, onDone }: SignInProps) {
             value={passphrase}
             onChange={e => setPassphrase(e.target.value)}
             autoFocus
-            autoComplete="current-password"
+            autoComplete="current-password webauthn"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}

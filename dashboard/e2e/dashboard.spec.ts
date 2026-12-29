@@ -41,6 +41,7 @@ async function mockApi(context: BrowserContext) {
       "/api/domains": [{ id: 1, domain: "example.com", is_global: 1, active: 1, allow_custom_aliases: 1, allow_subdomain_aliases: 1, verified_at: 1700000000000 }],
       "/api/destinations": [{ id: 1, email: "operator@example.net", created_at: 1700000000000, verified_at: 1700000000000, is_default: 1 }],
       "/api/blocks": [],
+      "/api/passkey/challenge": { challenge: "Y2hhbGxlbmdl", rpId: "127.0.0.1" },
       "/api/aliases": [{ id: 1, domain_id: 1, full_address: `account${account}@example.com`, local_part: `account${account}`, active: 1, label: "Shopping", destination: null, source: "dashboard", fwd_count: 3, reply_count: 1, blocked_count: 0, created_at: 1700000000000, last_seen_at: null, muted_until: null }],
       "/api/admin/users": { users: [
         { id: 1, name: "Operator", created_at: 1700000000000, alias_count: 4, active: 1, forwarding: 1, forwards_24h: 3, replies_24h: 1, bounces_7d: 0, complaints_7d: 0 },
