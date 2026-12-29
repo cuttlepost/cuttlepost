@@ -23,6 +23,8 @@ All notable changes to this project are documented here. The format follows
   "Forbidden" at any address other than `APP_ORIGIN`, such as a preview.
 - Once a passkey has worked on a device, the passkey prompt opens by itself the next time
   you open the sign-in page. It stays closed right after you sign out.
+- Pages could stay on "This page didn't load" after an update, because the browser had
+  saved the wrong file for up to a year. A missing file is now reported as missing.
 
 ## [1.6.0] - 2026-12-29
 

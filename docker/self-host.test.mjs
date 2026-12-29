@@ -20,6 +20,7 @@ test("the self-host config matches the hosted one but can't reach it", async () 
   }
   assert.deepEqual(own.assets.run_worker_first, hosted.assets.run_worker_first);
   assert.equal(own.assets.not_found_handling, hosted.assets.not_found_handling);
+  assert.equal(own.assets.binding, hosted.assets.binding);
 
   assert.notEqual(own.name, hosted.name);
   assert.notEqual(own.d1_databases[0].database_name, hosted.d1_databases[0].database_name);

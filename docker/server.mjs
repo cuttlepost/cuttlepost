@@ -112,7 +112,7 @@ const mf = new Miniflare({
       static_routing: { user_worker: WORKER_FIRST_ROUTES },
     },
     assetConfig: {
-      not_found_handling: "single-page-application",
+      not_found_handling: "none", // The Worker answers for missing files.
       html_handling: "auto-trailing-slash",
     },
   },
