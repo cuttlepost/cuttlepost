@@ -41,7 +41,8 @@ env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
   GHCR_IMAGE: ghcr.io/${{ github.repository }}
-  DOCKERHUB_IMAGE: docker.io/${{ github.repository_owner }}/hidemyemail
+  # Fixed, so moving the repository does not change the image self-hosters pull.
+  DOCKERHUB_IMAGE: docker.io/tilianb/hidemyemail
 
 jobs:
   publish-gate:
