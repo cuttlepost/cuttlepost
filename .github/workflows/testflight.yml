@@ -30,7 +30,9 @@ jobs:
     name: Upload to TestFlight
     if: github.event_name != 'workflow_dispatch' || github.ref_name == 'main'
     # Apple requires the iOS 27 SDK from April 2027; macos-latest still has 26.
-    runs-on: xcode-27
+    # Releases wait for this job, so they use a paid Mac. Betas from main can use a free one.
+    runs-on: ${{ github.event_name == 'push' && github.ref_type == 'branch' && 'xcode-27' || 'nscloud-macos-goldengate-arm64-4x7' }}
+    timeout-minutes: 20
     environment: production
     permissions:
       contents: read
@@ -54,19 +56,12 @@ jobs:
           echo "$PROVISIONING_PROFILE_BASE64" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/Github.mobileprovision
 
       # The image's default, which ios.yml tests with, so no release candidates.
-      - name: Select Xcode
+      - name: Check Xcode
         run: |
-          sudo xcode-select -switch /Applications/Xcode.app
           xcodebuild -version
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          [ "${sdk%%.*}" -ge 27 ] || { echo "iOS 27 SDK needed, found $sdk" >&2; exit 1; }
           xcrun --sdk iphoneos --show-sdk-version
-
-      - name: Cache Homebrew downloads
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
-        with:
-          path: ~/Library/Caches/Homebrew
-          key: brew-xcodegen-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ios/project.yml') }}
-          restore-keys: |
-            brew-xcodegen-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Install XcodeGen
         run: brew install xcodegen

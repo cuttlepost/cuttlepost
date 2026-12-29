@@ -44,9 +44,14 @@
 - Action: Remove configuration for uninstalled review integrations; add app-specific files only while the corresponding integration is active.
 - Confidence: high
 
+**2026-12-29: Free Macs that never arrive**
+- Observation: GitHub cancels a macOS job that gets no machine within 15 minutes. That failed 4 iOS runs in two days, and a release waits on TestFlight.
+- Action: Run iOS pull request tests and releases on Namespace's 4x7 Mac (US$0.06 a minute), once per change, with a time limit and no paid cache volume. Everything else stays on free runners.
+- Confidence: medium
+
 **2026-10-06: GitHub Actions runner cost**
 - Observation: Namespace runner usage costs more than the performance benefit for this public repository, including Android, CodeQL, Docker, iOS, and release jobs.
-- Action: Use GitHub-hosted Linux, ARM64, and macOS runners for every workflow; keep the Docker platform matrix native by pairing `ubuntu-latest` with `ubuntu-24.04-arm`.
+- Action: Use GitHub-hosted runners for every workflow except iOS (see 2026-12-29); keep the Docker platform matrix native by pairing `ubuntu-latest` with `ubuntu-24.04-arm`.
 - Confidence: high
 
 **2026-09-28: Maintenance release preparation**
