@@ -32,7 +32,8 @@ sent from the alias. When one address starts getting spam, you know who leaked
 it, and you turn that one off.
 
 There is a web dashboard, an [iOS beta](https://testflight.apple.com/join/9576b67z),
-an [Android app](android/README.md), a Chromium extension, and an
+an [Android app](android/README.md), a
+[Chromium extension](docs/BROWSER_EXTENSION.md), and an
 [API](docs/API.md) that works with Bitwarden. The website has the
 [features](https://cuttlepost.com/#features) and a
 [comparison](https://cuttlepost.com/#compare) with SimpleLogin and addy.io.

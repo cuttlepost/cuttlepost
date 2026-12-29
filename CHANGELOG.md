@@ -6,14 +6,56 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-HideMyEmail is now called Cuttlepost, with a cuttlefish as its logo.
+## [1.6.0] - 2026-12-29
 
+HideMyEmail is now called Cuttlepost, with a cuttlefish as its logo. The hosted app and
+the website have new addresses, and signing in and out is quicker. If you run your own
+server, read the upgrade notes before you update.
+
+### New Name and Addresses
+
+- The hosted app is now at <https://app.cuttlepost.com>, and the old address forwards to
+  it. Sign in again with your passphrase, then add your passkeys again in **Settings**,
+  because a passkey only works at the address it was made for. Update the phone apps to
+  use passkeys there. Your aliases, API keys and the browser extension keep working.
+- The website is now <https://cuttlepost.com> and the source code is at
+  <https://github.com/cuttlepost/cuttlepost>. The old addresses forward to them.
 - Service emails now come from "Cuttlepost", and the "via" sender name format says
   "via Cuttlepost". Change any mail filter that looks for the old name.
 - Forwarded mail now carries `X-Cuttlepost-` headers instead of `X-HideMyEmail-`. Change
   any mail filter that looks for them.
-- New domains are verified with a `_cuttlepost` TXT record. Domains you verified with
-  `_hidemyemail` stay verified.
+- The files attached to a release now start with `Cuttlepost-`.
+
+### Signing In and Out
+
+- The sign-in page offers your saved passkey in the passphrase field, in browsers that
+  support it. The "Use a passkey" button still works.
+- Signing out of the dashboard is faster, most of all in Chrome and Edge.
+
+### Browser Extension
+
+- A new [guide](https://cuttlepost.com/browser-extension/) explains how to install, connect and update the
+  extension by hand.
+- The setup screen now says that creating an alias from a page saves the site's name as
+  the alias description.
+
+### Privacy and Contact
+
+- The hosted app has a [privacy policy](https://cuttlepost.com/privacy/) and [terms](https://cuttlepost.com/terms/).
+- The website has a contact form. Its messages go to the admin's inbox without showing
+  that address to anyone. Set **Contact Form URL** in Admin to use it.
+- The inbox confirmation page and service emails no longer load fonts from Google.
+
+### Fixed
+
+- The setup doctor no longer reports a problem with the SES receipt rule when another
+  instance's rule uses the same bucket and comes first.
+
+### Upgrade Notes
+
+- Back up D1, or the Docker `/data` volume and `DESTINATION_ENCRYPTION_KEY`.
+  Migration `0039_rename_via_format.sql` updates one saved setting, if you use it. The
+  deploy script and Docker apply it for you.
 - **Before you upgrade on Cloudflare:** the example `wrangler.jsonc` now uses the name
   `my-cuttlepost`. Set `name` and `database_name` back to `my-hidemyemail` before you
   deploy, or you get a second, empty instance.
@@ -22,30 +64,12 @@ HideMyEmail is now called Cuttlepost, with a cuttlefish as its logo.
 - **Docker:** `X-HideMyEmail-Client-IP` and `X-HideMyEmail-Gateway-Result` still work next
   to their `X-Cuttlepost-` names. If you run the separate gateway, upgrade the app first.
   The container is now called `cuttlepost`. `S3_INBOUND_BUCKET` no longer has a default.
+- Images on GHCR are now published as `ghcr.io/cuttlepost/cuttlepost`. If your `.env`
+  sets `IMAGE` to the old GHCR name, change it.
 - The Docker Hub image, the Docker data volume and the phone app IDs keep the old name,
   so your data and sign-ins stay where they are.
-- Migration `0039_rename_via_format.sql` updates one saved setting, if you use it.
-- The hosted app is now at <https://app.cuttlepost.com>, and the old address forwards to
-  it. Sign in again with your passphrase, then add your passkeys again in **Settings**,
-  because a passkey only works at the address it was made for. Update the phone apps to
-  use passkeys there. Your aliases, API keys and the browser extension keep working.
-- The website is now <https://cuttlepost.com> and the source code is at
-  <https://github.com/cuttlepost/cuttlepost>. The old addresses forward to them.
-- Images on GHCR are now published as `ghcr.io/cuttlepost/cuttlepost`. If your `.env`
-  sets `IMAGE` to the old GHCR name, change it. Docker Hub stays the same.
-- The files attached to a release now start with `Cuttlepost-`.
-
-- The sign-in page offers your saved passkey in the passphrase field, in browsers that
-  support it. The "Use a passkey" button still works.
-- Signing out of the dashboard is faster, most of all in Chrome and Edge.
-- The hosted app has a [privacy policy](docs/PRIVACY.md) and [terms](docs/TERMS.md).
-- The website has a contact form. Its messages go to the admin's inbox without showing
-  that address to anyone. Set **Contact Form URL** in Admin to use it.
-- The inbox confirmation page and service emails no longer load fonts from Google.
-- The setup doctor no longer reports a problem with the SES receipt rule when another
-  instance's rule uses the same bucket and comes first.
-- The extension's setup screen now says that creating an alias from a page saves the
-  site's name as the alias description.
+- New domains are verified with a `_cuttlepost` TXT record. Domains you verified with
+  `_hidemyemail` stay verified.
 
 ## [1.5.1] - 2026-12-28
 
@@ -780,7 +804,8 @@ encryption, deployment, and release safety for every installation.
 Pre-v1 baseline: core alias forwarding, reply-from-alias, MFA + passkeys,
 admin settings, Docker self-host, Cloudflare Workers deploy.
 
-[Unreleased]: https://github.com/cuttlepost/cuttlepost/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/cuttlepost/cuttlepost/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/cuttlepost/cuttlepost/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/cuttlepost/cuttlepost/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/cuttlepost/cuttlepost/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/cuttlepost/cuttlepost/compare/v1.4.1...v1.4.2

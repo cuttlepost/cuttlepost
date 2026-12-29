@@ -53,6 +53,10 @@ export default defineConfig({
           ],
         },
         {
+          label: "Apps",
+          items: [{ label: "Browser extension", slug: "browser-extension" }],
+        },
+        {
           label: "Hosted app",
           items: [
             { label: "Privacy policy", slug: "privacy" },

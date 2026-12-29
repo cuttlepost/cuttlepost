@@ -1,6 +1,6 @@
 {
   "name": "cuttlepost-worker",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "description": "Cloudflare Worker for Cuttlepost alias service",
   "author": "tilianb",
   "license": "MIT",
