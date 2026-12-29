@@ -1,7 +1,7 @@
 {
   "name": "hidemyemail-dashboard",
   "version": "1.5.1",
-  "description": "React Dashboard for HideMyEmail alias service",
+  "description": "React Dashboard for Cuttlepost alias service",
   "author": "tilianb",
   "license": "MIT",
   "private": true,

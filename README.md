@@ -2,7 +2,7 @@
   <img src="dashboard/public/favicon.svg" alt="" width="72" height="72">
 </p>
 
-<h1 align="center">HideMyEmail</h1>
+<h1 align="center">Cuttlepost</h1>
 
 <p align="center">
   Email aliases that forward to your inbox and that you can reply from.<br>
@@ -22,6 +22,9 @@
 <p align="center">
   <img src="docs/assets/screenshots/aliases.webp" alt="The dashboard's alias list, with demo data: one row per site, counts of forwarded, answered and blocked mail, and a switch to turn each alias off." width="900">
 </p>
+
+Cuttlepost was called HideMyEmail until December 2026. Web addresses and package
+names still use the old name.
 
 Give `bookshop@you.example.com` to the bookshop and `gym@you.example.com` to the
 gym. Both land in the inbox you already have. Reply as usual and the message is

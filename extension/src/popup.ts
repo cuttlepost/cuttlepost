@@ -53,7 +53,7 @@ async function ready(config: ExtensionConfig, options?: ReadyOptions) {
   syncFormatOptions();
   destination.replaceChildren(...resolved.destinations.destinations.map((item) => new Option(item.email, item.id, false, item.id === resolved.destinations.defaultDestinationId)));
   destinationsAvailable = resolved.destinations.destinations.length > 0;
-  byId<HTMLElement>("create-status").textContent = destinationsAvailable ? "" : "Add and verify a destination in HideMyEmail first.";
+  byId<HTMLElement>("create-status").textContent = destinationsAvailable ? "" : "Add and verify a destination in Cuttlepost first.";
   setup.hidden = true; app.hidden = false; settings.hidden = false; activateAliasList(); byId<HTMLElement>("server-label").textContent = new URL(config.server).host; message("Ready"); selectTab(byId<HTMLButtonElement>("tab-create"));
 }
 function showSetup() { resetAliasList(); destinationsAvailable = false; setup.hidden = false; app.hidden = true; settings.hidden = true; result.hidden = true; message(); serverInput.focus(); }

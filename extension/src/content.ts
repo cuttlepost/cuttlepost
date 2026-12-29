@@ -2,7 +2,7 @@ import { isEmailField, isValidDomain } from "./detection";
 import type { ContentRequest, ContentResponse } from "./messages";
 
 type Send = (message: ContentRequest) => Promise<unknown>;
-const SAFE_ERROR = "HideMyEmail could not complete the request. Try again.";
+const SAFE_ERROR = "Cuttlepost could not complete the request. Try again.";
 const teardowns = new WeakMap<HTMLDivElement, () => void>();
 const TRIGGER_SIZE = 28;
 const OVERLAY_GAP = 3;
@@ -108,7 +108,7 @@ export function mountContent(send: Send, shadowMode: ShadowRootMode = "closed"):
   const shadow = host.attachShadow({ mode: shadowMode });
   const style = document.createElement("style");
   style.textContent = `:host{all:initial;position:fixed;z-index:2147483647;color-scheme:dark;font:13px system-ui,sans-serif}.trigger{display:grid;place-items:center;width:28px;height:28px;padding:0;border:1px solid #7a5700;border-radius:7px;background:#ffb300;color:#111;cursor:pointer}.trigger svg{width:22px;height:22px;border-radius:5px}.trigger:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid CanvasText;outline-offset:2px}.panel{box-sizing:border-box;position:fixed;width:250px;padding:14px;border:1px solid #45454f;border-radius:12px;background:#111114;color:#eee;box-shadow:0 8px 30px #0008}.brand{margin:0 0 10px;font-weight:700}.panel label{display:grid;gap:5px;margin-top:8px;color:#bbb}.panel select,.panel button{box-sizing:border-box;width:100%;min-height:38px;margin-top:5px;border:1px solid #555;border-radius:8px;padding:0 9px;background:#202026;color:#eee;font:inherit}.panel button{margin-top:10px;border-color:#ffb300;background:#ffb300;color:#111;font-weight:700;cursor:pointer}.status{min-height:16px;margin:8px 0 0;color:#ffcf5c;font-size:12px}@media(forced-colors:active){.trigger,.panel button{forced-color-adjust:none}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}`;
-  const trigger = document.createElement("button"); trigger.className = "trigger"; trigger.type = "button"; trigger.setAttribute("aria-label", "Generate a HideMyEmail alias");
+  const trigger = document.createElement("button"); trigger.className = "trigger"; trigger.type = "button"; trigger.setAttribute("aria-label", "Generate a Cuttlepost alias");
   trigger.innerHTML = `<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0d0d0f"/><rect x=".5" y=".5" width="31" height="31" rx="7.5" stroke="#ffb300" stroke-opacity=".15"/><path d="M6 10a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V10Z" stroke="#e8e8ec" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="m6 10 10 6.5L26 10" stroke="#e8e8ec" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="9.5" y="14" width="13" height="4.5" rx="1" fill="#ffb300"/></svg>`;
   shadow.append(style, trigger); setHostVisible(false); document.documentElement.append(host);
   let target: HTMLInputElement | null = null; let panel: HTMLDivElement | null = null; let frame = 0; let generation = 0; let placementTimers: number[] = [];
@@ -162,9 +162,9 @@ export function mountContent(send: Send, shadowMode: ShadowRootMode = "closed"):
   const hide = () => { close(false); target = null; invalidateOverlayCache(); setHostVisible(false); placementTimers.forEach(clearTimeout); placementTimers = []; observe(false); };
   const open = async () => {
     if (!target || panel) return;
-    panel = document.createElement("div"); panel.className = "panel"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "HideMyEmail alias generator");
+    panel = document.createElement("div"); panel.className = "panel"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "Cuttlepost alias generator");
     const openedPanel = panel; const openedTarget = target; const openedGeneration = generation;
-    panel.innerHTML = `<p class="brand">HideMyEmail</p><p class="status" role="status">Loading domains…</p>`; shadow.append(panel);
+    panel.innerHTML = `<p class="brand">Cuttlepost</p><p class="status" role="status">Loading domains…</p>`; shadow.append(panel);
     const response = await send({ type: "hme:domain-options" }).catch(() => null);
     if (panel !== openedPanel || target !== openedTarget || generation !== openedGeneration) return;
     if (!domainResponse(response)) { panel.querySelector(".status")!.textContent = SAFE_ERROR; return; }
@@ -180,7 +180,7 @@ export function mountContent(send: Send, shadowMode: ShadowRootMode = "closed"):
     })); destinationLabel.append(destinationSelect);
     const generate = document.createElement("button"); generate.type = "button"; generate.textContent = "Generate & fill";
     const status = panel.querySelector<HTMLElement>(".status")!; status.textContent = ""; panel.insertBefore(domainLabel, status); panel.insertBefore(destinationLabel, status);
-    if (response.destinations.length === 0) { destinationSelect.disabled = true; status.textContent = "Add and verify a destination in HideMyEmail first."; domainSelect.focus(); place(); return; }
+    if (response.destinations.length === 0) { destinationSelect.disabled = true; status.textContent = "Add and verify a destination in Cuttlepost first."; domainSelect.focus(); place(); return; }
     panel.insertBefore(generate, status);
     requestAliasOnClick(generate, openedTarget, () => domainSelect.value, () => destinationSelect.value, (message) => send(message), () => close(false), () => { status.textContent = SAFE_ERROR; }, () => panel === openedPanel && target === openedTarget && generation === openedGeneration); domainSelect.focus(); place();
   };

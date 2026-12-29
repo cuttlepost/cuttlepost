@@ -23,14 +23,14 @@ export function AppAuth() {
   const challenge = new URLSearchParams(window.location.search).get("challenge") ?? "";
 
   if (!challenge) {
-    return <CenterMessage title="Missing challenge" body="Open this page from the HideMyEmail app." />;
+    return <CenterMessage title="Missing challenge" body="Open this page from the Cuttlepost app." />;
   }
   if (loading) return null;
   if (!authed) return <Login />;
   return (
     <CenterMessage
       title="Authorize app sign-in?"
-      body="An app on this device is asking to sign in to your HideMyEmail account. Only continue if you just started this from the HideMyEmail app."
+      body="An app on this device is asking to sign in to your Cuttlepost account. Only continue if you just started this from the Cuttlepost app."
     >
       <form method="post" action="/api/app-auth/authorize">
         <input type="hidden" name="challenge" value={challenge} />

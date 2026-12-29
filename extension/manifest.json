@@ -1,13 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "HideMyEmail",
-  "description": "Create, manage, and fill aliases from your HideMyEmail deployment.",
+  "name": "Cuttlepost",
+  "description": "Create, manage, and fill aliases from your Cuttlepost deployment.",
   "version": "1.5.1",
   "minimum_chrome_version": "102",
   "permissions": ["storage", "clipboardWrite"],
   "host_permissions": ["http://*/*", "https://*/*"],
   "action": {
-    "default_title": "Open HideMyEmail",
+    "default_title": "Open Cuttlepost",
     "default_popup": "popup.html",
     "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" }
   },

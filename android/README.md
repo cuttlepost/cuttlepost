@@ -1,6 +1,6 @@
-# HideMyEmail for Android
+# Cuttlepost for Android
 
-A native Jetpack Compose client for the HideMyEmail alias service. It talks to
+A native Jetpack Compose client for the Cuttlepost alias service. It talks to
 the same Cloudflare Worker API as the web dashboard and the
 [iOS app](../ios/README.md), using **bearer-token auth** (the `X-Auth-Mode: token`
 opt-in in `worker/src/api/`).

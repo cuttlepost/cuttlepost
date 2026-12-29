@@ -1,4 +1,4 @@
-# HideMyEmail website
+# Cuttlepost website
 
 The landing page and documentation at **<https://www.hidemyemail.dev/>**,
 built with [Astro Starlight](https://starlight.astro.build/) and published to GitHub

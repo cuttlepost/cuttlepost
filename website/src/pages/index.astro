@@ -6,6 +6,11 @@ import "../styles/fonts.css";
 import "../styles/landing.css";
 import desktop from "../assets/synced/screenshots/aliases.webp";
 import phone from "../assets/synced/screenshots/stats-mobile.webp";
+import logo from "../assets/mascot/logo.svg?url";
+import wink from "../assets/mascot/wink.svg?url";
+import bookshop from "../assets/mascot/bookshop.svg?url";
+import gym from "../assets/mascot/gym.svg?url";
+import pizza from "../assets/mascot/pizza.svg?url";
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const doc = (slug: string, hash = "") => `${base}/${slug}/${hash}`;
@@ -17,7 +22,7 @@ const REPO = "https://github.com/tilianb/hidemyemail";
 const TESTFLIGHT = "https://testflight.apple.com/join/9576b67z";
 const RELEASES = `${REPO}/releases/latest`;
 
-const title = "HideMyEmail: a different email address for every site";
+const title = "Cuttlepost: a different email address for every site";
 const description =
   "Open-source email aliases that forward to your inbox and that you can reply from. Use the hosted app, or run it yourself without a mail server.";
 
@@ -37,6 +42,12 @@ const features = [
   ["M12 4v8M7 6.5a7.5 7.5 0 1 0 10 0", "Off with one switch", "Turn off a single alias, or block a sender on one alias, a subdomain or your whole account."],
   ["M12 3l7 3v5c0 5-3 8-7 10c-4-2-7-5-7-10V6zM9 12l2 2 4-4", "Protected sign-in", "Passkeys, authenticator codes and one-time recovery codes. Your real address is encrypted in the database."],
   ["M9 11a3 3 0 1 0 0-6a3 3 0 0 0 0 6M3 19c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 14c2 .7 3 2.5 3 5", "Ready for a group", "Invite family or colleagues to your own server, with an admin panel, invite links and per-user limits."],
+];
+
+const disguises = [
+  [bookshop, "bookshop@"],
+  [gym, "gym@"],
+  [pizza, "pizza@"],
 ];
 
 const compare = [
@@ -66,7 +77,7 @@ const compare = [
     <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
     <link rel="sitemap" href={`${base}/sitemap-index.xml`} />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="HideMyEmail" />
+    <meta property="og:site_name" content="Cuttlepost" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={url} />
@@ -81,7 +92,7 @@ const compare = [
 
     <header class="top">
       <div class="wrap">
-        <a class="mark" href={`${base}/`} aria-label="HideMyEmail home">hide<span>my</span>email</a>
+        <a class="mark" href={`${base}/`} aria-label="Cuttlepost home"><img src={logo} alt="" width="30" height="30" />cuttle<span>post</span></a>
         <nav aria-label="Main">
           {nav.map(([href, label]) => <a href={href}>{label}</a>)}
           <a class="btn btn-primary btn-small" href={APP}>Open app</a>
@@ -94,7 +105,7 @@ const compare = [
         <div class="pitch">
           <h1>Give every site a different address.</h1>
           <p class="lede">
-            HideMyEmail creates email aliases that forward to the inbox you already have. Reply from the
+            Cuttlepost creates email aliases that forward to the inbox you already have. Reply from the
             alias, and switch it off if it starts attracting spam.
           </p>
           <p class="actions">
@@ -134,6 +145,21 @@ const compare = [
           loading="eager"
           fetchpriority="high"
         /></div>
+      </section>
+
+      <section class="wrap disguise">
+        <div>
+          <h2>A different disguise for every site</h2>
+          <p class="intro">
+            A cuttlefish changes colour and pattern to blend in. Cuttlepost does that for your email
+            address: each site sees its own, and none of them sees yours.
+          </p>
+        </div>
+        <ul>
+          {disguises.map(([src, name]) => (
+            <li><img src={src} alt="" width="132" height="132" loading="lazy" /><span>{name}</span></li>
+          ))}
+        </ul>
       </section>
 
       <section class="wrap" id="features">
@@ -250,7 +276,7 @@ const compare = [
       <section class="wrap" id="compare">
         <h2>How it compares</h2>
         <p class="intro">
-          HideMyEmail is the one you can run on your own domain without operating a mail server.
+          Cuttlepost is the one you can run on your own domain without operating a mail server.
         </p>
         <div class="table">
           <!-- Explicit roles: the narrow layout changes display, which drops native table semantics. -->
@@ -258,7 +284,7 @@ const compare = [
             <thead role="rowgroup">
               <tr role="row">
                 <td role="cell"></td>
-                <th role="columnheader" scope="col">HideMyEmail</th>
+                <th role="columnheader" scope="col">Cuttlepost</th>
                 <th role="columnheader" scope="col">SimpleLogin</th>
                 <th role="columnheader" scope="col">addy.io</th>
               </tr>
@@ -328,6 +354,7 @@ const compare = [
 
       <section class="band closing">
         <div class="wrap">
+          <img class="mascot" src={wink} alt="" width="104" height="104" loading="lazy" />
           <h2>Start with your next sign-up</h2>
           <p class="actions">
             <a class="btn btn-primary" href={APP}>Open the hosted app</a>
@@ -339,8 +366,8 @@ const compare = [
 
     <footer class="wrap">
       <div>
-        <a class="mark" href={`${base}/`} aria-label="HideMyEmail home">hide<span>my</span>email</a>
-        <p class="small">Open-source email aliases.</p>
+        <a class="mark" href={`${base}/`} aria-label="Cuttlepost home"><img src={logo} alt="" width="30" height="30" />cuttle<span>post</span></a>
+        <p class="small">Open-source email aliases. Formerly HideMyEmail.</p>
       </div>
       <nav aria-label="Product">
         <h2>Product</h2>

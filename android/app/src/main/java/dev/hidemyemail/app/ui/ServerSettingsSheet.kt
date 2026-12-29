@@ -52,7 +52,7 @@ fun ServerSettingsSheet(app: AppViewModel, onDone: () -> Unit) {
             ),
         )
         Text(
-            "The origin of your HideMyEmail Worker, including https://.",
+            "The origin of your Cuttlepost Worker, including https://.",
             style = Theme.bodyStyle(12.sp).copy(color = Theme.textSecondary),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

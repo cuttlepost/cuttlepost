@@ -4,6 +4,7 @@ import type { Alias, Destination, Domain } from "../api";
 import { CopyButton, Notice } from "../ui";
 import { AliasCreator } from "./AliasCreator";
 import { ResendButton } from "./ResendButton";
+import wink from "../assets/wink.svg";
 
 export type StepId = "domain" | "inbox" | "confirm" | "alias" | "try";
 
@@ -65,7 +66,7 @@ export function FirstRunChecklist(props: Props) {
   if (current === null) {
     return (
       <section className="card checklist checklist-finished" aria-label="Get started">
-        <span className="checklist-mark is-done"><Check size={16} aria-hidden="true" /></span>
+        <img className="checklist-mascot" src={wink} alt="" width="64" height="64" />
         <div role="status">
           <h2 className="checklist-title">It works. You're all set.</h2>
           <p className="muted-copy">Your alias just received mail and passed it on. Make a new one each time a site asks for your email.</p>

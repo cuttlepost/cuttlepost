@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+HideMyEmail is now called Cuttlepost, with a cuttlefish as its logo.
+
+- Service emails now come from "Cuttlepost", and the "via" sender name format says
+  "via Cuttlepost". Change any mail filter that looks for the old name.
+- Nothing needs to be moved or signed in again. Web addresses, Docker images, database
+  names, app IDs and the `X-HideMyEmail-` mail headers keep the old name.
+- The files attached to a release now start with `Cuttlepost-`.
+
 - The hosted app has a [privacy policy](docs/PRIVACY.md) and [terms](docs/TERMS.md).
 - The website has a contact form. Its messages go to the admin's inbox without showing
   that address to anyone. Set **Contact Form URL** in Admin to use it.

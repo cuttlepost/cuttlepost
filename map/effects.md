@@ -39,6 +39,8 @@ First-order effects only. Each row names the files that have to move together.
 | the version | everything [validate-release.mjs](../worker/scripts/validate-release.mjs) compares, listed in [shipping.md](shipping.md) |
 | the `sharp` version | the overrides in both [worker](../worker/package.json) and [docker](../docker/package.json) |
 | what is stored, how long, or which company receives it | [PRIVACY.md](../docs/PRIVACY.md) and [STORE_LISTING.md](../extension/STORE_LISTING.md) |
+| the logo or mascot | [icons.mjs](../website/scripts/icons.mjs), which writes every icon, then [screenshots.mjs](../website/scripts/screenshots.mjs) |
+| the product name | visible text only. Mail headers, `hidemyemail://`, `_hidemyemail` DNS records, app IDs, database, stack and image names are in use by installs and must not change |
 | how the dashboard looks | [screenshots.mjs](../website/scripts/screenshots.mjs), to refresh the pictures |
 
 ## Outside this repo

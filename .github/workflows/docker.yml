@@ -41,7 +41,8 @@ env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
   GHCR_IMAGE: ghcr.io/${{ github.repository }}
-  DOCKERHUB_IMAGE: docker.io/${{ github.repository_owner }}/hidemyemail
+  # Fixed, so moving the repository does not change the image self-hosters pull.
+  DOCKERHUB_IMAGE: docker.io/tilianb/hidemyemail
 
 jobs:
   publish-gate:
@@ -147,8 +148,8 @@ jobs:
             type=sha,format=short,prefix=sha-
             type=raw,value=latest,enable=${{ needs.publish-gate.outputs.stable-release == 'true' }}
           labels: |
-            org.opencontainers.image.title=hidemyemail
-            org.opencontainers.image.description=Self-host container for hidemyemail.dev (Worker via Miniflare)
+            org.opencontainers.image.title=Cuttlepost
+            org.opencontainers.image.description=Self-host container for Cuttlepost (Worker via Miniflare)
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.licenses=MIT
 

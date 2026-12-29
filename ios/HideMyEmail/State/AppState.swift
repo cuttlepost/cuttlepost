@@ -10,7 +10,7 @@ enum AuthPhase: Equatable {
 @MainActor
 @Observable
 final class AppState {
-    /// The HideMyEmail server origin, e.g. https://app.hidemyemail.dev. Stored
+    /// The Cuttlepost server origin, e.g. https://app.hidemyemail.dev. Stored
     /// so self-hosters can point the app at their own Worker deployment.
     private(set) var serverURLString: String {
         didSet { UserDefaults.standard.set(serverURLString, forKey: Self.serverKey) }

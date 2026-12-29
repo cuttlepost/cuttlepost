@@ -14,7 +14,7 @@ export default defineConfig({
   redirects: { "/overview": `${BASE}/getting-started/` },
   integrations: [
     starlight({
-      title: "HideMyEmail",
+      title: "Cuttlepost",
       description:
         "Open-source email aliases that forward to your inbox. Use the hosted app, or run it yourself on Cloudflare Workers or Docker.",
       favicon: "/favicon.svg",

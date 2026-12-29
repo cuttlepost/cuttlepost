@@ -507,7 +507,7 @@ export function authRoutes() {
     const mainGlobalDomain = await getMainGlobalDomain(db, c.env);
     try {
       await mail.send({
-        from: `HideMyEmail <noreply@${mainGlobalDomain}>`,
+        from: `Cuttlepost <noreply@${mainGlobalDomain}>`,
         to: email,
         rawBase64: buildMfaEmail(email, code, mainGlobalDomain),
       });

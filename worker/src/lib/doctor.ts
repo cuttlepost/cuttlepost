@@ -418,7 +418,7 @@ async function checkAwsCredentials(ctx: DoctorContext): Promise<DoctorOutcome> {
         fix: "Replace SES_SECRET_ACCESS_KEY. An SES SMTP password won't work; it has to be an IAM secret access key.",
       };
     case "clock":
-      return { status: "fail", docs: AWS_DOCS, detail: "AWS rejected the request time.", fix: "Correct the clock on the machine running HideMyEmail." };
+      return { status: "fail", docs: AWS_DOCS, detail: "AWS rejected the request time.", fix: "Correct the clock on the machine running Cuttlepost." };
     default:
       return {
         status: "skipped", docs: AWS_DOCS, detail: `Couldn't reach AWS SES in ${region}. Check that the region is right, then run the checks again.`,
@@ -595,7 +595,7 @@ async function checkReceiptRule(ctx: DoctorContext): Promise<DoctorOutcome> {
     if (!store) continue;
     if (find(store, "ObjectKeyPrefix")?.text) {
       return {
-        status: "fail", docs, detail: "The receipt rule stores mail under a key prefix, where HideMyEmail doesn't look.",
+        status: "fail", docs, detail: "The receipt rule stores mail under a key prefix, where Cuttlepost doesn't look.",
         fix: "Remove the object key prefix from the rule's S3 action.",
       };
     }
@@ -634,7 +634,7 @@ async function checkReceiptRule(ctx: DoctorContext): Promise<DoctorOutcome> {
         fix: "Turn on spam and virus scanning for the receipt rule.",
       };
     }
-    return { status: "ok", detail: "SES stores incoming mail and notifies HideMyEmail." };
+    return { status: "ok", detail: "SES stores incoming mail and notifies Cuttlepost." };
   }
   return {
     status: "fail", docs, detail: `The active receipt rule set has no enabled rule that stores mail in ${bucket}.`,

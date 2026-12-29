@@ -263,7 +263,7 @@ async function notifySuppression(
     for (const encryptedEmail of recipientRows.values()) {
       const to = await decryptDestination(encryptedEmail, env.DESTINATION_ENCRYPTION_KEY);
       await mail.send({
-        from: `HideMyEmail <noreply@${mainGlobalDomain}>`,
+        from: `Cuttlepost <noreply@${mainGlobalDomain}>`,
         to,
         rawBase64: buildNotificationEmail(to, subject, heading, bodyText, mainGlobalDomain),
       });

@@ -1,4 +1,4 @@
-# Add this file when HideMyEmail should receive Internet mail itself:
+# Add this file when Cuttlepost should receive Internet mail itself:
 # docker compose -f docker-compose.yml -f docker-compose.mail.yml up -d
 services:
   app:

@@ -1,6 +1,6 @@
-# HideMyEmail for iOS
+# Cuttlepost for iOS
 
-A native SwiftUI client for the HideMyEmail alias service. It talks to the same
+A native SwiftUI client for the Cuttlepost alias service. It talks to the same
 Cloudflare Worker API as the web dashboard, using **bearer-token auth** (the
 `X-Auth-Mode: token` opt-in added in `worker/src/api/`).
 

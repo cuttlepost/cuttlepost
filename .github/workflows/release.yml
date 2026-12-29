@@ -87,12 +87,12 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: ./gradlew assembleRelease
       - name: Stage versioned APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk "HideMyEmail-${GITHUB_REF_NAME}.apk"
+        run: cp android/app/build/outputs/apk/release/app-release.apk "Cuttlepost-${GITHUB_REF_NAME}.apk"
       - name: Upload APK artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: release-apk-${{ github.run_id }}-android
-          path: HideMyEmail-${{ github.ref_name }}.apk
+          path: Cuttlepost-${{ github.ref_name }}.apk
           if-no-files-found: error
           retention-days: 7
           overwrite: true
@@ -155,12 +155,12 @@ jobs:
             process.exit(1)
           }
           NODE
-          mv "$archive" "HideMyEmail-${GITHUB_REF_NAME}-chromium.zip"
+          mv "$archive" "Cuttlepost-${GITHUB_REF_NAME}-chromium.zip"
       - name: Upload extension artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: release-extension-${{ github.run_id }}-chromium
-          path: HideMyEmail-${{ github.ref_name }}-chromium.zip
+          path: Cuttlepost-${{ github.ref_name }}-chromium.zip
           if-no-files-found: error
           retention-days: 7
           overwrite: true
@@ -233,11 +233,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          source_asset="release-assets/HideMyEmail-${GITHUB_REF_NAME}.apk"
-          asset_name="HideMyEmail-${GITHUB_REF_NAME}.apk"
+          source_asset="release-assets/Cuttlepost-${GITHUB_REF_NAME}.apk"
+          asset_name="Cuttlepost-${GITHUB_REF_NAME}.apk"
           asset="$source_asset"
-          extension_source="release-assets/HideMyEmail-${GITHUB_REF_NAME}-chromium.zip"
-          extension_name="HideMyEmail-${GITHUB_REF_NAME}-chromium.zip"
+          extension_source="release-assets/Cuttlepost-${GITHUB_REF_NAME}-chromium.zip"
+          extension_name="Cuttlepost-${GITHUB_REF_NAME}-chromium.zip"
           extension_asset="$extension_source"
           test -f "$source_asset"
           test -f "$extension_source"
@@ -253,7 +253,7 @@ jobs:
 
             mapfile -t obsolete_assets < <(
               gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' |
-                grep -E '^HideMyEmail-v[^/]+\.apk$|^HideMyEmail-v[^/]+-[0-9a-f]+-(attempt|run)[0-9]+\.apk$' |
+                grep -E '^Cuttlepost-v[^/]+\.apk$|^Cuttlepost-v[^/]+-[0-9a-f]+-(attempt|run)[0-9]+\.apk$' |
                 grep -Fvx "$asset_name" || true
             )
             for obsolete_asset in "${obsolete_assets[@]}"; do
@@ -261,7 +261,7 @@ jobs:
             done
             mapfile -t obsolete_extensions < <(
               gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' |
-                grep -E '^HideMyEmail-v[^/]+-chromium\.zip$|^HideMyEmail-v[^/]+-[0-9a-f]+-(attempt|run)[0-9]+-chromium\.zip$' |
+                grep -E '^Cuttlepost-v[^/]+-chromium\.zip$|^Cuttlepost-v[^/]+-[0-9a-f]+-(attempt|run)[0-9]+-chromium\.zip$' |
                 grep -Fvx "$extension_name" || true
             )
             for obsolete_extension in "${obsolete_extensions[@]}"; do

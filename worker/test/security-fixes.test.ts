@@ -541,7 +541,7 @@ test("emailed administrative recovery reports successful SES delivery without ex
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ ok: true, delivery: "email" });
   expect(sent).toHaveLength(1);
-  expect(sent[0]).toMatchObject({ to: "recovery@example.com", from: "HideMyEmail <noreply@example.com>" });
+  expect(sent[0]).toMatchObject({ to: "recovery@example.com", from: "Cuttlepost <noreply@example.com>" });
 });
 
 test("P4: generated recovery passphrases have at least 100 bits of entropy from current word list", () => {

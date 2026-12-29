@@ -2,7 +2,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { fillField, mountContent, requestAliasOnClick, unmountContent } from "../src/content";
 
-const SAFE_ERROR = "HideMyEmail could not complete the request. Try again.";
+const SAFE_ERROR = "Cuttlepost could not complete the request. Try again.";
 const destination = { id: "7", email: "real@me.example", isDefault: true };
 const inlineOptions = (domains = ["one.example"], defaultDomain = domains[0]!) => ({ ok: true as const, domains, defaultDomain, destinations: [destination], defaultDestinationId: destination.id });
 const originalInnerWidth = innerWidth;

@@ -4,7 +4,7 @@ For vulnerability reporting and supported versions, see the root [Security Polic
 
 ## Threat model
 
-HideMyEmail handles email relay. The main security goals are:
+Cuttlepost handles email relay. The main security goals are:
 
 - Do not become an open relay.
 - Do not expose real destination inbox addresses to external senders.

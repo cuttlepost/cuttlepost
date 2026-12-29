@@ -2,7 +2,7 @@ package dev.hidemyemail.app.net
 
 sealed class ApiException(message: String) : Exception(message) {
     class NotConfigured :
-        ApiException("No server is configured. Set your HideMyEmail server URL first.")
+        ApiException("No server is configured. Set your Cuttlepost server URL first.")
 
     class Unauthorized :
         ApiException("Your session has expired. Please sign in again.")

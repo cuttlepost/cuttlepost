@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" role="img" aria-labelledby="title description">
-  <title id="title">HideMyEmail architecture</title>
+  <title id="title">Cuttlepost architecture</title>
   <desc id="description">Mail enters through AWS SES, is stored in S3, routed by SNS to a Cloudflare Worker, then sent through SES to a verified inbox. Web, iOS, Android, and extension clients use the Worker API, which stores encrypted state in D1.</desc>
   <defs>
     <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
@@ -33,7 +33,7 @@
   <rect width="1200" height="660" rx="24" fill="url(#background)"/>
   <path d="M0 0H1200V5H0Z" fill="#5eead4" opacity=".85"/>
 
-  <text class="title" x="42" y="54">How HideMyEmail works</text>
+  <text class="title" x="42" y="54">How Cuttlepost works</text>
   <text class="subtitle" x="42" y="80">Serverless mail routing, private aliases, and one encrypted control plane</text>
 
   <text class="lane" x="42" y="130" fill="#5eead4">MAIL PLANE</text>

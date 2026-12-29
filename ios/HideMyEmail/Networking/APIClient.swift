@@ -1,6 +1,6 @@
 import Foundation
 
-/// Talks to the HideMyEmail Cloudflare Worker using the bearer-token auth mode
+/// Talks to the Cuttlepost Cloudflare Worker using the bearer-token auth mode
 /// added in `worker/src/api/...`. The web app uses HttpOnly cookies; native
 /// clients opt into tokens by sending `X-Auth-Mode: token` on login and
 /// `Authorization: Bearer <token>` on every guarded request.

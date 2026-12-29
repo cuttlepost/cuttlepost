@@ -1,9 +1,9 @@
-# HideMyEmail: start here
+# Cuttlepost: start here
 
 Guidance for AI coding agents and new contributors. This file only points at
 things. The rules live in the files it links to.
 
-HideMyEmail is a self-hosted, serverless email alias service: a Cloudflare Worker
+Cuttlepost is a self-hosted, serverless email alias service: a Cloudflare Worker
 (Hono) with D1 (SQLite), a React dashboard, and AWS SES/S3/SNS for receiving and
 sending mail. One Worker serves both the API and the built dashboard.
 

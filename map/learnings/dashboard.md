@@ -2,6 +2,11 @@
 
 ## What Has Worked
 
+**2026-12-29: Logo and mascot**
+- Observation: The letter in the logo turns to mush below about 28 pixels.
+- Action: Use the logo beside the name and for app icons, the plain character for tabs and toolbars, and the wink for finished or welcoming moments. Change the drawing in `website/scripts/icons.mjs`, never in the files it writes.
+- Confidence: high
+
 **2026-12-28: Merging parallel branches into one stylesheet**
 - Observation: Git treats a closing brace shared by two appended CSS blocks as common text, so a kept-both merge can lose one.
 - Action: Start appended blocks in `index.css` with a unique comment, and build the dashboard after merging.

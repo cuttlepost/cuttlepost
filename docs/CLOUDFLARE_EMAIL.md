@@ -5,7 +5,7 @@
 > on a real domain. Run the [smoke test](#smoke-test) before you rely on it.
 > [AWS SES](AWS_SES_SETUP.md) stays the default and the recommended path.
 
-HideMyEmail can receive mail with [Cloudflare Email Routing](https://developers.cloudflare.com/email-service/)
+Cuttlepost can receive mail with [Cloudflare Email Routing](https://developers.cloudflare.com/email-service/)
 and send it with Cloudflare Email Sending. No SES, S3, SNS or AWS account is
 needed. Receiving and sending are independent, so you can move one at a time:
 
@@ -69,12 +69,12 @@ npm run deploy
 
    The binding is not in the repository by default, so existing SES deployments
    are unaffected.
-4. In HideMyEmail open **Admin > System Settings**, set **Outbound mail
+4. In Cuttlepost open **Admin > System Settings**, set **Outbound mail
    transport** to **Cloudflare (experimental)** and save. The setting is refused
    while the Worker has no `EMAIL` binding.
 5. Use **Send Test Email** on the same page.
 
-Do this before you add destinations in HideMyEmail. A new destination is removed
+Do this before you add destinations in Cuttlepost. A new destination is removed
 again when its verification mail cannot be sent.
 
 ## 3. Turn on receiving
@@ -87,18 +87,18 @@ again when its verification mail cannot be sent.
 2. Open **Compute > Email Service > Email Routing**, select **Onboard Domain**
    and choose the domain.
 3. Under **Routing rules**, edit the **Catch-all address**: set the action to
-   **Send to a Worker**, choose your HideMyEmail Worker and enable the rule.
+   **Send to a Worker**, choose your Cuttlepost Worker and enable the rule.
 4. Do not create separate rules for alias addresses. A rule for one address wins
    over the catch-all, and with subaddressing on it also captures
    `alias+sender=example.com@`, which breaks replies.
-5. In HideMyEmail add the domain and its verification TXT record, then press
+5. In Cuttlepost add the domain and its verification TXT record, then press
    **Verify DNS**.
 
 ## 4. Handle bounces (recommended)
 
 Cloudflare reports bounces and complaints through a Queue. Without this step
 Cloudflare still stops sending to a mailbox that hard-bounces or complains, but
-HideMyEmail does not show it or notify the owner.
+Cuttlepost does not show it or notify the owner.
 
 1. Create a queue and subscribe it to your sending domain:
 
@@ -119,9 +119,9 @@ HideMyEmail does not show it or notify the owner.
 
 Hard bounces and complaints pause the destination. Soft bounces count toward
 `soft_bounce_threshold`. When Cloudflare accepts a message and drops it later,
-for example as spam, HideMyEmail records a `cloudflare:rejected` error event.
+for example as spam, Cuttlepost records a `cloudflare:rejected` error event.
 
-Clearing a suppression in HideMyEmail does not clear Cloudflare's own list. Do
+Clearing a suppression in Cuttlepost does not clear Cloudflare's own list. Do
 that in the Cloudflare dashboard too.
 
 ## Differences from SES
@@ -139,7 +139,7 @@ that in the Cloudflare dashboard too.
 | Message size | `max_inbound_bytes` | 25 MiB in and out. A message close to the limit can be too large after forwarding. |
 | Silent loss after acceptance | Bounce notification | Possible. Cloudflare can drop a message as spam after accepting it. Only step 4 or its activity log shows it. |
 | Large messages | Workers CPU limits apply | Same, plus hashing for retry safety. Use Workers Paid for large attachments. |
-| Raw mail storage | S3 until your lifecycle rule deletes it | Not stored by HideMyEmail. A failed message waits at the sending server. |
+| Raw mail storage | S3 until your lifecycle rule deletes it | Not stored by Cuttlepost. A failed message waits at the sending server. |
 | Docker | Supported | Not supported |
 
 ## How it behaves
@@ -153,7 +153,7 @@ result becomes its answer:
 | Try again | Temporary failure (4xx) | Rate or daily limit, outage, timeout, domain not ready, missing `EMAIL` binding, unknown errors. The sender keeps the message. |
 | Never | Permanent rejection (5xx) | Message too large, or the mailbox is suppressed or not allowed. The sender gets a bounce without your real address in it. |
 
-**Duplicates.** Email Routing gives no delivery id. HideMyEmail derives one from
+**Duplicates.** Email Routing gives no delivery id. Cuttlepost derives one from
 a hash of the envelope sender and recipient, `Message-ID`, `Date`, `Subject` and
 the body. `Received` and similar headers are left out because they change on every
 attempt. `Message-ID` alone would not be safe: senders control it, and a reused
@@ -162,7 +162,7 @@ nor a `Date` gets a random id, so a retry could deliver it twice but never lose 
 
 **Reply authentication.** Anyone can write an `Authentication-Results` header
 into their own message. Cloudflare [documents](https://developers.cloudflare.com/email-service/api/route-emails/email-handler/#authentication-results)
-that it checks each message itself and puts its own header first. HideMyEmail
+that it checks each message itself and puts its own header first. Cuttlepost
 reads only that first header, requires Cloudflare's id (`mx.cloudflare.net`), and
 accepts only a single DMARC pass for the domain in `From`. Anything missing,
 malformed, duplicated or contradictory means the reply is refused. The
@@ -206,7 +206,7 @@ and Proton all qualify), and a second mailbox as the outside sender. Keep
 11. **Bounce events.** With step 4 set up, add a destination that does not exist
     on a domain you control. Check that the queue consumer runs without errors.
 12. **Loss check.** After a week, compare the Email Sending activity log with the
-    forwards in HideMyEmail and look for `rejected` messages.
+    forwards in Cuttlepost and look for `rejected` messages.
 
 Please report what worked and what did not in a
 [GitHub issue](https://github.com/tilianb/hidemyemail/issues), without real addresses.

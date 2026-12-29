@@ -15,7 +15,7 @@ const SHAPE = /^[a-zA-Z0-9](?:[a-zA-Z0-9_-]*[a-zA-Z0-9])?$/;
 const RESERVED = new Set([
   "admin", "administrator", "root", "system", "support", "help",
   "security", "abuse", "postmaster", "noreply", "no-reply", "mailer-daemon",
-  "hidemyemail", "null", "undefined", "anonymous", "me",
+  "hidemyemail", "cuttlepost", "null", "undefined", "anonymous", "me",
 ]);
 
 export interface UsernameResult {

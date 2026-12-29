@@ -1,4 +1,4 @@
-// Miniflare host for hidemyemail.dev self-host containers.
+// Miniflare host for self-hosted Cuttlepost containers.
 //
 // Loads the pre-bundled worker (built by `wrangler deploy --dry-run`) and wires
 // up D1 + Assets bindings against local SQLite + dashboard static files. All
