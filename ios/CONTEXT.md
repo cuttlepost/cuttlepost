@@ -17,6 +17,8 @@ wants its look kept. User instructions are in [README.md](README.md).
 - The Xcode project is generated from `project.yml`, which also holds the team ID.
 - Passkey login requires a paid Apple team (Associated Domains). On a personal team,
   strip `CODE_SIGN_ENTITLEMENTS` locally to sideload, and never commit that strip.
+- `ios.yml` and `testflight.yml` run on the `xcode-27` image and use its default Xcode, so
+  keep the two the same.
 
 ## Check
 

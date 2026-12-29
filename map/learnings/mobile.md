@@ -1,5 +1,12 @@
 # Learnings: iOS and Android
 
+## What Has Worked
+
+**2026-12-28: iOS build image**
+- Observation: `macos-latest` still ships Xcode 26 while Apple requires the iOS 27 SDK from April 2027. The `xcode-27` image also has a release candidate installed, which picking the newest version could select.
+- Action: Read the runner image's own list before changing Xcode, use the image's default Xcode in both iOS workflows, and look for SDK warnings in the TestFlight upload log.
+- Confidence: high
+
 ## What Has Failed
 
 **2026-08-01: iOS nested security sheets**

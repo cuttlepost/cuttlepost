@@ -14,7 +14,8 @@ ships the same API and bearer-token flow.
 
 ## Requirements
 
-- Xcode 15+ (iOS 17 deployment target)
+- Xcode 15+ (iOS 17 deployment target). Uploads to App Store Connect need Xcode 27
+  from April 2027.
 - [XcodeGen](https://github.com/yonyz/XcodeGen): `brew install xcodegen`
 
 The Xcode project file is **generated**, not committed (it's noisy and

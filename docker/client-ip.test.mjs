@@ -245,9 +245,9 @@ test("all workflows use GitHub-hosted runners", async () => {
   assert.match(dockerBuild, /docker\/setup-buildx-action/);
   assert.match(dockerMerge, /runs-on: ubuntu-latest/);
   assert.match(dockerMerge, /docker\/setup-buildx-action/);
-  assert.match(workflows.ios, /runs-on: macos-latest/);
+  assert.match(workflows.ios, /runs-on: xcode-27/);
   assert.match(releaseAndroid, /runs-on: ubuntu-latest/);
-  assert.match(workflows.testflight, /runs-on: macos-latest/);
+  assert.match(workflows.testflight, /runs-on: xcode-27/);
 
   for (const [name, workflow] of Object.entries(workflows)) {
     assert.doesNotMatch(workflow, /namespacelabs|namespace-profile-/i, `${name} uses Namespace`);
