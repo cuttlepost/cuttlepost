@@ -16,7 +16,7 @@ struct AliasListView: View {
                 Theme.canvas.ignoresSafeArea()
                 Group {
                     if loading && aliases.isEmpty {
-                        ProgressView()
+                        LoadingView()
                     } else if aliases.isEmpty {
                         ContentUnavailableView(
                             "No aliases yet",
@@ -46,6 +46,7 @@ struct AliasListView: View {
                 }
             }
             .navigationTitle("Aliases")
+            .brandedTopBar()
             .searchable(text: $search, prompt: "Search aliases")
             .onChange(of: search) { _, _ in Task { await reload() } }
             .refreshable { await reload() }

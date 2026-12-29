@@ -52,6 +52,7 @@ struct SubdomainsView: View {
             }
             .themedScrollBackground()
             .navigationTitle("Domains")
+            .brandedTopBar()
             .overlay(alignment: .bottom) {
                 if let error { ErrorBanner(message: error) }
             }
@@ -75,7 +76,7 @@ struct SubdomainsView: View {
     private var addSection: some View {
         Section("Add Subdomain (\(quotaLabel))") {
             if loading && domains.isEmpty {
-                HStack { Spacer(); ProgressView(); Spacer() }
+                LoadingView(size: 72).frame(maxWidth: .infinity)
             } else if baseDomains.isEmpty {
                 Text("No global domains currently allow subdomain aliases.")
                     .foregroundStyle(.secondary).font(.footnote)

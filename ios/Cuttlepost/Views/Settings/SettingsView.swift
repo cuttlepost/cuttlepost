@@ -41,6 +41,7 @@ struct SettingsView: View {
             }
             .themedScrollBackground()
             .navigationTitle("Settings")
+            .brandedTopBar()
             .alert("Sign out?", isPresented: $showSignOut) {
                 Button("Cancel", role: .cancel) { }
                 Button("Sign Out", role: .destructive) { Task { await app.signOut() } }

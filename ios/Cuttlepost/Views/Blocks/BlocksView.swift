@@ -24,7 +24,7 @@ struct BlocksView: View {
                 Theme.canvas.ignoresSafeArea()
                 Group {
                     if loading && blocks.isEmpty {
-                        ProgressView()
+                        LoadingView()
                     } else if blocks.isEmpty {
                         ContentUnavailableView(
                             "No rules yet",
@@ -57,6 +57,7 @@ struct BlocksView: View {
                 }
             }
             .navigationTitle("Rules")
+            .brandedTopBar()
             .refreshable { await reload() }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

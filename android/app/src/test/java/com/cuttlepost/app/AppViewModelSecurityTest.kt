@@ -73,6 +73,28 @@ class AppViewModelSecurityTest {
         assertEquals(replaced + 1, app.clientGeneration.value)
     }
 
+    @Test fun showsLoadingOnlyWhileASavedSessionIsChecked() {
+        val server = MockWebServer().apply {
+            enqueue(MockResponse().setResponseCode(401))
+            start()
+        }
+        val store = Store()
+        val app = newApp(server, store)
+        assertEquals(false, app.restoring.value)
+
+        store.save("saved", server.url("/").toString().trimEnd('/'))
+        app.bootstrap()
+        assertEquals(true, app.restoring.value)
+        repeat(200) {
+            if (!app.restoring.value) return@repeat
+            Thread.sleep(10)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        assertEquals(false, app.restoring.value)
+        assertEquals(AuthPhase.LoggedOut, app.phase.value)
+        server.shutdown()
+    }
+
     @Test fun settingsFreshAuthCoordinatorAllowsOnlyOnePendingOperationAndClearsIt() {
         val coordinator = FreshAuthCoordinator()
         val client = ApiClient("https://app.cuttlepost.com", "token")

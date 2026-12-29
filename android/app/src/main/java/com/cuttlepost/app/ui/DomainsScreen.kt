@@ -20,7 +20,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -120,10 +119,11 @@ fun DomainsScreen(app: AppViewModel, modifier: Modifier = Modifier) {
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            BrandBar()
             Text(
                 "Domains",
                 style = Theme.displayStyle(32.sp, FontWeight.Bold),
-                modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 8.dp),
             )
 
             SectionHeader("Add Subdomain ($quotaLabel)")
@@ -132,7 +132,7 @@ fun DomainsScreen(app: AppViewModel, modifier: Modifier = Modifier) {
                     loading && domains.isEmpty() -> Box(
                         Modifier.fillMaxWidth().padding(16.dp),
                         contentAlignment = Alignment.Center,
-                    ) { CircularProgressIndicator(color = Theme.accent, modifier = Modifier.size(22.dp)) }
+                    ) { LoadingView(size = 72.dp) }
 
                     baseDomains.isEmpty() -> Text(
                         "No global domains currently allow subdomain aliases.",

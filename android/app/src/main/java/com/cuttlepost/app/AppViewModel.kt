@@ -48,6 +48,10 @@ class AppViewModel(
     private val _phase = MutableStateFlow<AuthPhase>(AuthPhase.LoggedOut)
     val phase: StateFlow<AuthPhase> = _phase
 
+    /** True while a saved session is checked, so the app can show that it is loading. */
+    private val _restoring = MutableStateFlow(false)
+    val restoring: StateFlow<Boolean> = _restoring
+
     private val _serverUrl = MutableStateFlow(
         runCatching { ServerOrigin.parse(prefs.getString(SERVER_KEY, null) ?: DEFAULT_SERVER).value }
             .getOrDefault(DEFAULT_SERVER)
@@ -120,8 +124,10 @@ class AppViewModel(
         replaceClient(operationClient)
         if (token == null) {
             _phase.value = AuthPhase.LoggedOut
+            _restoring.value = false
             return
         }
+        _restoring.value = true
         viewModelScope.launch {
             try {
                 val stats = operationClient.stats()
@@ -130,8 +136,11 @@ class AppViewModel(
                 _userName.value = stats.userName ?: ""
                 _isAdmin.value = stats.isAdmin ?: false
                 _phase.value = AuthPhase.LoggedIn
+                _restoring.value = false
                 runCatching { PushManager.onLogin() }
             } catch (_: Exception) {
+                // Before signing out, which also cleans up push. A newer check keeps its own state.
+                if (client === operationClient) _restoring.value = false
                 if (isCurrent(origin, operationGeneration) && client === operationClient) signOut(operationClient)
             }
         }

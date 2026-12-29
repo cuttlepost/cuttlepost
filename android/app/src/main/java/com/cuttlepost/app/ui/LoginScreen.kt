@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
@@ -34,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -52,6 +52,7 @@ fun LoginScreen(app: AppViewModel, serverUrl: String) {
     var password by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var typing by remember { mutableStateOf(false) }
     var showServerSheet by remember { mutableStateOf(false) }
     var showRecoverSheet by remember { mutableStateOf(false) }
 
@@ -83,15 +84,19 @@ fun LoginScreen(app: AppViewModel, serverUrl: String) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Icon(
-                Icons.Default.MailOutline,
-                contentDescription = null,
-                tint = Theme.accent,
-                modifier = Modifier.size(52.dp),
+            Mascot(
+                112.dp,
+                mood = when {
+                    busy -> MascotMood.Loading
+                    typing && password.isNotEmpty() -> MascotMood.Shy
+                    else -> MascotMood.Idle
+                },
+                peeks = true,
             )
             Spacer(Modifier.height(8.dp))
             Text("Cuttlepost", style = Theme.displayStyle(34.sp, androidx.compose.ui.text.font.FontWeight.Bold))
             Text(serverUrl, style = Theme.monoStyle(12.sp).copy(color = Theme.textSecondary))
+            if (busy) LoadingBar(Modifier.padding(top = 16.dp))
 
             Spacer(Modifier.height(24.dp))
 
@@ -101,7 +106,7 @@ fun LoginScreen(app: AppViewModel, serverUrl: String) {
                 label = { Text("Passphrase") },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().onFocusChanged { typing = it.isFocused },
                 shape = RoundedCornerShape(10.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Theme.accent,

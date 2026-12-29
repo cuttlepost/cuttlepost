@@ -17,6 +17,9 @@ final class AppState {
     }
 
     private(set) var phase: AuthPhase = .loggedOut
+    /// True from launch until a saved session has been checked, so the app can show that it
+    /// is loading instead of the sign-in screen.
+    private(set) var restoring: Bool
     /// Changes whenever the in-memory API credential/client generation changes.
     /// Settings uses this to discard pending sensitive-operation replays.
     private(set) var sessionGeneration: UInt = 0
@@ -49,6 +52,7 @@ final class AppState {
         let origin = parsed == Self.formerDefaultServer ? Self.defaultServer : parsed
         self.serverURLString = origin
         self.binding = CredentialBinding(origin: origin)
+        self.restoring = loadToken(origin) != nil
         self.loadToken = loadToken
         self.saveToken = saveToken
         self.deleteToken = deleteToken
@@ -84,6 +88,7 @@ final class AppState {
     /// Builds (or rebuilds) the API client for the current server, restoring a
     /// previously stored token if one exists.
     func bootstrap() async {
+        defer { restoring = false }
         guard let baseURL else { phase = .loggedOut; return }
         let snapshot = binding.snapshot()
         let token = loadToken(snapshot.origin)
@@ -103,6 +108,8 @@ final class AppState {
             // later sign-out can detach this device from the account.
             await PushManager.shared.onLogin()
         } catch {
+            // Signing out also cleans up push, which must not hold up the sign-in screen.
+            restoring = false
             if isCurrent(snapshot, client: operationClient) {
                 await signOut(snapshot: snapshot, client: operationClient)
             }

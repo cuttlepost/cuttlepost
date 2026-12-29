@@ -21,7 +21,6 @@ import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -89,7 +88,7 @@ fun DestinationsScreen(app: AppViewModel, onBack: () -> Unit, modifier: Modifier
                 loading && destinations.isEmpty() -> Box(
                     Modifier.fillMaxWidth().padding(48.dp),
                     contentAlignment = Alignment.Center,
-                ) { CircularProgressIndicator(color = Theme.accent) }
+                ) { LoadingView() }
 
                 destinations.isEmpty() -> EmptyState(
                     Icons.Default.Inbox,

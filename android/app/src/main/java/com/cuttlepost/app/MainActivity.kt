@@ -17,9 +17,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.cuttlepost.app.ui.HmeTheme
+import com.cuttlepost.app.ui.LaunchScreen
 import com.cuttlepost.app.ui.LoginScreen
 import com.cuttlepost.app.ui.MainScaffold
 import com.cuttlepost.app.ui.MfaScreen
+import com.cuttlepost.app.ui.SignedInWink
 import com.cuttlepost.app.ui.Theme
 import com.cuttlepost.app.auth.AuthCallback
 
@@ -37,15 +39,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             HmeTheme {
                 val phase by app.phase.collectAsState()
+                val restoring by app.restoring.collectAsState()
                 val serverUrl by app.serverUrl.collectAsState()
                 androidx.compose.foundation.layout.Box(
                     Modifier.fillMaxSize().background(Theme.canvas)
                 ) {
                     when (phase) {
-                        is AuthPhase.LoggedOut -> LoginScreen(app, serverUrl)
+                        is AuthPhase.LoggedOut ->
+                            if (restoring) LaunchScreen() else LoginScreen(app, serverUrl)
                         is AuthPhase.AwaitingMfa -> MfaScreen(app)
                         is AuthPhase.LoggedIn -> MainScaffold(app)
                     }
+                    SignedInWink(phase, restoring)
                 }
             }
         }

@@ -94,7 +94,7 @@ function swimming(look = AMBER, { simple = false, wink = false } = {}) {
   ${white}${pupil}${simple ? "" : stroke(SWIM.smile, INK, 3.4)}`;
 }
 
-/** The logo: peeking over a letter. */
+/** The logo: peeking over a letter. The phone apps draw it again in Mascot.swift and Mascot.kt to animate it. */
 const peeking = (look = AMBER) => `${mantle(look, PEEK.flap)}
   <path d="${eyes(45)}" fill="${CREAM}"/>${stroke(pupils(45), INK, 4.7)}
   <path d="${PEEK.letter}" fill="${CREAM}" stroke="${BACKGROUND}" stroke-width="4"/>

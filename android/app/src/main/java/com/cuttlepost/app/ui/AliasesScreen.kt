@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AlternateEmail
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -92,10 +91,11 @@ fun AliasesScreen(app: AppViewModel, modifier: Modifier = Modifier) {
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
+            BrandBar()
             Text(
                 "Aliases",
                 style = Theme.displayStyle(32.sp, FontWeight.Bold),
-                modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 8.dp),
             )
 
             OutlinedTextField(
@@ -115,7 +115,7 @@ fun AliasesScreen(app: AppViewModel, modifier: Modifier = Modifier) {
 
             when {
                 loading && aliases.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Theme.accent)
+                    LoadingView()
                 }
                 aliases.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     EmptyState(
