@@ -23,7 +23,7 @@ concurrency:
 jobs:
   build-test:
     name: Build & Test (iOS Simulator)
-    runs-on: macos-latest
+    runs-on: xcode-27
     defaults:
       run:
         working-directory: ios
@@ -33,7 +33,10 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
       - name: Select Xcode
-        run: sudo xcode-select -switch /Applications/Xcode.app
+        run: |
+          sudo xcode-select -switch /Applications/Xcode.app
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
 
       - name: Cache Homebrew downloads
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
