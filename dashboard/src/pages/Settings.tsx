@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { QRCode } from "react-qr-code";
 import { api } from "../api";
+import { setPasskeyHere } from "../lib/browser-state";
+import { rememberPasskey } from "../security/passkeySignIn";
 import { useAuth } from "../auth";
 import { useToast, ConfirmDialog } from "../ui";
 import { FreshAuthDialog, useFreshAuth } from "../security/FreshAuth";
@@ -128,6 +130,7 @@ export function Settings() {
         async () => { await performAddPasskey(); },
       );
       if (!registered.ok) return;
+      rememberPasskey(response);
       const result = registered.value;
       setPasskeys(prev => [...prev, { id: result.id, device_name: newPasskeyName || null, created_at: Date.now() }]);
       setShowAddPasskey(false);
@@ -155,6 +158,7 @@ export function Settings() {
 
   async function deletePasskeyConfirmed(id: string) {
     await api.passkeyDelete(id);
+    if (passkeys.every(p => p.id === id)) setPasskeyHere(false);
     setPasskeys(prev => prev.filter(p => p.id !== id));
     toast("Passkey removed", "success");
   }

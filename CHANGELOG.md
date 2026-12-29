@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+- Once a passkey has worked on a device, the passkey prompt opens by itself the next time
+  you open the sign-in page. It stays closed right after you sign out.
+
 ## [1.6.0] - 2026-12-29
 
 HideMyEmail is now called Cuttlepost, with a cuttlefish as its logo. The hosted app and

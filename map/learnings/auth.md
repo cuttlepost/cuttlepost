@@ -2,6 +2,11 @@
 
 ## What Has Worked
 
+**2026-12-29: Passkey prompt on iPhone**
+- Observation: On an iPhone, Safari did not show the autofill offer when the page opened, although the Chromium test with a simulated passkey passed. A full passkey request can open by itself, but may show a QR code to people without a passkey.
+- Action: Open the full prompt only where a passkey on this device has worked before, once per page load. Try sign-in changes on a real iPhone.
+- Confidence: medium
+
 **2026-12-29: Slow sign-out and passkey autofill**
 - Observation: `Clear-Site-Data: "cache"` holds the response while the browser searches its whole disk cache: about 300 ms with 3,000 files, against 1 ms for cookies and storage. Every passkey challenge overwrites the same cookie, so two requests at once can break a sign-in.
 - Action: Keep API responses `no-store` instead of clearing the cache. Request sign-in challenges only through `dashboard/src/security/passkeySignIn.ts`, which runs them one at a time.
