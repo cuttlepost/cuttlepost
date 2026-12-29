@@ -202,7 +202,7 @@ test("automation targets main directly", async () => {
   assert.match(testflight, /github\.ref_name == 'main'/);
 });
 
-test("all workflows use GitHub-hosted runners", async () => {
+test("only the iOS workflows use paid runners", async () => {
   const workflowNames = [
     "android",
     "ci",
@@ -245,12 +245,17 @@ test("all workflows use GitHub-hosted runners", async () => {
   assert.match(dockerBuild, /docker\/setup-buildx-action/);
   assert.match(dockerMerge, /runs-on: ubuntu-latest/);
   assert.match(dockerMerge, /docker\/setup-buildx-action/);
-  assert.match(workflows.ios, /runs-on: xcode-27/);
+  // Fork pull requests and betas from main stay on free Macs. The rest uses the smallest paid one.
+  assert.match(workflows.ios, /runs-on: \$\{\{ github\.event\.pull_request\.head\.repo\.fork && 'xcode-27' \|\| 'nscloud-macos-goldengate-arm64-4x7' \}\}/);
+  assert.match(workflows.ios, /timeout-minutes: 15/);
+  assert.doesNotMatch(workflows.ios, /^  push:/m);
   assert.match(releaseAndroid, /runs-on: ubuntu-latest/);
-  assert.match(workflows.testflight, /runs-on: xcode-27/);
+  assert.match(workflows.testflight, /runs-on: \$\{\{ github\.event_name == 'push' && github\.ref_type == 'branch' && 'xcode-27' \|\| 'nscloud-macos-goldengate-arm64-4x7' \}\}/);
+  assert.match(workflows.testflight, /timeout-minutes: 20/);
 
   for (const [name, workflow] of Object.entries(workflows)) {
-    assert.doesNotMatch(workflow, /namespacelabs|namespace-profile-/i, `${name} uses Namespace`);
+    if (name === "ios" || name === "testflight") continue;
+    assert.doesNotMatch(workflow, /namespacelabs|namespace-profile-|nscloud-/i, `${name} uses Namespace`);
   }
 });
 

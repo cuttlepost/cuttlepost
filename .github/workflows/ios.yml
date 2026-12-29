@@ -1,29 +1,27 @@
 name: iOS
 
 on:
-  push:
-    branches: [ "main" ]
-    paths:
-      - 'ios/**'
-      - '.github/workflows/ios.yml'
-      - '!**.md'
   pull_request:
     paths:
       - 'ios/**'
       - '.github/workflows/ios.yml'
       - '!**.md'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ios-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   build-test:
     name: Build & Test (iOS Simulator)
-    runs-on: xcode-27
+    # Paid by the minute, so this is the smallest Mac and nothing is tested twice.
+    # Pull requests from forks use GitHub's free Macs, which cost nothing.
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'xcode-27' || 'nscloud-macos-goldengate-arm64-4x7' }}
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: ios
@@ -32,19 +30,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
-      - name: Select Xcode
+      - name: Check Xcode
         run: |
-          sudo xcode-select -switch /Applications/Xcode.app
           xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-version
-
-      - name: Cache Homebrew downloads
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
-        with:
-          path: ~/Library/Caches/Homebrew
-          key: brew-xcodegen-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ios/project.yml') }}
-          restore-keys: |
-            brew-xcodegen-${{ runner.os }}-${{ runner.arch }}-
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          [ "${sdk%%.*}" -ge 27 ] || { echo "iOS 27 SDK needed, found $sdk" >&2; exit 1; }
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -76,4 +66,5 @@ jobs:
             -project HideMyEmail.xcodeproj \
             -scheme HideMyEmail \
             -destination "id=${{ steps.sim.outputs.udid }}" \
+            COMPILER_INDEX_STORE_ENABLE=NO \
             CODE_SIGNING_ALLOWED=NO
