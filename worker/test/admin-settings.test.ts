@@ -157,3 +157,24 @@ test("treats updated_at zero as a seed and preserves legacy integer parsing", as
   expect(await env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind("rate_limit_global").first<{ value: string }>())
     .toEqual({ value: "10requests" });
 });
+
+test("preserves exact case of encrypted admin secrets on save and read", async () => {
+  const mixed = {
+    ses_secret_access_key: "AbCdEf+/1234=ZyXwVu",
+    smtp_outbound_username: "RelayUser+Prod",
+    smtp_outbound_password: "OutBound-Secret!99Zz",
+    smtp_inbound_username: "GatewayUser+Prod",
+    smtp_inbound_password: "InBound-Secret!42Aa",
+  };
+  const response = await createApp().request("/api/admin/settings", {
+    method: "PATCH",
+    headers: { cookie: freshCookie, "content-type": "application/json" },
+    body: JSON.stringify(mixed),
+  }, testEnv);
+  expect(response.status).toBe(200);
+  for (const [key, expected] of Object.entries(mixed)) {
+    const row = await env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(key).first<{ value: string }>();
+    expect(row?.value, key).not.toBe(expected);
+    expect(await getEnvWithOverride(env.DB as D1Database, testEnv, key), key).toBe(expected);
+  }
+});
