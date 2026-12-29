@@ -155,6 +155,7 @@ test("release is the only direct tag publisher", async () => {
   assert.doesNotMatch(testflight, versionTagTrigger);
   assert.match(docker, /workflow_call:/);
   assert.match(testflight, /workflow_call:/);
+  assert.doesNotMatch(testflight, /^  push:/m);
 });
 
 test("main publishes multi-arch GHCR and SHA tags while latest tracks stable releases", async () => {

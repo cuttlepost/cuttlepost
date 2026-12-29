@@ -36,7 +36,8 @@ hand-edit `website/src/content/docs/`.
    comparison link. Use the v1.1.0 release notes as the quality baseline. Do not leave
    the auto-generated notes as the published release description.
 4. After tagging, verify the GitHub release notes, APK, Chromium extension ZIP,
-   TestFlight upload, and GHCR / Docker Hub images before calling the release complete.
+   TestFlight upload, the **TestFlight public beta** run, and GHCR / Docker Hub images
+   before calling the release complete.
 
 ## Check
 

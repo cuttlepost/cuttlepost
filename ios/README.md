@@ -32,17 +32,16 @@ open Cuttlepost.xcodeproj  # then ⌘R in Xcode
 In Xcode, select the **Cuttlepost** target → Signing & Capabilities and set
 your development team (or edit `DEVELOPMENT_TEAM` in `project.yml`).
 
-## TestFlight from `dev`
+## TestFlight
 
 Users can [join the public TestFlight beta](https://testflight.apple.com/join/9576b67z).
 
-To ship the current development build, open **Actions → TestFlight → Run
+Each release uploads a build. To ship one in between, open **Actions → TestFlight → Run
 workflow**, select the `main` branch, and run it. Manual uploads are restricted
-to `dev`; selecting another branch skips the job. Pull requests continue to run
-the simulator build and tests independently. Pushes to `main` that change the
-iOS app or this workflow upload automatically. Branch builds use
-`MARKETING_VERSION` from `project.yml`, while release-tag builds use the tag
-version. All uploads use `${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}` as the App
+to `main`; selecting another branch skips the job. Pull requests continue to run
+the simulator build and tests independently. Only release tags upload
+automatically; pushes to `main` do not. Manual builds use `MARKETING_VERSION`
+from `project.yml`, while release-tag builds use the tag version. All uploads use `${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}` as the App
 Store build number, so their uploads and reruns cannot collide.
 
 Configure these GitHub Actions secrets before the first upload:
@@ -59,6 +58,12 @@ boundary. Add required reviewers or deployment-branch restrictions there if a
 manual gate is desired. The App Store Connect API key needs permission to upload
 builds, and the profile, certificate, team ID, and `dev.hidemyemail.app` bundle
 ID must belong to the same Apple team.
+
+After each upload, the **TestFlight public beta** workflow waits for Apple to process the
+build, submits it for beta review and adds it to the **Public Beta** group. Testers get it
+once Apple approves it. The API key needs the App Manager role for this. If another build
+is still in review, the new one is left out and the run shows a warning. To add a build by
+hand, run that workflow on `main` with the build number from App Store Connect.
 
 ### Pointing at a server
 

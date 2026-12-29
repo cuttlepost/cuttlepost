@@ -1,12 +1,7 @@
 name: TestFlight
 
+# The Release workflow calls this for each version tag. Run it by hand for a beta in between.
 on:
-  push:
-    branches: [ "main" ]
-    paths:
-      - 'ios/**'
-      - '.github/workflows/testflight.yml'
-      - '!**.md'
   workflow_dispatch:
   workflow_call:
     secrets:

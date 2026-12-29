@@ -20,6 +20,8 @@ wants its look kept. User instructions are in [README.md](README.md).
 - `ios.yml` and `testflight.yml` use the default Xcode of an image with the iOS 27 SDK. Keep
   the two the same. Pull request tests, betas and releases run on the smallest Namespace
   Mac, billed by the minute. Fork pull requests use GitHub's free Macs.
+- `testflight-distribute.yml` puts each uploaded build in the public TestFlight group. It
+  finds the upload by the names of the TestFlight and Release workflows.
 
 ## Check
 
