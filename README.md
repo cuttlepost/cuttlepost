@@ -10,11 +10,11 @@
 </p>
 
 <p align="center">
-  <a href="https://www.cuttlepost.com/">Website</a>
+  <a href="https://cuttlepost.com/">Website</a>
   ·
-  <a href="https://app.hidemyemail.dev">Hosted app</a>
+  <a href="https://app.cuttlepost.com">Hosted app</a>
   ·
-  <a href="https://www.cuttlepost.com/getting-started/">Documentation</a>
+  <a href="https://cuttlepost.com/getting-started/">Documentation</a>
   ·
   <a href="https://github.com/cuttlepost/cuttlepost/releases/latest">Downloads</a>
 </p>
@@ -34,8 +34,8 @@ it, and you turn that one off.
 There is a web dashboard, an [iOS beta](https://testflight.apple.com/join/9576b67z),
 an [Android app](android/README.md), a Chromium extension, and an
 [API](docs/API.md) that works with Bitwarden. The website has the
-[features](https://www.cuttlepost.com/#features) and a
-[comparison](https://www.cuttlepost.com/#compare) with SimpleLogin and addy.io.
+[features](https://cuttlepost.com/#features) and a
+[comparison](https://cuttlepost.com/#compare) with SimpleLogin and addy.io.
 
 ## Run your own
 

@@ -95,7 +95,7 @@ object PushManager {
         val configured = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
             .getString("server_url", null)?.takeIf { it.isNotEmpty() }
             ?: AppViewModel.DEFAULT_SERVER
-        val serverUrl = runCatching { ServerOrigin.parse(configured).value }.getOrNull() ?: return null
+        val serverUrl = runCatching { AppViewModel.currentServer(ServerOrigin.parse(configured).value) }.getOrNull() ?: return null
         // TokenStore returns credentials only when their persisted canonical
         // origin exactly matches this background request's destination.
         val token = TokenStore(ctx).load(serverUrl) ?: return null

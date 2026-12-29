@@ -2,7 +2,7 @@
 
 Last updated: 29 December 2026
 
-These terms cover the hosted app at https://app.hidemyemail.dev. By creating an account
+These terms cover the hosted app at https://app.cuttlepost.com. By creating an account
 you agree to them. If you run your own copy of the software, the
 [MIT licence](../LICENSE) applies instead. "The operator" below means whoever runs the
 hosted app.
@@ -57,5 +57,5 @@ to use it. Nothing here removes rights that the law says cannot be removed.
 
 ## Contact and changes
 
-Use the [contact form](https://www.cuttlepost.com/contact/). If these terms
+Use the [contact form](https://cuttlepost.com/contact/). If these terms
 change, the date at the top changes too.

@@ -1,6 +1,6 @@
 # website: the public site
 
-One job: the Astro Starlight site at https://www.cuttlepost.com, generated from `docs/`,
+One job: the Astro Starlight site at https://cuttlepost.com, generated from `docs/`,
 the changelog and the roadmap. Hosting and domain steps are in
 [README.md](README.md).
 

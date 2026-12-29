@@ -127,7 +127,7 @@ final class ModelDecodingTests: XCTestCase {
 
     func testPasskeyChallengeDecodesAllowedCredentials() throws {
         let challenge = try decoder.decode(PasskeyChallengeOptions.self, from: Data("""
-        {"challenge":"abc","rpId":"app.hidemyemail.dev","passkey_token":"bound","allowCredentials":[{"id":"Y3JlZGVudGlhbA","type":"public-key"}]}
+        {"challenge":"abc","rpId":"app.cuttlepost.com","passkey_token":"bound","allowCredentials":[{"id":"Y3JlZGVudGlhbA","type":"public-key"}]}
         """.utf8))
 
         XCTAssertEqual(challenge.allowCredentials?.map(\.id), ["Y3JlZGVudGlhbA"])

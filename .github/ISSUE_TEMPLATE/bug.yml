@@ -13,7 +13,7 @@ body:
       label: Where does it happen?
       multiple: true
       options:
-        - Hosted app (app.hidemyemail.dev)
+        - Hosted app (app.cuttlepost.com)
         - Self-hosted on Cloudflare
         - Self-hosted with Docker
         - iOS app

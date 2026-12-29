@@ -33,7 +33,7 @@ In Bitwarden's generator, choose **Username → Forwarded email alias**:
 | Service | `addy.io` |
 | API access token | your `hme_…` key |
 | Domain | one of your instance's domains (e.g. `hidemyemail.dev`) |
-| Self-host server URL | your instance origin (e.g. `https://app.hidemyemail.dev`) |
+| Self-host server URL | your instance origin (e.g. `https://app.cuttlepost.com`) |
 
 Generated aliases forward to your **default verified destination**. Set one
 in the dashboard first.

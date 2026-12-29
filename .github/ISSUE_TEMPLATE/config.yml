@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/cuttlepost/cuttlepost/security/advisories/new
     about: Private report that only the maintainer can see. Please don't open a public issue.
   - name: Troubleshooting guide
-    url: https://www.cuttlepost.com/troubleshooting/
+    url: https://cuttlepost.com/troubleshooting/
     about: Common problems with mail flow, sign-in and AWS setup.

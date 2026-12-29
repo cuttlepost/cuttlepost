@@ -107,8 +107,8 @@ enum SecurityRegistrationMode: Equatable {
 
 enum NativePasskey {
     static func validate(origin: ServerOrigin, rpID: String) throws {
-        guard origin.string == "https://app.hidemyemail.dev",
-              rpID == "app.hidemyemail.dev" else {
+        guard origin.string == "https://app.cuttlepost.com",
+              rpID == "app.cuttlepost.com" else {
             throw APIError.server(status: -1, message: "Invalid passkey relying party")
         }
     }

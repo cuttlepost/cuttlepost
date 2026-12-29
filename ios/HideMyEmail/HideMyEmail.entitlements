@@ -4,7 +4,7 @@
 <dict>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
-		<string>webcredentials:app.hidemyemail.dev</string>
+		<string>webcredentials:app.cuttlepost.com</string>
 	</array>
 	<!-- APNs. "development" works for debug/TestFlight builds; Xcode/App Store
 	     remaps this to production automatically for release distribution. -->

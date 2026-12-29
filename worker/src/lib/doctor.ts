@@ -32,7 +32,7 @@ export interface DoctorCheck {
   run: (ctx: DoctorContext) => Promise<DoctorOutcome> | DoctorOutcome;
 }
 
-const DOCS = "https://www.cuttlepost.com";
+const DOCS = "https://cuttlepost.com";
 const REQUEST_TIMEOUT_MS = 5_000;
 const CHECK_TIMEOUT_MS = 12_000;
 const MAX_RESPONSE_BYTES = 256 * 1024;

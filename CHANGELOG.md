@@ -10,9 +10,13 @@ HideMyEmail is now called Cuttlepost, with a cuttlefish as its logo.
 
 - Service emails now come from "Cuttlepost", and the "via" sender name format says
   "via Cuttlepost". Change any mail filter that looks for the old name.
-- Nothing needs to be moved or signed in again. The app's address, the Docker Hub image,
-  database names, app IDs and the `X-HideMyEmail-` mail headers keep the old name.
-- The website is now <https://www.cuttlepost.com> and the source code is at
+- Self-hosters have nothing to move. The Docker Hub image, database names, app IDs and
+  the `X-HideMyEmail-` mail headers keep the old name.
+- The hosted app is now at <https://app.cuttlepost.com>, and the old address forwards to
+  it. Sign in again with your passphrase, then add your passkeys again in **Settings**,
+  because a passkey only works at the address it was made for. Update the phone apps to
+  use passkeys there. Your aliases, API keys and the browser extension keep working.
+- The website is now <https://cuttlepost.com> and the source code is at
   <https://github.com/cuttlepost/cuttlepost>. The old addresses forward to them.
 - Images on GHCR are now published as `ghcr.io/cuttlepost/cuttlepost`. If your `.env`
   sets `IMAGE` to the old GHCR name, change it. Docker Hub stays the same.

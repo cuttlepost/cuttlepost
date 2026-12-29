@@ -28,6 +28,7 @@
   },
   "vars": {
     "ENVIRONMENT": "production",
+    "APP_ORIGIN": "https://app.cuttlepost.com",
     "APPLE_APP_ID": "3L2C79636P.dev.hidemyemail.app",
     // WebAuthn APK origin for the certificate that signs official releases.
     // Keep this synchronized with android/release.keystore.enc.

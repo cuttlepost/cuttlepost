@@ -25,7 +25,7 @@ import dev.hidemyemail.app.AppViewModel
 
 /**
  * Lets self-hosters point the app at their own Worker deployment before signing
- * in. The default is the hosted instance at app.hidemyemail.dev.
+ * in. The default is the hosted instance at app.cuttlepost.com.
  */
 @Composable
 fun ServerSettingsSheet(app: AppViewModel, onDone: () -> Unit) {

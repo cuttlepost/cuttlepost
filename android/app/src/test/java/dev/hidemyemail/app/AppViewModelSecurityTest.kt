@@ -47,6 +47,11 @@ class AppViewModelSecurityTest {
         assertNotNull(app)
     }
 
+    @Test fun savedServerFromBeforeTheRenameMovesToTheNewOne() {
+        assertEquals(AppViewModel.DEFAULT_SERVER, AppViewModel.currentServer("https://app.hidemyemail.dev"))
+        assertEquals("https://mail.example.com", AppViewModel.currentServer("https://mail.example.com"))
+    }
+
     @Test fun freshAuthRetryDecisionAllowsOnlyOneReauthentication() {
         val error = ApiException.Server(401, "Fresh authentication required")
 
@@ -70,7 +75,7 @@ class AppViewModelSecurityTest {
 
     @Test fun settingsFreshAuthCoordinatorAllowsOnlyOnePendingOperationAndClearsIt() {
         val coordinator = FreshAuthCoordinator()
-        val client = ApiClient("https://app.hidemyemail.dev", "token")
+        val client = ApiClient("https://app.cuttlepost.com", "token")
         var error: String? = null
 
         assertEquals(true, coordinator.request(client, {}, { error = it }))

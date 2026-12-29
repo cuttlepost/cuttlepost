@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Lets self-hosters point the app at their own Worker deployment before signing
-/// in. The default is the hosted instance at app.hidemyemail.dev.
+/// in. The default is the hosted instance at app.cuttlepost.com.
 struct ServerSettingsView: View {
     @Environment(AppState.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -12,7 +12,7 @@ struct ServerSettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("https://app.hidemyemail.dev", text: $draft)
+                    TextField("https://app.cuttlepost.com", text: $draft)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()

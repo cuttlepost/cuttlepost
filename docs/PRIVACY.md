@@ -2,7 +2,7 @@
 
 Last updated: 29 December 2026
 
-This policy covers the hosted app at https://app.hidemyemail.dev, the browser
+This policy covers the hosted app at https://app.cuttlepost.com, the browser
 extension, and the mobile apps when they are connected to it. "The operator" below means
 whoever runs the hosted app.
 
@@ -95,5 +95,5 @@ a correction or complaining to a regulator.
 
 ## Contact and changes
 
-Use the [contact form](https://www.cuttlepost.com/contact/). If this policy
+Use the [contact form](https://cuttlepost.com/contact/). If this policy
 changes, the date at the top changes too.

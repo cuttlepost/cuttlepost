@@ -74,5 +74,5 @@ test("ZIP is deterministic and contains only built extension files", () => {
   }
   const content = execFileSync("unzip", ["-p", archive, "content.js"], { encoding: "utf8" });
   expect(content).not.toMatch(/(^|[;}])\s*(?:import\s*(?:\(|["'{*])|export\s+(?:\*|\{|default\b|const\b|let\b|var\b|function\b|class\b))/m);
-  expect(packagedPopup).toContain('value="https://app.hidemyemail.dev"');
+  expect(packagedPopup).toContain('value="https://app.cuttlepost.com"');
 }, 120_000);
