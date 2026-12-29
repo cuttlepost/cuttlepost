@@ -95,5 +95,5 @@ a correction or complaining to a regulator.
 
 ## Contact and changes
 
-Use the [contact form](https://www.hidemyemail.dev/contact/). If this policy
+Use the [contact form](https://www.cuttlepost.com/contact/). If this policy
 changes, the date at the top changes too.

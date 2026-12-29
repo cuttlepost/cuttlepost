@@ -4,7 +4,7 @@ labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
-      value: The [roadmap](https://github.com/tilianb/hidemyemail/blob/main/docs/ROADMAP.md) lists what is already planned. If your idea is there, a comment on why you need it still helps.
+      value: The [roadmap](https://github.com/cuttlepost/cuttlepost/blob/main/docs/ROADMAP.md) lists what is already planned. If your idea is there, a comment on why you need it still helps.
   - type: textarea
     id: problem
     attributes:

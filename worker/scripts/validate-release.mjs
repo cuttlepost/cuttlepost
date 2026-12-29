@@ -10,7 +10,7 @@ const args = Object.fromEntries(process.argv.slice(2).map((arg) => {
 }))
 const root = resolve(args.root || process.cwd())
 const tag = args.tag || process.env.GITHUB_REF_NAME || ''
-const repository = args.repository || process.env.GITHUB_REPOSITORY || 'tilianb/hidemyemail'
+const repository = args.repository || process.env.GITHUB_REPOSITORY || 'cuttlepost/cuttlepost'
 const notesOutput = args['notes-output']
 const stableTagPattern = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 

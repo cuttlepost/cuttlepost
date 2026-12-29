@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Report a security problem
-    url: https://github.com/tilianb/hidemyemail/security/advisories/new
+    url: https://github.com/cuttlepost/cuttlepost/security/advisories/new
     about: Private report that only the maintainer can see. Please don't open a public issue.
   - name: Troubleshooting guide
-    url: https://www.hidemyemail.dev/troubleshooting/
+    url: https://www.cuttlepost.com/troubleshooting/
     about: Common problems with mail flow, sign-in and AWS setup.

@@ -5,7 +5,7 @@
 Please report security problems privately, not in a public issue.
 
 Use GitHub's private vulnerability reporting:
-**[Report a vulnerability](https://github.com/tilianb/hidemyemail/security/advisories/new)**
+**[Report a vulnerability](https://github.com/cuttlepost/cuttlepost/security/advisories/new)**
 (or open the repository's **Security** tab and choose *Report a vulnerability*).
 Only the maintainer can see the report.
 

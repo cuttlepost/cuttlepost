@@ -7,8 +7,8 @@ Text for the developer dashboard. Keep it in step with `manifest.json` and
 
 - **Category:** Privacy and security
 - **Language:** English
-- **Homepage:** https://www.hidemyemail.dev
-- **Privacy policy:** https://www.hidemyemail.dev/privacy/
+- **Homepage:** https://www.cuttlepost.com
+- **Privacy policy:** https://www.cuttlepost.com/privacy/
 
 The short summary comes from `description` in `manifest.json`.
 

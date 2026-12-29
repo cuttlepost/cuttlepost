@@ -34,8 +34,8 @@ You need:
 ## 1. Create the AWS resources
 
 ```bash
-git clone https://github.com/tilianb/hidemyemail.git
-cd hidemyemail
+git clone https://github.com/cuttlepost/cuttlepost.git
+cd cuttlepost
 
 aws cloudformation deploy \
   --stack-name hidemyemail \

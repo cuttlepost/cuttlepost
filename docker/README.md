@@ -13,8 +13,8 @@ Multi-arch images (`linux/amd64` + `linux/arm64`) are published to GHCR on
 ## TL;DR
 
 ```bash
-git clone https://github.com/tilianb/hidemyemail.git
-cd hidemyemail
+git clone https://github.com/cuttlepost/cuttlepost.git
+cd cuttlepost
 cp docker/.env.example docker/.env
 ```
 
@@ -148,7 +148,7 @@ docker compose up -d
 ```
 
 Docker Hub is the default registry. To use GHCR, set
-`IMAGE=ghcr.io/tilianb/hidemyemail` in `.env`, then run:
+`IMAGE=ghcr.io/cuttlepost/cuttlepost` in `.env`, then run:
 
 ```bash
 docker compose pull

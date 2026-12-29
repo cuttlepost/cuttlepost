@@ -57,5 +57,5 @@ to use it. Nothing here removes rights that the law says cannot be removed.
 
 ## Contact and changes
 
-Use the [contact form](https://www.hidemyemail.dev/contact/). If these terms
+Use the [contact form](https://www.cuttlepost.com/contact/). If these terms
 change, the date at the top changes too.

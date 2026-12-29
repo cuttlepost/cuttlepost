@@ -12,7 +12,7 @@ not tolerated.
 
 For a comment or issue on GitHub, use **Report content** from its `…` menu, which
 reaches the maintainer and GitHub. For anything sensitive, send a
-[private report](https://github.com/tilianb/hidemyemail/security/advisories/new)
+[private report](https://github.com/cuttlepost/cuttlepost/security/advisories/new)
 and start the title with "Conduct:". Reports are kept confidential.
 
 The maintainer may edit or remove content, and may block people who break these
